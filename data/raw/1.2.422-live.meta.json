@@ -1,7 +1,7 @@
 {
   "patchId": "1.2.422-live",
-  "source": "html-crawl",
-  "noticeId": null,
+  "source": "nexon-api",
+  "noticeId": 819,
   "sourceUrl": "https://maplestory.nexon.com/news/update/819",
   "sourceNotices": [
     {
@@ -19,10 +19,12 @@
   ],
   "title": "클라이언트 1.2.422 업데이트 안내",
   "publishedAt": "2026-12-17",
-  "sha256": "9b0ba0eaf07212d13ebe0a604347960aa881f26e2bce4310a59a9d6978b8e02b",
-  "fetchedAt": "2026-12-17T02:34:54.235Z",
-  "revisionNotes": [],
-  "imageCount": 1,
+  "sha256": "5e087aa10cc34216641588f7da30ebb897632a6ed332f4bb715ef5960d3bc93e",
+  "fetchedAt": "2026-12-26T21:44:48.534Z",
+  "revisionNotes": [
+    "닉네임 익스프레스 & 챌린저스 닉네임 익스프레스 이벤트 내용 중 다음 문구가 삭제되었습니다.※ 캐릭터 이름 변경 후 1주일이 지나지 않은 캐릭터는 닉네임 익스프레스를 이용할 수 없습니다.※ 이름 추출은 생성 후 90일이 지난 캐릭터로만 진행할 수 있습니다.(2026년 12월 17일(목) 오후 3시 28분 수정)"
+  ],
+  "imageCount": 2,
   "llm": {
     "provider": "gemini",
     "requestedModel": "gemini-3.8-flash",
@@ -32,23 +34,27 @@
     ],
     "modelVersion": "gemini-3.8-flash",
     "tier": "main",
-    "routingReason": "통합 상위 폴백 체인 (gemini-4-hydrogen -> gemini-3.8-flash -> gemini-3.6-flash -> gemini-3.5-flash-lite) (폴백 체인 gemini-4-hydrogen->gemini-3.8-flash)",
-    "charCount": 205483,
+    "routingReason": "이전 버전 Diff 비교 포함 — 통합 4단계 폴백 체인 (폴백 체인 gemini-4-hydrogen->gemini-3.8-flash)",
+    "charCount": 205577,
     "threshold": 0,
     "usage": {
-      "promptTokenCount": 139275,
-      "candidatesTokenCount": 10566,
-      "thoughtsTokenCount": 1461,
-      "totalTokenCount": 151302
+      "promptTokenCount": 140238,
+      "candidatesTokenCount": 11197,
+      "thoughtsTokenCount": 1649,
+      "totalTokenCount": 153084
     },
     "refinement": {
       "enabled": true,
-      "applied": false,
+      "applied": true,
       "requestedModel": "gemini-3.8-flash",
-      "modelVersion": null,
-      "refinedItemCount": 0,
-      "fallbackReason": "남은 전체 시간 예산 부족(8s)으로 2차 보정 생략 (1차 결과 보존)",
-      "usage": {}
+      "modelVersion": "gemini-3.8-flash",
+      "refinedItemCount": 23,
+      "usage": {
+        "promptTokenCount": 10272,
+        "candidatesTokenCount": 4666,
+        "thoughtsTokenCount": 3180,
+        "totalTokenCount": 18118
+      }
     }
   }
 }
