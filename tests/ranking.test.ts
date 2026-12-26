@@ -259,9 +259,10 @@ describe("Patch item ranking algorithm", () => {
   });
 
   it("achieves at least 80% average top-5 recall and non-zero recall per segment on 1.2.422-live.json", () => {
+    // Frozen snapshot: data/patches/1.2.422-live.json changes on every sync.
     const patchPath = resolve(
       process.cwd(),
-      "data/patches/1.2.422-live.json",
+      "tests/fixtures/patches/1.2.422-live.json",
     );
     const patch = JSON.parse(readFileSync(patchPath, "utf8")) as PatchSummary;
 

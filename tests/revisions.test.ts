@@ -221,7 +221,8 @@ describe("revisions helper", () => {
       "1.2.421-live.json",
       "1.2.422-live.json",
     ];
-    const patchesDir = path.resolve(process.cwd(), "data/patches");
+    // Frozen snapshots: live/test patch files in data/patches change on every sync.
+    const patchesDir = path.resolve(process.cwd(), "tests/fixtures/patches");
 
     const pairwiseFindMatch = (
       item: PatchSummary["items"][number],
@@ -351,7 +352,10 @@ describe("revisions helper", () => {
   it("meets the 200-item and 30-diff performance target (>70% faster than 111.17ms baseline)", () => {
     const base = JSON.parse(
       fs.readFileSync(
-        path.resolve(process.cwd(), "data/patches/1.2.209-test.json"),
+        path.resolve(
+          process.cwd(),
+          "tests/fixtures/patches/1.2.209-test.json",
+        ),
         "utf8",
       ),
     ) as PatchSummary;

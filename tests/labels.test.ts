@@ -79,9 +79,10 @@ describe("selectSlimPersonaBadge", () => {
   });
 
   it("promotes the low_spec nerf ahead of index-0 mid_spec buff on item-scissor-potion-price-change", () => {
+    // Frozen snapshot: data/patches/1.2.209-test.json can change on sync/rescore.
     const patchPath = path.resolve(
       process.cwd(),
-      "data/patches/1.2.209-test.json",
+      "tests/fixtures/patches/1.2.209-test.json",
     );
     const patch = JSON.parse(fs.readFileSync(patchPath, "utf8")) as PatchSummary;
     const item = patch.items.find(
