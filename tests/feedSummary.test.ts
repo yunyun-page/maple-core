@@ -17,9 +17,10 @@ import {
 } from "@/lib/patchDetailLoader";
 import type { PatchSummary } from "@/lib/schema";
 
+// Frozen snapshots: live/test patch files in data/patches change on every sync.
 function loadFixturePatch(id: string): PatchSummary {
   const raw = readFileSync(
-    path.resolve(process.cwd(), "data/patches", `${id}.json`),
+    path.resolve(process.cwd(), "tests/fixtures/patches", `${id}.json`),
     "utf-8",
   );
   return JSON.parse(raw) as PatchSummary;

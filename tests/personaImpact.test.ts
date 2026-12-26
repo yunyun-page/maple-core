@@ -5,8 +5,13 @@ import { aggregatePatchPersonaImpacts } from "@/algorithms/personaImpact";
 import { IMPACT_LABEL, selectPersonaBadges } from "@/lib/labels";
 import type { PatchItem, PatchSummary, PersonaImpact } from "@/lib/schema";
 
+// Frozen snapshots: live/test patch files in data/patches change on every sync.
 function loadPatch(filename: string): PatchSummary {
-  const patchPath = path.resolve(process.cwd(), "data/patches", filename);
+  const patchPath = path.resolve(
+    process.cwd(),
+    "tests/fixtures/patches",
+    filename,
+  );
   return JSON.parse(fs.readFileSync(patchPath, "utf8")) as PatchSummary;
 }
 
