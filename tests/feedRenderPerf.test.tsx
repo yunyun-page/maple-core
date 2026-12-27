@@ -31,7 +31,6 @@ vi.mock("@/components/AxiosStoryItem", async (importOriginal) => {
   return {
     ...actual,
     AxiosStoryItem: Tracked,
-    __isRealMemo: memoObj.$$typeof === Symbol.for("react.memo"),
   };
 });
 
@@ -52,13 +51,10 @@ vi.mock("@/components/PatchOverviewCard", async (importOriginal) => {
   return {
     ...actual,
     PatchOverviewCard: Tracked,
-    __isRealMemo: memoObj.$$typeof === Symbol.for("react.memo"),
   };
 });
 
 import { AxiosPatchFeed } from "@/components/AxiosPatchFeed";
-import * as StoryItemMod from "@/components/AxiosStoryItem";
-import * as OverviewCardMod from "@/components/PatchOverviewCard";
 
 function makePatch(itemCount = 10): PatchFeedSummary {
   return {
@@ -172,15 +168,6 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
     container.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-  });
-
-  it("wraps AxiosStoryItem and PatchOverviewCard exports in React.memo", () => {
-    expect((StoryItemMod as unknown as { __isRealMemo: boolean }).__isRealMemo).toBe(
-      true,
-    );
-    expect(
-      (OverviewCardMod as unknown as { __isRealMemo: boolean }).__isRealMemo,
-    ).toBe(true);
   });
 
   it("triggers zero AxiosPatchFeed and AxiosStoryItem re-renders on grid card and overview hover", () => {

@@ -11,6 +11,18 @@ export interface PatchLifecycleInfo {
   isCurrentMainWeek: boolean;
 }
 
+/**
+ * 패치 lifecycle 상태별 배지 톤 클래스 단일 출처.
+ * active → 진행 중(긍정), live_standing → 본섭 적용(강조), ended/없음 → 무음.
+ */
+export function lifecycleToneClass(
+  status: PatchLifecycleStatus | null | undefined,
+): string {
+  if (status === "active") return "text-[var(--tone-positive)]";
+  if (status === "live_standing") return "text-[var(--accent)]";
+  return "ui-ink-muted";
+}
+
 export function formatDotDate(iso: string): string {
   return iso.replace(/-/g, ".");
 }
