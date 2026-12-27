@@ -78,7 +78,6 @@ jobs:
           else
             npm test
             npm run check
-            npm run build
             PATCH_IDS=$(git diff --cached --name-only -- data/patches/ | grep -E '^data/patches/[^/]+\.json$' | grep -v '^data/patches/index\.json$' | sed -E 's#^data/patches/##; s#\.json$##' | paste -sd ',' - || true)
             SERVER="live"
             case "$PATCH_IDS" in

@@ -97,8 +97,8 @@ describe("workflow SHA guards", () => {
     expect(securityAudit).toContain("package-lock.json");
     expect(securityAudit).toContain("workflow_dispatch:");
     expect(securityAudit).toContain("node-version: 24");
-    expect(securityAudit).toContain("cache: npm");
-    expect(securityAudit).toContain("run: npm ci");
+    expect(securityAudit).not.toContain("cache: npm");
+    expect(securityAudit).not.toContain("run: npm ci");
     expect(securityAudit).toContain("run: npm audit --omit=dev --audit-level=high");
     expect(securityAudit).toContain("run: npm audit --audit-level=high");
     const prodAuditMatch = securityAudit.match(
