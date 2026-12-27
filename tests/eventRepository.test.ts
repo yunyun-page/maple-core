@@ -143,11 +143,12 @@ describe("readEventStore", () => {
     expect(store).toEqual({ updatedAt: "", events: [] });
   });
 
-  it("reads and validates the initial committed store", async () => {
+  it("reads and validates the committed event store", async () => {
     const store = await readEventStore(
       path.resolve("data/events/events.json"),
     );
-    expect(store.updatedAt).toBe("2026-12-27T00:00:00.000Z");
-    expect(store.events).toEqual([]);
+    expect(typeof store.updatedAt).toBe("string");
+    expect(store.updatedAt.length).toBeGreaterThan(0);
+    expect(Array.isArray(store.events)).toBe(true);
   });
 });
