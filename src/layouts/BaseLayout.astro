@@ -16,7 +16,7 @@ interface Props {
 
 const {
   title,
-  description = "메이플스토리 공식 패치노트의 핵심 변경점과 수치를 간결하게 정리하는 멮패치핵심",
+  description = "메이플스토리 공식 패치노트·직업별 밸런스·이벤트 일정을 간결하게 정리하는 메이플 코어",
   patches = [],
   currentPatchId,
   updatedAt,
@@ -27,13 +27,14 @@ const {
 const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
 
-const isEventsRoute = Astro.url.pathname.startsWith("/events");
-const canonicalUrl = new URL(
-  Astro.url.pathname,
-  Astro.site ?? "https://maplepatch.yunyun.page",
-).toString();
+const pathname = Astro.url.pathname;
+const isPatchesRoute = pathname === "/" || pathname.startsWith("/patches");
+const isJobsRoute = pathname.startsWith("/jobs");
+const isEventsRoute = pathname.startsWith("/events");
+const siteBase = Astro.site ?? "https://maplepatch.yunyun.page";
+const canonicalUrl = new URL(pathname, siteBase).toString();
 
-const ogImageUrl = "https://maplepatch.yunyun.page/icon-192.png";
+const ogImageUrl = new URL("/icon-192.png", siteBase).toString();
 const currentYear = new Date().getFullYear();
 const articleJsonLd = !noindex && ogType === "article" && currentPatch
   ? {
@@ -63,8 +64,8 @@ const websiteJsonLd = !noindex && ogType === "website"
   ? {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "멮패치핵심",
-      url: new URL("/", Astro.site ?? "https://maplepatch.yunyun.page").toString(),
+      name: "메이플 코어",
+      url: new URL("/", siteBase).toString(),
       inLanguage: "ko-KR",
     }
   : null;
@@ -86,7 +87,7 @@ const websiteJsonLdJson = websiteJsonLd
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta property="og:site_name" content="멮패치핵심" />
+    <meta property="og:site_name" content="메이플 코어" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -187,22 +188,44 @@ const websiteJsonLdJson = websiteJsonLd
                 aria-hidden="true"
                 draggable="false"
               />
-              <span>멮패치핵심</span>
+              <span>메이플 코어</span>
             </a>
           </div>
 
           <div class="flex items-center justify-end gap-3 sm:gap-4 min-w-0">
-            <a
-              href="/events"
-              aria-current={isEventsRoute ? "page" : undefined}
-              class={`obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 ${
-                isEventsRoute ? "text-[var(--accent)]" : ""
-              }`}
-              title="진행 중 이벤트 일정 및 마감 요약"
-            >
-              <span class="leading-none">이벤트</span>
-              <span class="obs-trigger-indicator" aria-hidden="true"></span>
-            </a>
+            <nav aria-label="주요 섹션" class="flex items-center gap-3 sm:gap-4 shrink-0">
+              <a
+                href="/"
+                aria-current={isPatchesRoute ? "page" : undefined}
+                data-active={isPatchesRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="최신 패치노트 핵심 요약"
+              >
+                <span class="leading-none">패치</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/jobs"
+                aria-current={isJobsRoute ? "page" : undefined}
+                data-active={isJobsRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="전 직업 밸런스·스킬 변경 이력"
+              >
+                <span class="leading-none">직업</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/events"
+                aria-current={isEventsRoute ? "page" : undefined}
+                data-active={isEventsRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="진행 중 이벤트 일정 및 마감 요약"
+              >
+                <span class="leading-none">이벤트</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+            </nav>
+            <span class="hidden sm:block h-4 w-px bg-[var(--line-inner)] shrink-0" aria-hidden="true"></span>
             {
               currentPatch && (
                 <div id="version-control-wrap" class="relative shrink-0">
@@ -342,7 +365,7 @@ const websiteJsonLdJson = websiteJsonLd
 
       <!-- 하단 풀-와이드 반투명 독 (윤윤 허브 포맷 그대로 차용) -->
       <footer class="ui-dock-bottom relative z-20 w-full">
-        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5">
+        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-2">
           <div
             class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs leading-relaxed ui-ink-sub"
           >
@@ -362,6 +385,12 @@ const websiteJsonLdJson = websiteJsonLd
             </nav>
             <span class="text-[11px] ui-ink-muted">
               © {currentYear} 윤윤. All rights reserved.
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--line-inner)] pt-2 text-[11px] leading-relaxed ui-ink-muted">
+            <span class="font-medium tracking-tight">Data based on NEXON Open API</span>
+            <span class="ko-wrap">
+              메이플 코어는 넥슨(NEXON)과 무관한 비공식 팬 정보 서비스입니다.
             </span>
           </div>
         </div>

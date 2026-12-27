@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { AxiosPatchFeed } from "@/components/AxiosPatchFeed";
+import { HomeBriefingStrip } from "@/components/HomeBriefingStrip";
 import {
   buildPatchDataUrl,
   projectPatchFeedSummary,
@@ -9,6 +10,8 @@ import {
   buildPatchReaderDataUrl,
   loadPatchTimeline,
 } from "@/lib/patchAuxData";
+import { eventRepository } from "@/lib/eventRepository";
+import { computeEventStatusAndDday } from "@/lib/eventUtils";
 import { patchRepository } from "@/lib/repository";
 import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
 import {
@@ -16,8 +19,11 @@ import {
   resolvePatchLifecycle,
 } from "@/lib/patchCycle";
 
-const patches = await patchRepository.listPatches();
-const latest = await patchRepository.getLatestPatch();
+const [patches, latest, eventStore] = await Promise.all([
+  patchRepository.listPatches(),
+  patchRepository.getLatestPatch(),
+  eventRepository.getStore(),
+]);
 const latestFeed = latest ? projectPatchFeedSummary(latest) : null;
 const latestDataUrl = latest ? buildPatchDataUrl(latest.id) : null;
 const latestReaderDataUrl = latest ? buildPatchReaderDataUrl(latest.id) : null;
@@ -25,18 +31,41 @@ const latestTimeline = latest ? await loadPatchTimeline(latest.id) : null;
 const latestLifecycle = latest ? resolvePatchLifecycle(latest, patches) : undefined;
 const activeTestPatch =
   latest && latest.server === "live" ? findActiveTestworldPatch(patches) : null;
+
+const nowMs = Date.now();
+const eventStatuses = eventStore.events.map((event) =>
+  computeEventStatusAndDday(event, nowMs),
+);
+const activeEventCount = eventStatuses.filter(
+  (info) => info.status === "active",
+).length;
+const urgentEventCount = eventStatuses.filter(
+  (info) =>
+    info.status !== "ended" &&
+    info.urgentDaysLeft !== null &&
+    info.urgentDaysLeft <= 3,
+).length;
+const minorUpdateCount = latestTimeline?.entries.length ?? 0;
 ---
 
 {
   latest && latestFeed && latestDataUrl ? (
     <BaseLayout
       ogType="website"
-      title={`멮패치핵심 · v${latest.version}`}
+      title={`메이플 코어 · v${latest.version}`}
       description={`메이플스토리 ${latest.publishedAt} 업데이트(v${latest.version}) 핵심 요약 — ${latest.tldr[0]}`}
       patches={patches}
       currentPatchId={latest.id}
       updatedAt={resolvePatchUpdatedAt(latest)}
     >
+      <HomeBriefingStrip
+        latestVersion={latest.version}
+        latestServer={latest.server}
+        latestPatchId={latest.id}
+        minorUpdateCount={minorUpdateCount}
+        activeEventCount={activeEventCount}
+        urgentEventCount={urgentEventCount}
+      />
       <AxiosPatchFeed
         client:idle
         patch={latestFeed}
@@ -48,7 +77,7 @@ const activeTestPatch =
       />
     </BaseLayout>
   ) : (
-    <BaseLayout title="멮패치핵심" patches={patches} noindex ogType="website">
+    <BaseLayout title="메이플 코어" patches={patches} noindex ogType="website">
       <div class="mx-auto max-w-md py-20 text-center space-y-4">
         <h1 class="text-xl font-bold ui-ink">아직 등록된 패치가 없습니다</h1>
         <p class="text-sm ui-ink-sub">
