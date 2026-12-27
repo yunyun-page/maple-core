@@ -400,7 +400,7 @@ describe("Cloudflare Worker scheduled cron dispatch", () => {
     const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
     await worker.scheduled(createScheduledController("17,47 * * * *"), env);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
     expect(parsed).toMatchObject({
       cron: "17,47 * * * *",
@@ -500,7 +500,7 @@ describe("Cloudflare Worker scheduled cron dispatch", () => {
       worker.scheduled(createScheduledController("17,47 * * * *"), env),
     ).resolves.toBeUndefined();
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const parsed = JSON.parse(String(errorSpy.mock.calls[0][0]));
     expect(parsed).toMatchObject({
       cron: "17,47 * * * *",

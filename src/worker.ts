@@ -124,13 +124,39 @@ async function handleScheduled(
 
   let lastActiveRunStatus: number | null = null;
 
-  for (const status of ACTIVE_RUN_STATUSES) {
-    const runsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/actions/workflows/${encodeURIComponent(workflow)}/runs?status=${status}&per_page=1`;
-    const runsRes = await fetch(runsUrl, {
-      method: "GET",
-      headers: buildGitHubHeaders(token),
-    });
-    lastActiveRunStatus = runsRes.status;
+  interface ActiveRunCheck {
+    status: string;
+    res: Response;
+    payload?: { total_count?: unknown; workflow_runs?: unknown };
+    jsonError?: unknown;
+  }
+
+  // 활성 실행 확인 2회(in_progress/queued)를 병렬로 1 RTT에 완료합니다.
+  const checks: ActiveRunCheck[] = await Promise.all(
+    ACTIVE_RUN_STATUSES.map(async (status) => {
+      const runsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/actions/workflows/${encodeURIComponent(workflow)}/runs?status=${status}&per_page=1`;
+      const runsRes = await fetch(runsUrl, {
+        method: "GET",
+        headers: buildGitHubHeaders(token),
+      });
+      let payload: { total_count?: unknown; workflow_runs?: unknown } | undefined;
+      let jsonError: unknown;
+      try {
+        payload = (await runsRes.json()) as {
+          total_count?: unknown;
+          workflow_runs?: unknown;
+        };
+      } catch (err) {
+        jsonError = err;
+      }
+      return { status, res: runsRes, payload, jsonError };
+    }),
+  );
+  lastActiveRunStatus = checks[checks.length - 1]?.res.status ?? null;
+
+  for (const check of checks) {
+    const runsRes = check.res;
+    const status = check.status;
 
     if (!runsRes.ok) {
       await runsRes.text().catch(() => "");
@@ -146,13 +172,8 @@ async function handleScheduled(
       return;
     }
 
-    let payload: { total_count?: unknown; workflow_runs?: unknown };
-    try {
-      payload = (await runsRes.json()) as {
-        total_count?: unknown;
-        workflow_runs?: unknown;
-      };
-    } catch (err) {
+    if (check.jsonError !== undefined) {
+      const err = check.jsonError;
       logCronDispatch("error", {
         event: "cron_dispatch",
         cron,
@@ -166,6 +187,7 @@ async function handleScheduled(
       return;
     }
 
+    const payload = check.payload;
     const activeCount =
       typeof payload?.total_count === "number"
         ? payload.total_count
@@ -320,11 +342,7 @@ export default {
     } catch (err) {
       console.error("[worker] unhandled fetch error:", err);
       const errorResponse = jsonError("service unavailable", 503);
-      try {
-        return withSecurityHeaders(errorResponse);
-      } catch {
-        return errorResponse;
-      }
+      return withSecurityHeaders(errorResponse);
     }
   },
 

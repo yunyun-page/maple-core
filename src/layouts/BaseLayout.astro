@@ -1,7 +1,7 @@
 ---
 import "@/styles/global.css";
 import { BUILD_ID } from "@/lib/buildVersion";
-import { resolvePatchLifecycle } from "@/lib/patchCycle";
+import { resolvePatchLifecycles } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 
 interface Props {
@@ -26,6 +26,8 @@ const {
 
 const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
+
+const lifecycleMap = resolvePatchLifecycles(patches);
 
 const canonicalUrl = new URL(
   Astro.url.pathname,
@@ -219,7 +221,7 @@ const websiteJsonLdJson = websiteJsonLd
                   >
                     {patches.map((p) => {
                       const active = p.id === currentPatchId;
-                      const lifecycle = resolvePatchLifecycle(p, patches);
+                      const lifecycle = lifecycleMap.get(p.id)!;
                       const statusClass =
                         lifecycle.status === "active"
                           ? "text-[var(--tone-positive)]"

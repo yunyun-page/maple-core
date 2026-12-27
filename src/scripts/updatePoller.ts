@@ -67,7 +67,7 @@ export function initUpdatePoller(): void {
     // sessionStorage 불가 환경 무시
   }
 
-  // 사이트 업데이트 감지 (탭 복귀 및 5분 주기)
+  // 사이트 업데이트 감지 (탭 복귀 및 10분 주기)
   let lastCheck = 0;
   let updateFound = false;
 
@@ -112,5 +112,5 @@ export function initUpdatePoller(): void {
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") checkUpdate();
   });
-  window.setInterval(checkUpdate, 300000);
+  window.setInterval(checkUpdate, 600000);
 }
