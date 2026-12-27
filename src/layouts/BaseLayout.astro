@@ -1,7 +1,7 @@
 ---
 import "@/styles/global.css";
 import { BUILD_ID } from "@/lib/buildVersion";
-import { resolvePatchLifecycles } from "@/lib/patchCycle";
+import { lifecycleToneClass, resolvePatchLifecycles } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 
 interface Props {
@@ -222,12 +222,7 @@ const websiteJsonLdJson = websiteJsonLd
                     {patches.map((p) => {
                       const active = p.id === currentPatchId;
                       const lifecycle = lifecycleMap.get(p.id)!;
-                      const statusClass =
-                        lifecycle.status === "active"
-                          ? "text-[var(--tone-positive)]"
-                          : lifecycle.status === "live_standing"
-                            ? "text-[var(--accent)]"
-                            : "ui-ink-muted";
+                      const statusClass = lifecycleToneClass(lifecycle.status);
                       return (
                         <a
                           href={`/patches/${p.id}`}

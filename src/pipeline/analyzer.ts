@@ -71,7 +71,7 @@ export const DEFAULT_GEMINI_FLASH_MIN_REQUEST_INTERVAL_MS = 13_000;
 export const DEFAULT_GEMINI_PASS1_MAX_OUTPUT_TOKENS = 32_768;
 export const DEFAULT_GEMINI_REFINEMENT_MAX_OUTPUT_TOKENS = 16_384;
 
-export type ModelSelectionTier = "main" | "lite" | "override" | "free-auto";
+export type ModelSelectionTier = "main" | "override" | "free-auto";
 
 export interface ModelSelectionResult {
   model: string;
@@ -198,22 +198,16 @@ export function selectGeminiModel(
     };
   }
 
-  if (options.prevRawText && options.prevRawText.trim().length > 0) {
-    return {
-      model: mainModel,
-      models: fullChain,
-      tier: "main",
-      reason: "이전 버전 Diff 비교 포함 — 통합 4단계 폴백 체인",
-      charCount,
-      threshold: 0,
-    };
-  }
+  const reason =
+    options.prevRawText && options.prevRawText.trim().length > 0
+      ? "이전 버전 Diff 비교 포함 — 통합 4단계 폴백 체인"
+      : `통합 상위 폴백 체인 (${fullChain.join(" -> ")})`;
 
   return {
     model: mainModel,
     models: fullChain,
     tier: "main",
-    reason: `통합 상위 폴백 체인 (${fullChain.join(" -> ")})`,
+    reason,
     charCount,
     threshold: 0,
   };
