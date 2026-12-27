@@ -219,6 +219,7 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
       "/terms/*",
       "/patches/*",
       "/events/*",
+      "/jobs/*",
     ];
     for (const route of noStoreRoutes) {
       expect(sections.get(route)?.get("Cache-Control")).toBe(

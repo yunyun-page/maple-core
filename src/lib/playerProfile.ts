@@ -1,3 +1,4 @@
+import { getAllJobNames } from "./jobRegistry";
 import type { StorageLike } from "./viewStateRestore";
 
 export const PLAYER_PROFILE_STORAGE_KEY = "maple_patch_player_profile_v1";
@@ -36,56 +37,7 @@ export const DEFAULT_PLAYER_PROFILE_STATE: StoredPlayerProfileState = {
 };
 
 /** Canonical MapleStory Korea job names offered as autocomplete hints. */
-export const KNOWN_JOB_NAMES: readonly string[] = [
-  "히어로",
-  "팔라딘",
-  "다크나이트",
-  "아크메이지(불,독)",
-  "아크메이지(썬,콜)",
-  "비숍",
-  "보우마스터",
-  "신궁",
-  "패스파인더",
-  "나이트로드",
-  "섀도어",
-  "듀얼블레이드",
-  "바이퍼",
-  "캡틴",
-  "캐논슈터",
-  "미하일",
-  "소울마스터",
-  "플레임위자드",
-  "윈드브레이커",
-  "나이트워커",
-  "스트라이커",
-  "아란",
-  "에반",
-  "루미너스",
-  "메르세데스",
-  "팬텀",
-  "은월",
-  "블래스터",
-  "배틀메이지",
-  "와일드헌터",
-  "메카닉",
-  "제논",
-  "데몬슬레이어",
-  "데몬어벤져",
-  "카이저",
-  "카인",
-  "카데나",
-  "엔젤릭버스터",
-  "아델",
-  "일리움",
-  "칼리",
-  "아크",
-  "라라",
-  "호영",
-  "제로",
-  "키네시스",
-  "레테",
-  "렌",
-];
+export const KNOWN_JOB_NAMES: readonly string[] = getAllJobNames();
 
 const PROGRESSION_TIER_SET = new Set<string>(PROGRESSION_TIERS);
 const PLAY_STYLE_TAG_SET = new Set<string>(PLAY_STYLE_TAGS);
