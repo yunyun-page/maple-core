@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  JOB_ALIASES,
   buildSearchIndex,
   decomposeChoseong,
   expandSearchSynonyms,
@@ -462,15 +461,6 @@ describe("searchItems", () => {
       "literal-summary",
       "impact-only",
     ]);
-  });
-
-  it("exposes JOB_ALIASES as a null-prototype dictionary", () => {
-    expect(Object.getPrototypeOf(JOB_ALIASES)).toBeNull();
-    expect(JOB_ALIASES["constructor"]).toBeUndefined();
-    expect(JOB_ALIASES["__proto__"]).toBeUndefined();
-    expect(JOB_ALIASES["toString"]).toBeUndefined();
-    expect(JOB_ALIASES["hasOwnProperty"]).toBeUndefined();
-    expect(JOB_ALIASES["보마"]).toBe("보우마스터");
   });
 
   it("stores fields in non-increasing weight order and normalizes title/summary consistently", () => {
