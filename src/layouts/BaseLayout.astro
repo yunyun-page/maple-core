@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import { NotificationBellButton } from "@/components/NotificationBellButton";
 import { BUILD_ID } from "@/lib/buildVersion";
 import { lifecycleToneClass, resolvePatchLifecycle } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
@@ -87,6 +88,7 @@ const websiteJsonLdJson = websiteJsonLd
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta property="og:site_name" content="메이플 코어" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -291,6 +293,8 @@ const websiteJsonLdJson = websiteJsonLd
                 </div>
               )
             }
+
+            <NotificationBellButton client:idle />
 
             <!-- 윤윤 허브 스타일 가로 슬라이딩 테마 드로어 (시스템 / 다크 / 화이트) -->
             <div id="theme-control-wrap" class="flex items-center justify-end gap-2">
