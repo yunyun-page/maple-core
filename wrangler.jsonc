@@ -20,15 +20,14 @@
       "custom_domain": true
     }
   ],
-  // 브라우저 푸시 D1 활성화 시 아래 주석을 해제하고 실제 database_id를 입력하세요:
-  // npx wrangler d1 create maple-core-push && npx wrangler d1 migrations apply maple-core-push --remote
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "maple-core-push",
-  //     "database_id": "<YOUR_D1_DATABASE_ID>"
-  //   }
-  // ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "maple-patch-core-db",
+      "database_id": "7a03a0a3-1b62-434c-a98f-4dd8bea32267",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
