@@ -11,6 +11,7 @@
     "deploy": "npm run build && wrangler deploy",
     "ingest": "tsx scripts/ingest.ts",
     "ingest:alert": "tsx scripts/ingest-alert.ts",
+    "sync:events": "tsx scripts/sync-events.ts",
     "rescore": "tsx scripts/rescore.ts",
     "rebuild-index": "tsx scripts/rebuild-index.ts",
     "verify:live": "tsx scripts/verify-live.ts",

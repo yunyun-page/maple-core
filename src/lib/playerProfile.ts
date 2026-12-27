@@ -83,7 +83,7 @@ export const KNOWN_JOB_NAMES: readonly string[] = [
   "호영",
   "제로",
   "키네시스",
-  "카이",
+  "레테",
   "렌",
 ];
 

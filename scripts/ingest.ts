@@ -12,6 +12,7 @@ import {
   fetchLiveNoticeDetails,
   fetchLivePatchNoticeWithFallback,
   fetchLatestTestworldNotice,
+  fetchMinorNoticesForVersion,
   fetchPatchNotice,
   inspectLatestLiveNoticeWithFallback,
   isCloudflareBlockError,
@@ -21,6 +22,14 @@ import {
   type FetchedPatchNotice,
 } from "@/pipeline/fetcher";
 import { extractVersionFromTitle } from "@/pipeline/nexonApi";
+import { buildMinorPatchTimeline } from "@/pipeline/minorPatchParser";
+import { sanitizePatchReaderHtml } from "@/pipeline/readerSanitizer";
+import {
+  MinorPatchTimelineSchema,
+  PatchReaderDocumentSchema,
+  type MinorPatchEntry,
+  type PatchReaderSection,
+} from "@/lib/minorPatchSchema";
 import { analyzePatch, type LlmRefinementMeta } from "@/pipeline/analyzer";
 import { rebuildPatchIndexFile } from "@/lib/patchIndex";
 import {
@@ -1050,6 +1059,128 @@ export async function acquireNoticeForIngest(params: {
   return { paused: false, fetched };
 }
 
+/**
+ * 본공지 해시 변경 여부와 무관하게 마이너 패치 타임라인(LLM 0회) 및
+ * 정제 원문 읽기 문서(`data/aux/{patchId}.{timeline,reader}.json`)를 갱신합니다.
+ */
+async function syncAuxArtifactsForPatch(params: {
+  auxDir: string;
+  patchId: string;
+  version: string;
+  server: "live" | "test";
+  fetched: FetchedPatchNotice;
+  isLocalFile: boolean;
+}): Promise<{ timelineUpdated: boolean; minorCount: number; readerUpdated: boolean }> {
+  const { auxDir, patchId, version, server, fetched, isLocalFile } = params;
+  await mkdir(auxDir, { recursive: true });
+
+  let timelineUpdated = false;
+  let minorCount = 0;
+
+  if (server === "live" && !isLocalFile) {
+    try {
+      const freshEntries = await fetchMinorNoticesForVersion(version);
+      const timelinePath = path.join(auxDir, `${patchId}.timeline.json`);
+      const existingRaw = await readIfExists(timelinePath);
+      const mergedMap = new Map<number, MinorPatchEntry>();
+      if (existingRaw) {
+        try {
+          const prev = MinorPatchTimelineSchema.parse(JSON.parse(existingRaw));
+          for (const e of prev.entries) mergedMap.set(e.noticeId, e);
+        } catch {
+          // ignore malformed prior timeline
+        }
+      }
+      for (const e of freshEntries) {
+        mergedMap.set(e.noticeId, e);
+      }
+      if (mergedMap.size > 0) {
+        const nextTimeline = MinorPatchTimelineSchema.parse(
+          buildMinorPatchTimeline(patchId, version, [...mergedMap.values()]),
+        );
+        minorCount = nextTimeline.entries.length;
+        const prevSerialized = existingRaw
+          ? JSON.stringify({
+              ...JSON.parse(existingRaw),
+              updatedAt: "",
+            })
+          : "";
+        const nextComparable = JSON.stringify({
+          ...nextTimeline,
+          updatedAt: "",
+        });
+        if (prevSerialized !== nextComparable) {
+          await writeFileAtomic(
+            timelinePath,
+            JSON.stringify(nextTimeline, null, 2),
+          );
+          timelineUpdated = true;
+          console.log(
+            `[ingest] 마이너 패치 타임라인 갱신: ${timelinePath} (${minorCount}건)`,
+          );
+        }
+      }
+    } catch (err) {
+      console.warn(
+        `[ingest] 마이너 패치 타임라인 갱신 건너뜀: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
+  let readerUpdated = false;
+  const htmlParts =
+    fetched.rawHtmlParts && fetched.rawHtmlParts.length > 0
+      ? fetched.rawHtmlParts
+      : fetched.rawHtml
+        ? [{ title: fetched.title, url: fetched.sourceUrl, html: fetched.rawHtml }]
+        : [];
+  if (htmlParts.length > 0) {
+    try {
+      const sections: PatchReaderSection[] = [];
+      let secIdx = 1;
+      for (const part of htmlParts) {
+        const sanitized = sanitizePatchReaderHtml(part.html, part.url);
+        for (const sec of sanitized.sections) {
+          sections.push({
+            ...sec,
+            id: `sec-${secIdx++}`,
+            noticeTitle: part.title,
+          });
+        }
+      }
+      if (sections.length > 0) {
+        const readerPath = path.join(auxDir, `${patchId}.reader.json`);
+        const existingReaderRaw = await readIfExists(readerPath);
+        const doc = PatchReaderDocumentSchema.parse({
+          patchId,
+          version,
+          title: fetched.title,
+          sourceNotices:
+            fetched.sourceNotices && fetched.sourceNotices.length > 0
+              ? fetched.sourceNotices
+              : [{ title: fetched.title, url: fetched.sourceUrl }],
+          sections,
+          generatedAt: fetched.fetchedAt,
+        });
+        const prevComparable = existingReaderRaw
+          ? JSON.stringify({ ...JSON.parse(existingReaderRaw), generatedAt: "" })
+          : "";
+        const nextComparable = JSON.stringify({ ...doc, generatedAt: "" });
+        if (prevComparable !== nextComparable) {
+          await writeFileAtomic(readerPath, JSON.stringify(doc, null, 2));
+          readerUpdated = true;
+        }
+      }
+    } catch (err) {
+      console.warn(
+        `[ingest] 원문 읽기 문서 생성 건너뜀: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+
+  return { timelineUpdated, minorCount, readerUpdated };
+}
+
 async function main() {
   try {
     process.loadEnvFile?.(".env");
@@ -1077,8 +1208,10 @@ async function main() {
 
   const rawDir = path.resolve(process.cwd(), "data/raw");
   const patchesDir = path.resolve(process.cwd(), "data/patches");
+  const auxDir = path.resolve(process.cwd(), "data/aux");
   await mkdir(rawDir, { recursive: true });
   await mkdir(patchesDir, { recursive: true });
+  await mkdir(auxDir, { recursive: true });
 
   const cfStateFile = process.env.INGEST_CF_STATE_FILE?.trim() || undefined;
   const cfMaxBlocks = parsePositiveNumber(
@@ -1329,12 +1462,27 @@ async function main() {
 
   if (existingMetaRaw && !args.force) {
     if (existingSha256 === fetched.sha256 && patchJsonExists) {
+      const auxResult = args.dryRun
+        ? { timelineUpdated: false, minorCount: 0, readerUpdated: false }
+        : await syncAuxArtifactsForPatch({
+            auxDir,
+            patchId,
+            version,
+            server: args.server,
+            fetched,
+            isLocalFile: Boolean(args.file),
+          });
       console.log(
-        `[ingest] 원문 해시 동일 (${fetched.sha256.slice(0, 10)}). 변경 없음 — 분석 생략 (--force로 강제 재실행 가능).`,
+        `[ingest] 원문 해시 동일 (${fetched.sha256.slice(0, 10)}). 본분석 생략 (마이너 타임라인 갱신=${auxResult.timelineUpdated}, 원문 리더 갱신=${auxResult.readerUpdated}).`,
       );
       await appendStepSummary(
         formatSummaryTable([
-          ["상태", "변경 없음 (LLM 미호출 · 비용 0원)"],
+          [
+            "상태",
+            auxResult.timelineUpdated || auxResult.readerUpdated
+              ? `본공지 변경 없음 · 보조 데이터 갱신 완료 (마이너 ${auxResult.minorCount}건 · LLM 미호출)`
+              : "변경 없음 (LLM 미호출 · 비용 0원)",
+          ],
           ["패치 ID", `\`${patchId}\``],
           [
             "수집 방식",
@@ -1511,6 +1659,14 @@ async function main() {
     metaPath,
     JSON.stringify({ ...metaPayload, llm }, null, 2),
   );
+  await syncAuxArtifactsForPatch({
+    auxDir,
+    patchId,
+    version,
+    server: args.server,
+    fetched,
+    isLocalFile: Boolean(args.file),
+  });
 
   console.log(`[ingest] 완료! 저장됨: ${outPath} (총 ${patch.items.length}개 항목)`);
 

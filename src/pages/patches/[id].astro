@@ -5,6 +5,10 @@ import {
   buildPatchDataUrl,
   projectPatchFeedSummary,
 } from "@/lib/feedSummary";
+import {
+  buildPatchReaderDataUrl,
+  loadPatchTimeline,
+} from "@/lib/patchAuxData";
 import { patchRepository } from "@/lib/repository";
 import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
 import {
@@ -29,6 +33,8 @@ if (!patch) {
 
 const feedPatch = projectPatchFeedSummary(patch);
 const detailDataUrl = buildPatchDataUrl(patch.id);
+const readerDataUrl = buildPatchReaderDataUrl(patch.id);
+const timeline = await loadPatchTimeline(patch.id);
 const lifecycle = resolvePatchLifecycle(patch, patches);
 const activeTestPatch =
   patch.server === "live" ? findActiveTestworldPatch(patches) : null;
@@ -45,6 +51,8 @@ const activeTestPatch =
     client:idle
     patch={feedPatch}
     detailDataUrl={detailDataUrl}
+    readerDataUrl={readerDataUrl}
+    timeline={timeline}
     lifecycle={lifecycle}
     activeTestPatch={activeTestPatch}
   />

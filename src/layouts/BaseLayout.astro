@@ -27,6 +27,7 @@ const {
 const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
 
+const isEventsRoute = Astro.url.pathname.startsWith("/events");
 const canonicalUrl = new URL(
   Astro.url.pathname,
   Astro.site ?? "https://maplepatch.yunyun.page",
@@ -191,6 +192,17 @@ const websiteJsonLdJson = websiteJsonLd
           </div>
 
           <div class="flex items-center justify-end gap-3 sm:gap-4 min-w-0">
+            <a
+              href="/events"
+              aria-current={isEventsRoute ? "page" : undefined}
+              class={`obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0 ${
+                isEventsRoute ? "text-[var(--accent)]" : ""
+              }`}
+              title="진행 중 이벤트 일정 및 마감 요약"
+            >
+              <span class="leading-none">이벤트</span>
+              <span class="obs-trigger-indicator" aria-hidden="true"></span>
+            </a>
             {
               currentPatch && (
                 <div id="version-control-wrap" class="relative shrink-0">

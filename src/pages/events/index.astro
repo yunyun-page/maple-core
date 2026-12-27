@@ -1,0 +1,20 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { EventsHub } from "@/components/EventsHub";
+import { eventRepository } from "@/lib/eventRepository";
+import { patchRepository } from "@/lib/repository";
+
+const [patches, store] = await Promise.all([
+  patchRepository.listPatches(),
+  eventRepository.getStore(),
+]);
+---
+
+<BaseLayout
+  title="이벤트 허브 · 멮패치핵심"
+  description="메이플스토리 공식 이벤트의 진행 기간, 참여 조건, 보상 교환 마감을 간결하게 정리합니다."
+  patches={patches}
+  ogType="website"
+>
+  <EventsHub client:idle store={store} />
+</BaseLayout>
