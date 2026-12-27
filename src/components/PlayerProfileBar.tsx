@@ -1,5 +1,17 @@
-import { ChevronDown, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Loader2,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useId, useState, type KeyboardEvent } from "react";
+import {
+  formatCombatPowerKorean,
+  type CharacterLookupResult,
+} from "@/lib/characterWorkerApi";
 import { PERSONA_GROUP_LABEL } from "@/lib/labels";
 import {
   KNOWN_JOB_NAMES,
@@ -41,7 +53,13 @@ export function PlayerProfileBar({
   onReset,
 }: PlayerProfileBarProps) {
   const [open, setOpen] = useState(false);
+  const [nickname, setNickname] = useState("");
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupResult, setLookupResult] =
+    useState<CharacterLookupResult | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const panelId = useId();
+  const nicknameInputId = useId();
   const jobInputId = useId();
   const jobDatalistId = useId();
 
@@ -85,9 +103,103 @@ export function PlayerProfileBar({
   };
 
   const handleReset = () => {
+    setNickname("");
+    setLookupResult(null);
+    setLookupError(null);
     onReset();
     setOpen(false);
   };
+
+  const handleCharacterLookup = async () => {
+    const trimmed = nickname.trim();
+    if (!trimmed) {
+      setLookupError("캐릭터 닉네임을 입력해 주세요.");
+      return;
+    }
+
+    setLookupLoading(true);
+    setLookupError(null);
+
+    try {
+      const response = await fetch(
+        `/api/character?name=${encodeURIComponent(trimmed)}`,
+        {
+          method: "GET",
+          headers: { Accept: "application/json" },
+        },
+      );
+      const payload = (await response.json().catch(() => null)) as
+        | (CharacterLookupResult & { error?: string; configured?: boolean })
+        | { error?: string; configured?: boolean }
+        | null;
+
+      if (!response.ok || !payload || !("inferredTier" in payload)) {
+        if (response.status === 503 && payload?.configured === false) {
+          setLookupError(
+            "캐릭터 자동 조회가 아직 설정되지 않았습니다. 아래에서 직접 선택해 주세요.",
+          );
+        } else if (response.status === 503) {
+          setLookupError(
+            payload?.error ||
+              "메이플스토리 Open API 점검 중입니다. 아래에서 직접 선택해 주세요.",
+          );
+        } else if (response.status === 404) {
+          setLookupError(
+            payload?.error ||
+              "캐릭터를 찾을 수 없습니다. 닉네임을 확인하거나 아래에서 직접 선택해 주세요.",
+          );
+        } else if (response.status === 429) {
+          setLookupError(
+            payload?.error || "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          );
+        } else {
+          setLookupError(
+            payload?.error ||
+              "캐릭터 정보를 불러오지 못했습니다. 아래에서 직접 선택해 주세요.",
+          );
+        }
+        return;
+      }
+
+      setLookupResult(payload);
+      setLookupError(null);
+      onChangeProfile({
+        ...profile,
+        mainJob: payload.resolvedJobName || payload.characterClass || profile.mainJob,
+        tier: payload.inferredTier,
+      });
+    } catch {
+      setLookupError(
+        "네트워크 오류로 캐릭터 정보를 불러오지 못했습니다. 아래에서 직접 선택해 주세요.",
+      );
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  const handleNicknameKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (!lookupLoading) {
+        void handleCharacterLookup();
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (nickname) {
+        setNickname("");
+        setLookupError(null);
+      } else {
+        setOpen(false);
+      }
+    }
+  };
+
+  const formattedCombatPower = lookupResult
+    ? formatCombatPowerKorean(lookupResult.combatPower)
+    : null;
 
   return (
     <div
@@ -176,6 +288,98 @@ export function PlayerProfileBar({
           id={panelId}
           className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-sm space-y-3"
         >
+          {/* Character nickname auto-fill row */}
+          <div className="space-y-1.5 border-b ui-divider pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor={nicknameInputId}
+                className="text-[11px] font-semibold ui-ink-muted"
+              >
+                닉네임으로 자동 채우기{" "}
+                <span className="font-normal">(직업 · 스펙 구간 자동 입력)</span>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="relative min-w-[11rem] flex-1 sm:max-w-[16rem]">
+                <input
+                  id={nicknameInputId}
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => {
+                    setNickname(e.target.value);
+                    if (lookupError) setLookupError(null);
+                  }}
+                  onKeyDown={handleNicknameKeyDown}
+                  placeholder="캐릭터 닉네임 입력"
+                  maxLength={24}
+                  disabled={lookupLoading}
+                  className="h-8 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] pl-2.5 pr-7 text-xs ui-ink outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] disabled:opacity-60"
+                />
+                {nickname && !lookupLoading && (
+                  <button
+                    type="button"
+                    aria-label="닉네임 입력 지우기"
+                    onClick={() => {
+                      setNickname("");
+                      setLookupError(null);
+                    }}
+                    className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCharacterLookup()}
+                disabled={lookupLoading}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {lookupLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{lookupLoading ? "조회 중..." : "불러오기"}</span>
+              </button>
+            </div>
+
+            {lookupResult && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[11px] ui-ink"
+              >
+                <span className="font-semibold">
+                  Lv.{lookupResult.characterLevel} {lookupResult.worldName} ·{" "}
+                  {lookupResult.resolvedJobName || lookupResult.characterClass}
+                </span>
+                {formattedCombatPower && (
+                  <span className="ui-ink-muted">
+                    전투력 {formattedCombatPower}
+                  </span>
+                )}
+                {lookupResult.resolvedJobSlug && (
+                  <a
+                    href={`/jobs/${lookupResult.resolvedJobSlug}`}
+                    className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent)] hover:underline"
+                  >
+                    <span>직업 변경 내역</span>
+                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            {lookupError && (
+              <p
+                role="alert"
+                className="text-[11px] font-medium text-[var(--tone-warning)]"
+              >
+                {lookupError}
+              </p>
+            )}
+          </div>
+
           <div className="grid gap-3 md:grid-cols-[auto_auto_minmax(12rem,1fr)] md:items-start md:gap-x-5">
             {/* Progression tier (single select) */}
             <div className="space-y-1.5">

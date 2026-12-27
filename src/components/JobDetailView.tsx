@@ -12,6 +12,8 @@ import {
   getJobInitials,
   skillChangeKindLabel,
 } from "@/lib/jobHubFilter";
+import { JobSetupStatsSection } from "./JobSetupStatsSection";
+import type { JobSetupStats } from "@/lib/jobStatsSchema";
 import type {
   JobDetailData,
   JobMeta,
@@ -22,6 +24,7 @@ import type {
 
 interface JobDetailViewProps {
   data: JobDetailData;
+  setupStats?: JobSetupStats | null;
 }
 
 function formatDate(value: string): string {
@@ -173,7 +176,10 @@ function SkillChangeCardView({ card }: { card: SkillChangeCard }) {
   );
 }
 
-export function JobDetailView({ data }: JobDetailViewProps) {
+export function JobDetailView({
+  data,
+  setupStats = null,
+}: JobDetailViewProps) {
   const { job, history, minorFixes } = data;
   const [selectedPatchId, setSelectedPatchId] = useState<string | null>(
     () => history[0]?.patchId ?? null,
@@ -425,6 +431,8 @@ export function JobDetailView({ data }: JobDetailViewProps) {
           </section>
         </>
       )}
+
+      <JobSetupStatsSection stats={setupStats} jobName={job.name} />
 
       {minorFixes.length > 0 && (
         <section className="space-y-3.5" aria-labelledby="minor-fixes-heading">
