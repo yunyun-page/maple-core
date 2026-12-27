@@ -1,4 +1,360 @@
 {
-  "updatedAt": "2026-12-27T00:00:00.000Z",
-  "events": []
+  "updatedAt": "2026-12-27T15:36:36.977Z",
+  "events": [
+    {
+      "noticeId": 1453,
+      "title": "스페셜 썬데이 메이플",
+      "url": "https://maplestory.nexon.com/News/Event/1453",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843479934435957",
+      "publishedAt": "2026-12-24",
+      "eventStart": "2026-12-27T00:00+09:00",
+      "eventEnd": "2026-12-27T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "스페셜 썬데이 메이플"
+      ],
+      "requirements": [],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1452,
+      "title": "뉴네임 옥션",
+      "url": "https://maplestory.nexon.com/News/Event/1452",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246543710651322",
+      "publishedAt": "2026-12-23",
+      "eventStart": "2026-12-23T10:00+09:00",
+      "eventEnd": "2027-01-13T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "옥션 오픈 기간",
+        "캐릭터 이름 판매 방법",
+        "캐릭터 이름 구매 방법"
+      ],
+      "requirements": [
+        "옥션 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1449,
+      "title": "[챌린저스 월드] - 챌린저스 월드 시즌 5",
+      "url": "https://maplestory.nexon.com/News/Event/1449",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5125188872363312598",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-18T04:00+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "챌린저스 월드 특별 혜택",
+        "챌린저스 월드 미션",
+        "주간 성장 미션"
+      ],
+      "requirements": [
+        "챌린저스 3레벨 특수 스킬 반지 선택권",
+        "챌린저스 4레벨 특수 스킬 반지 선택권",
+        "200레벨 달성의 비약",
+        "250레벨 달성의 비약",
+        "솔 야누스 스킬 강화권 (20레벨)"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1448,
+      "title": "[챌린저스 월드] - 챌린저스 길드 아레나",
+      "url": "https://maplestory.nexon.com/News/Event/1448",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592069283513696",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-14T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "길드 아레나 참여 방법",
+        "챌린저스 월드에서 이벤트 리스트 내 [주간 보상 받기]를 눌러 원하는 개수만큼 수령할 수 있습니다.",
+        "주간 종합 1위 길드 마스터에게는 챌린저스 정복자의 위세 아이템이 지급됩니다."
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1447,
+      "title": "[시즌 보스] - 시즌 보스 힐데 격파 이벤트",
+      "url": "https://maplestory.nexon.com/News/Event/1447",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246586660324129",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "시즌 보스 힐데 격파 이벤트",
+        "격파 미션 참여 방법",
+        "격파 미션 보상"
+      ],
+      "requirements": [
+        "격파 미션 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1446,
+      "title": "[챌린저스 월드] - 아이템 버닝 PLUS",
+      "url": "https://maplestory.nexon.com/News/Event/1446",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016150379070676",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "{ 이벤트 기간 }",
+        "{ 이벤트 참여 방법 }",
+        "도전자의 장비 성장 미션"
+      ],
+      "requirements": [
+        "{ 이벤트 참여 대상 }"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1445,
+      "title": "[챌린저스 월드] - HEXA 버닝",
+      "url": "https://maplestory.nexon.com/News/Event/1445",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958547751208263",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "보상 맵이 존재하는 보스 몬스터의 경우, 보상 몬스터를 격파한 시점에 미션이 달성됩니다.",
+        "이벤트 참여 방법",
+        "아래 안내 문구가 추가되었습니다."
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1444,
+      "title": "[챌린저스 월드] - 챌린저스 패스",
+      "url": "https://maplestory.nexon.com/News/Event/1444",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476825373083420",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "경험치 4배 쿠폰 (30분)",
+        "선택 심볼 교환권"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1443,
+      "title": "하이퍼 버닝 MAX & 하이퍼 블링크",
+      "url": "https://maplestory.nexon.com/News/Event/1443",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620785709802849487",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "하이퍼 버닝 MAX 캐릭터 혜택 알아보기",
+        "이터널 플레임 링 교환권",
+        "이벤트 링 3종 선택권"
+      ],
+      "requirements": [
+        "이벤트 참여 대상",
+        "아케인심볼: 소멸의 여로 10레벨",
+        "츄츄 아일랜드 10레벨",
+        "레헬른 10레벨",
+        "아르카나 10레벨"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1441,
+      "title": "루나 쁘띠 링크",
+      "url": "https://maplestory.nexon.com/News/Event/1441",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016184738808602",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [],
+      "requirements": [],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1440,
+      "title": "[챌린저스 월드] - 챌린저스 아티팩트",
+      "url": "https://maplestory.nexon.com/News/Event/1440",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4764901005252887234",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "이벤트 진행 방법",
+        "도전자의 공훈 2개"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1439,
+      "title": "[사냥 이벤트] - D.Va의 긴급 구조 신호",
+      "url": "https://maplestory.nexon.com/News/Event/1439",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246474991174749",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "D.Va 헤드셋 교환권",
+        "D.Va 메카 슈트 교환권"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1438,
+      "title": "[리마스터 이벤트] - D.Va와 함께 MEKA 출격!",
+      "url": "https://maplestory.nexon.com/News/Event/1438",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958479031731811",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "D.Va 메카닉 스킨 교환권",
+        "메카닉 체키로이드 교환권"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1437,
+      "title": "[육성 지원 이벤트] - 워밍업 챌린지",
+      "url": "https://maplestory.nexon.com/News/Event/1437",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131385699566400",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "경험치 4배 쿠폰 (30분)",
+        "VIP 버프 (경험치)"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1434,
+      "title": "[협동 이벤트] - 아르크스 스노우 러시",
+      "url": "https://maplestory.nexon.com/News/Event/1434",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304129158644821",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "아케인리버, 그란디스 일일 미션 보상 +30%(아케인심볼 +4개, 어센틱심볼 +3개)",
+        "에픽 던전 기본 경험치 보상 +130%"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1433,
+      "title": "[이벤트 샵] - 교역 주화 상점& 아르크스의 보안관",
+      "url": "https://maplestory.nexon.com/News/Event/1433",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476906977461406",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "교역 주화 획득 방법",
+        "스페셜 에디셔널 잠재능력 부여스크롤 100%"
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    },
+    {
+      "noticeId": 1432,
+      "title": "닉네임 익스프레스",
+      "url": "https://maplestory.nexon.com/News/Event/1432",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843419804893945",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "이벤트 참여 방법",
+        "캐릭터 이름 추출 및 적용 시 적용되던 일부 제한 사항이 해제되어 아래 안내 문구가 삭제되었습니다.",
+        "캐릭터 생성으로부터 3개월이 지나고, 캐릭터 이름 변경 시점으로부터 7일이 지난 캐릭터 이름만 추출 가능합니다."
+      ],
+      "requirements": [
+        "이벤트 참여 대상"
+      ],
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T15:36:36.977Z"
+    }
+  ]
 }
