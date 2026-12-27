@@ -427,6 +427,174 @@ describe("syncEventsFromApi", () => {
     }).eventCategory).toBe("cashshop");
   });
 
+  it("bounds forced AI summarization concurrency while preserving deterministic order, separation, and caching", async () => {
+    const eventIds = [1001, 1002, 1003, 1004];
+    const cashshopIds = [2001, 2002];
+    const fetchMany = vi.fn<typeof fetch>(async (input) => {
+      const parsed = new URL(String(input));
+      const url = parsed.toString();
+      if (url.endsWith("/notice-event")) {
+        return new Response(
+          JSON.stringify({
+            event_notice: eventIds.map((id) => ({
+              title: `이벤트 ${id}`,
+              url: `https://maplestory.nexon.com/news/event/${id}`,
+              notice_id: id,
+              date: "2026-01-01T09:00+09:00",
+              date_event_start: "2026-01-01T10:00+09:00",
+              date_event_end: "2026-01-10T23:59+09:00",
+            })),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/notice-event/detail")) {
+        const id = Number(parsed.searchParams.get("notice_id"));
+        return new Response(
+          JSON.stringify({
+            title: `이벤트 ${id}`,
+            url: `https://maplestory.nexon.com/news/event/${id}`,
+            contents: `<p>이벤트 ${id} 본문: 매일 출석 체크로 이벤트 코인을 획득하세요.</p>`,
+            date: "2026-01-01T09:00+09:00",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/notice-cashshop")) {
+        return new Response(
+          JSON.stringify({
+            cashshop_notice: cashshopIds.map((id) => ({
+              title: `캐시샵 ${id}`,
+              url: `https://maplestory.nexon.com/News/CashShop/Sale/${id}`,
+              notice_id: id,
+              date: "2026-01-01T09:00+09:00",
+              date_sale_start: "2026-01-01T10:00+09:00",
+              date_sale_end: "2026-01-20T23:59+09:00",
+            })),
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/notice-cashshop/detail")) {
+        const id = Number(parsed.searchParams.get("notice_id"));
+        return new Response(
+          JSON.stringify({
+            title: `캐시샵 ${id}`,
+            url: `https://maplestory.nexon.com/News/CashShop/Sale/${id}`,
+            contents: `<p>캐시샵 ${id} 상품은 2,200 캐시로 구매할 수 있습니다.</p>`,
+            date: "2026-01-01T09:00+09:00",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    let active = 0;
+    let maxActive = 0;
+    const delaysById = new Map<number, number>([
+      [1001, 40],
+      [1002, 5],
+      [1003, 20],
+      [1004, 5],
+      [2001, 15],
+      [2002, 5],
+    ]);
+    const aiSpy = vi.fn(async (params) => {
+      active += 1;
+      maxActive = Math.max(maxActive, active);
+      const id = Number(params.title.split(" ").at(-1));
+      await new Promise((resolve) => setTimeout(resolve, delaysById.get(id) ?? 5));
+      active -= 1;
+      return {
+        eventCategory: params.sourceBoard === "cashshop" ? ("cashshop" as const) : ("game" as const),
+        summaryLines: [`${params.title} 핵심 요약입니다.`],
+        tasks: ["매일 이벤트에 참여하세요."],
+        specRewards: [],
+        cosmeticRewards: [],
+        costType: params.sourceBoard === "cashshop" ? ("paid" as const) : ("free" as const),
+        costSummary: params.sourceBoard === "cashshop" ? "유료 상품" : "무료 (과금 없음)",
+        requirements: [],
+        exchangeEnd: null,
+        exchangeEvidence: null,
+      };
+    });
+
+    const titles = [
+      ...eventIds.map((id) => `이벤트 ${id}`),
+      ...cashshopIds.map((id) => `캐시샵 ${id}`),
+    ];
+    const expectedKeys = [
+      ...eventIds.map((id) => `event:${id}`),
+      ...cashshopIds.map((id) => `cashshop:${id}`),
+    ];
+
+    const first = await syncEventsFromApi({
+      existingStore: null,
+      apiKey: "test-key",
+      includeCashshop: true,
+      fetchImpl: fetchMany,
+      summarizeEventImpl: aiSpy,
+      concurrency: 2,
+      nowIso: "2026-01-02T00:00:00.000Z",
+    });
+
+    expect(aiSpy).toHaveBeenCalledTimes(6);
+    expect(maxActive).toBe(2);
+    expect(active).toBe(0);
+    expect(first.aiSummarizedCount).toBe(6);
+    expect(first.store.events.map((e) => `${e.sourceBoard}:${e.noticeId}`)).toEqual(
+      expectedKeys,
+    );
+    expect(first.store.events.map((e) => e.title)).toEqual(titles);
+    expect(first.store.events.map((e) => e.summaryLines[0])).toEqual(
+      titles.map((title) => `${title} 핵심 요약입니다.`),
+    );
+    expect(
+      first.store.events
+        .filter((e) => e.sourceBoard === "cashshop")
+        .every((e) => e.eventCategory === "cashshop" && e.costType === "paid"),
+    ).toBe(true);
+    expect(
+      first.store.events
+        .filter((e) => e.sourceBoard === "event")
+        .every((e) => e.eventCategory === "game"),
+    ).toBe(true);
+
+    const cached = await syncEventsFromApi({
+      existingStore: first.store,
+      apiKey: "test-key",
+      includeCashshop: true,
+      fetchImpl: fetchMany,
+      summarizeEventImpl: aiSpy,
+      concurrency: 2,
+      nowIso: "2026-01-03T00:00:00.000Z",
+    });
+    expect(aiSpy).toHaveBeenCalledTimes(6);
+    expect(cached.cachedAiCount).toBe(6);
+    expect(cached.aiSummarizedCount).toBe(0);
+    expect(cached.updatedCount).toBe(0);
+    expect(cached.store.events.map((e) => `${e.sourceBoard}:${e.noticeId}`)).toEqual(
+      expectedKeys,
+    );
+
+    const forced = await syncEventsFromApi({
+      existingStore: cached.store,
+      apiKey: "test-key",
+      includeCashshop: true,
+      fetchImpl: fetchMany,
+      summarizeEventImpl: aiSpy,
+      forceResummarize: true,
+      concurrency: 2,
+      nowIso: "2026-01-04T00:00:00.000Z",
+    });
+    expect(aiSpy).toHaveBeenCalledTimes(12);
+    expect(forced.aiSummarizedCount).toBe(6);
+    expect(forced.store.events.map((e) => `${e.sourceBoard}:${e.noticeId}`)).toEqual(
+      expectedKeys,
+    );
+  });
+
   it("falls back to rule-based highlights when AI summarizer returns null", async () => {
     const result = await syncEventsFromApi({
       existingStore: null,

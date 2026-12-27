@@ -29,6 +29,7 @@ const IMAGE_FETCH_TIMEOUT_MS = 10_000;
 const GEMINI_EVENT_TIMEOUT_MS = 60_000;
 const GEMINI_EVENT_PACING_MS = 1_200;
 const MAX_CASHSHOP_NOTICES = 15;
+const DEFAULT_EVENT_SUMMARY_CONCURRENCY = 4;
 
 const ALLOWED_EVENT_IMAGE_HOSTS = new Set([
   "file.nexon.com",
@@ -977,6 +978,7 @@ export async function syncEventsFromApi(options: {
   summarizeEventImpl?: SummarizeEventImpl;
   forceResummarize?: boolean;
   pacingMs?: number;
+  concurrency?: number;
   nowIso?: string;
 }): Promise<{
   store: MapleEventStore;
@@ -1072,8 +1074,6 @@ export async function syncEventsFromApi(options: {
       item,
     ]),
   );
-  const fetchedItems: MapleEventItem[] = [];
-
   const geminiApiKey = options.geminiApiKey?.trim() ?? "";
   const summarizer: SummarizeEventImpl | null =
     options.summarizeEventImpl ??
@@ -1089,11 +1089,31 @@ export async function syncEventsFromApi(options: {
   let aiSummarizedCount = 0;
   let cachedAiCount = 0;
   let ruleFallbackCount = 0;
-  let aiCallsMade = 0;
   const pacingMs =
     options.pacingMs ?? (options.summarizeEventImpl ? 0 : GEMINI_EVENT_PACING_MS);
+  const concurrency = Math.max(
+    1,
+    Math.min(
+      Math.floor(options.concurrency ?? DEFAULT_EVENT_SUMMARY_CONCURRENCY),
+      rawNotices.length || 1,
+    ),
+  );
+  let nextAiStartAt = 0;
 
-  for (const notice of rawNotices) {
+  const waitForAiStartSlot = async (): Promise<void> => {
+    if (pacingMs <= 0) return;
+    const now = Date.now();
+    const scheduledAt = Math.max(now, nextAiStartAt);
+    nextAiStartAt = scheduledAt + pacingMs;
+    const waitMs = scheduledAt - now;
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+  };
+
+  const processNotice = async (
+    notice: RawFetchedNotice,
+  ): Promise<MapleEventItem | null> => {
     const plainText = htmlToPlainText(notice.contents);
     const imageUrls = extractEventImageUrls(notice.contents);
     const contentHash = computeEventContentHash(
@@ -1154,10 +1174,7 @@ export async function syncEventsFromApi(options: {
     } else {
       let aiResult: EventAiSummary | null = null;
       if (summarizer) {
-        if (aiCallsMade > 0 && pacingMs > 0) {
-          await new Promise((resolve) => setTimeout(resolve, pacingMs));
-        }
-        aiCallsMade += 1;
+        await waitForAiStartSlot();
         try {
           aiResult = await summarizer({
             sourceBoard: notice.sourceBoard,
@@ -1240,14 +1257,30 @@ export async function syncEventsFromApi(options: {
       summarySource,
       nowIso,
     });
-    if (item) {
-      if (previous && isSameEventPayload(previous, item)) {
-        fetchedItems.push({ ...item, updatedAt: previous.updatedAt });
-      } else {
-        fetchedItems.push(item);
-      }
+    if (!item) return null;
+    if (previous && isSameEventPayload(previous, item)) {
+      return { ...item, updatedAt: previous.updatedAt };
     }
-  }
+    return item;
+  };
+
+  const processedItems: Array<MapleEventItem | null> = new Array(
+    rawNotices.length,
+  ).fill(null);
+  let cursor = 0;
+  const workers = Array.from({ length: concurrency }, async () => {
+    while (true) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= rawNotices.length) break;
+      processedItems[index] = await processNotice(rawNotices[index]!);
+    }
+  });
+  await Promise.all(workers);
+
+  const fetchedItems = processedItems.filter(
+    (item): item is MapleEventItem => item !== null,
+  );
 
   const addedCount = fetchedItems.filter(
     (item) => !previousByKey.has(getEventRecordKey(item)),
