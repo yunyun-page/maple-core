@@ -5,6 +5,7 @@ import {
   getAllJobSlugs,
   getJobDetailData,
 } from "@/lib/jobBalanceRepository";
+import { getJobSetupStats } from "@/lib/jobStatsRepository";
 import { patchRepository } from "@/lib/repository";
 
 export function getStaticPaths() {
@@ -23,6 +24,8 @@ if (!detailData) {
   return Astro.redirect("/404");
 }
 
+const setupStats = await getJobSetupStats(detailData.job.slug);
+
 const { job, history } = detailData;
 const latestEntry = history[0] ?? null;
 const description = latestEntry
@@ -36,5 +39,5 @@ const description = latestEntry
   patches={patches}
   ogType="article"
 >
-  <JobDetailView client:idle data={detailData} />
+  <JobDetailView client:idle data={detailData} setupStats={setupStats} />
 </BaseLayout>

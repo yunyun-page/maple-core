@@ -1,7 +1,11 @@
 import { CONTENT_SECURITY_POLICY } from "./lib/csp";
+import {
+  handleCharacterLookupRequest,
+  type CharacterApiEnv,
+} from "./lib/characterWorkerApi";
 import { handlePushApiRequest, type PushApiEnv } from "./lib/pushWorkerApi";
 
-interface Env extends PushApiEnv {
+interface Env extends PushApiEnv, CharacterApiEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   GITHUB_DISPATCH_TOKEN?: string;
 }
@@ -263,6 +267,11 @@ async function handleWorkerFetch(
     url.pathname === "/api/internal/push-dispatch"
   ) {
     const apiRes = await handlePushApiRequest(request, env);
+    return withSecurityHeaders(apiRes);
+  }
+
+  if (url.pathname === "/api/character") {
+    const apiRes = await handleCharacterLookupRequest(request, env);
     return withSecurityHeaders(apiRes);
   }
 

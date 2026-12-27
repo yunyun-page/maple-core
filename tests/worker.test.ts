@@ -279,6 +279,21 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     const body = (await res.json()) as { enabled: boolean; publicKey: string | null };
     expect(body).toEqual({ enabled: false, publicKey: null });
   });
+
+  it("routes /api/character to Character Lookup API with security headers", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://maplepatch.yunyun.page/api/character?name=테스트캐릭"),
+      env,
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Content-Security-Policy")).toBe(
+      CONTENT_SECURITY_POLICY,
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+    const body = (await res.json()) as { configured?: boolean };
+    expect(body.configured).toBe(false);
+  });
 });
 
 describe("build-time CSP hash synchronization helpers", () => {
