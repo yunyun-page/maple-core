@@ -7,6 +7,7 @@ import {
 } from "@/lib/labels";
 import type { PatchFeedSummary } from "@/lib/feedSummary";
 import type { PatchLifecycleInfo } from "@/lib/patchCycle";
+import { lifecycleToneClass } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 import { PersonaImpactStrip } from "./PersonaImpactStrip";
 
@@ -32,12 +33,7 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
     () => aggregatePatchPersonaImpacts(patch.items),
     [patch.items],
   );
-  const statusToneClass =
-    lifecycle?.status === "active"
-      ? "text-[var(--tone-positive)]"
-      : lifecycle?.status === "live_standing"
-        ? "text-[var(--accent)]"
-        : "ui-ink-muted";
+  const statusToneClass = lifecycleToneClass(lifecycle?.status ?? null);
   return (
     <article
       data-focused={isFocused ? "true" : "false"}

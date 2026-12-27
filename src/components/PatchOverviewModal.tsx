@@ -13,6 +13,7 @@ import {
   type ResolvedItemRevision,
 } from "@/algorithms/revisions";
 import type { PatchLifecycleInfo } from "@/lib/patchCycle";
+import { lifecycleToneClass } from "@/lib/patchCycle";
 import type { PatchItem, PatchSummary } from "@/lib/schema";
 import type { ModalSlideData } from "./ModalDialogShell";
 import { PersonaImpactStrip } from "./PersonaImpactStrip";
@@ -41,13 +42,9 @@ export function buildPatchOverviewSlide(
           {lifecycle ? (
             <>
               <span
-                className={`font-semibold whitespace-nowrap ${
-                  lifecycle.status === "active"
-                    ? "text-[var(--tone-positive)]"
-                    : lifecycle.status === "live_standing"
-                      ? "text-[var(--accent)]"
-                      : "ui-ink-muted"
-                }`}
+                className={`font-semibold whitespace-nowrap ${lifecycleToneClass(
+                  lifecycle.status,
+                )}`}
               >
                 {lifecycle.badgeLabel}
               </span>

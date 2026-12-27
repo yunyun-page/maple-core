@@ -28,6 +28,7 @@ import {
 } from "@/algorithms/search";
 import { resolveItemRevisionMap } from "@/algorithms/revisions";
 import type { PatchLifecycleInfo } from "@/lib/patchCycle";
+import { lifecycleToneClass } from "@/lib/patchCycle";
 import {
   CATEGORY_LABEL,
   IMPACT_LABEL,
@@ -1327,13 +1328,9 @@ export function AxiosPatchFeed({
                     <>
                       <span aria-hidden="true">·</span>
                       <span
-                        className={`font-bold whitespace-nowrap ${
-                          lifecycle.status === "active"
-                            ? "text-[var(--tone-positive)]"
-                            : lifecycle.status === "live_standing"
-                              ? "text-[var(--accent)]"
-                              : "ui-ink-muted"
-                        }`}
+                        className={`font-bold whitespace-nowrap ${lifecycleToneClass(
+                          lifecycle.status,
+                        )}`}
                       >
                         {lifecycle.badgeLabel}
                       </span>
