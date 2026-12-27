@@ -1,6 +1,7 @@
 import { CONTENT_SECURITY_POLICY } from "./lib/csp";
+import { handlePushApiRequest, type PushApiEnv } from "./lib/pushWorkerApi";
 
-interface Env {
+interface Env extends PushApiEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   GITHUB_DISPATCH_TOKEN?: string;
 }
@@ -256,6 +257,14 @@ async function handleWorkerFetch(
   env: Env,
 ): Promise<Response> {
   const url = new URL(request.url);
+
+  if (
+    url.pathname.startsWith("/api/push/") ||
+    url.pathname === "/api/internal/push-dispatch"
+  ) {
+    const apiRes = await handlePushApiRequest(request, env);
+    return withSecurityHeaders(apiRes);
+  }
 
   if (url.pathname === "/version.json" && request.method === "GET") {
     const res = await env.ASSETS.fetch(request);
