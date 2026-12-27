@@ -109,7 +109,7 @@ async function loadStore(
     options?.rawDir ?? path.resolve(process.cwd(), "data/raw"),
   );
   const auxDir = path.resolve(
-    options?.auxDir ?? path.resolve(process.cwd(), "data/aux"),
+    options?.auxDir ?? path.resolve(process.cwd(), "data/patch-aux"),
   );
 
   const cacheKey = `${patchesDir}|${rawDir}|${auxDir}`;

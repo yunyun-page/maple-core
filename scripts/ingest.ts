@@ -1061,7 +1061,7 @@ export async function acquireNoticeForIngest(params: {
 
 /**
  * 본공지 해시 변경 여부와 무관하게 마이너 패치 타임라인(LLM 0회) 및
- * 정제 원문 읽기 문서(`data/aux/{patchId}.{timeline,reader}.json`)를 갱신합니다.
+ * 정제 원문 읽기 문서(`data/patch-aux/{patchId}.{timeline,reader}.json`)를 갱신합니다.
  */
 async function syncAuxArtifactsForPatch(params: {
   auxDir: string;
@@ -1208,7 +1208,7 @@ async function main() {
 
   const rawDir = path.resolve(process.cwd(), "data/raw");
   const patchesDir = path.resolve(process.cwd(), "data/patches");
-  const auxDir = path.resolve(process.cwd(), "data/aux");
+  const auxDir = path.resolve(process.cwd(), "data/patch-aux");
   await mkdir(rawDir, { recursive: true });
   await mkdir(patchesDir, { recursive: true });
   await mkdir(auxDir, { recursive: true });

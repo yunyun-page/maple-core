@@ -87,7 +87,7 @@ export function buildPatchReaderDataUrl(
 
 export async function loadPatchTimeline(
   patchId: string,
-  baseDir: string = path.resolve(process.cwd(), "data/aux"),
+  baseDir: string = path.resolve(process.cwd(), "data/patch-aux"),
 ): Promise<MinorPatchTimelineView | null> {
   if (!isSafeId(patchId)) return null;
   const filePath = resolveInside(baseDir, `${patchId}.timeline.json`);
@@ -323,7 +323,7 @@ export async function loadPatchReaderDocument(
   if (!isSafeId(patchId)) return null;
 
   const patchesDir =
-    options?.patchesDir ?? path.resolve(process.cwd(), "data/aux");
+    options?.patchesDir ?? path.resolve(process.cwd(), "data/patch-aux");
   const rawDir = options?.rawDir ?? path.resolve(process.cwd(), "data/raw");
 
   const prebuilt = await loadExistingReaderDocument(patchesDir, patchId);
