@@ -80,11 +80,7 @@ export function buildPatchDetailSlide(
         {effectiveRevision && (
           <p className="rounded-xl bg-[var(--bg-inset)] px-4 py-3 text-sm leading-[1.6] ui-ink ko-wrap">
             <strong
-              className={`font-semibold ${
-                effectiveRevision.kind === "added"
-                  ? "text-[var(--tone-positive)]"
-                  : "text-[var(--accent)]"
-              }`}
+              className={`font-semibold ${revisionToneClass(effectiveRevision.kind)}`}
             >
               {effectiveRevision.kind === "added" ? "추가 내역 · " : "수정 내역 · "}
             </strong>
