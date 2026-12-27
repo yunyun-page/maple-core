@@ -369,11 +369,8 @@ function preNormalizeRawPatch(raw: unknown, notes: string[]): unknown {
       notes.push(`[TL;DR 길이 보정] ${clean.length}줄 → 3줄로 절단`);
       root.tldr = clean.slice(0, 3);
     } else if (clean.length > 0) {
-      const fallback =
-        clean[clean.length - 1] ||
-        (typeof root.title === "string" && root.title.trim()
-          ? root.title.trim()
-          : "주요 업데이트 요약");
+      // filter(Boolean)로 빈 줄이 제거된 상태라 마지막 줄은 항상 존재합니다.
+      const fallback = clean[clean.length - 1];
       const padded = [...clean];
       while (padded.length < 3) {
         padded.push(fallback);

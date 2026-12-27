@@ -230,14 +230,6 @@ export const SEARCH_SYNONYMS: Record<string, readonly string[]> = {
   엔드스펙: ["고스펙"],
 };
 
-/** Legacy single-target alias map preserved for backward compatibility. */
-export const JOB_ALIASES: Record<string, string> = Object.assign(
-  Object.create(null) as Record<string, string>,
-  Object.fromEntries(
-    Object.entries(SEARCH_SYNONYMS).map(([k, v]) => [k, v[0]]),
-  ),
-);
-
 /** Curated pure-choseong abbreviations mapped to canonical terms. */
 export const CHOSEONG_ALIASES: Record<string, readonly string[]> = {
   ㅂㅁ: ["보우마스터"],
