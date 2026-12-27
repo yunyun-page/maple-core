@@ -422,235 +422,52 @@ export const PATCH_SUMMARY_RESPONSE_SCHEMA: Schema = {
   },
 };
 
-export const PATCH_SUMMARY_JSON_SCHEMA: Record<string, unknown> = {
-  type: "object",
-  additionalProperties: false,
-  required: [
-    "id",
-    "version",
-    "server",
-    "title",
-    "publishedAt",
-    "updatedAt",
-    "sourceUrl",
-    "previousVersionId",
-    "tldr",
-    "diff_from_prev",
-    "items",
-  ],
-  properties: {
-    id: { type: "string" },
-    version: { type: "string" },
-    server: { type: "string", enum: ["live", "test"] },
-    title: { type: "string" },
-    publishedAt: { type: "string" },
-    updatedAt: { type: "string" },
-    sourceUrl: { type: "string" },
-    previousVersionId: { type: ["string", "null"] },
-    tldr: {
-      type: "array",
-      items: { type: "string" },
-      minItems: 3,
-      maxItems: 3,
-    },
-    diff_from_prev: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["categories", "summary", "detail", "severity", "changeType", "updatedAt"],
-        properties: {
-          categories: {
-            type: "array",
-            items: {
-              type: "string",
-              enum: CATEGORY_ENUM,
-            },
-            minItems: 1,
-          },
-          summary: { type: "string" },
-          detail: { type: "string" },
-          severity: { type: "string", enum: ["critical", "major", "minor"] },
-          changeType: {
-            type: ["string", "null"],
-            enum: ["added", "modified", null],
-            description: "사후 추가된 항목이면 added, 기존 내용 수정이면 modified",
-          },
-          updatedAt: {
-            type: ["string", "null"],
-            description: "사후 수정·추가 일자 (YYYY-MM-DD)",
-          },
-        },
-      },
-    },
-    items: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: [
-          "id",
-          "baseScore",
-          "categories",
-          "title",
-          "subtitle",
-          "summary",
-          "details",
-          "persona_impacts",
-          "warnings",
-          "balance_analysis",
-          "bm_cost_breakdown",
-          "cosmetic_meta",
-          "changeType",
-          "diff_from_prev",
-        ],
-        properties: {
-          id: { type: "string" },
-          baseScore: { type: "number" },
-          categories: {
-            type: "array",
-            items: {
-              type: "string",
-              enum: CATEGORY_ENUM,
-            },
-            minItems: 1,
-          },
-          title: {
-            type: "string",
-            description: "15~32자 개조식 핵심 주제명 (괄호 세부 목록 금지)",
-          },
-          subtitle: {
-            type: ["string", "null"],
-            description:
-              "bm_cost_breakdown이 없는 캐시/가격 항목의 1줄 개조식 가격·조건 태그(그 외 null)",
-          },
-          summary: {
-            type: "string",
-            description:
-              "1~2문장(120자 이내) 개괄 요약, 개별 항목 나열 금지 (쉼표·슬래시로 3개 이상 나열 금지, 사소한 내역은 '외 자잘한 오류 다수 수정' 등으로 압축)",
-          },
-          details: {
-            type: "array",
-            items: { type: "string" },
-            description:
-              "유저 체감도가 높은 핵심 항목 최대 5~6개(가장 중요한 핵심 수치·사실 3개를 앞쪽에 배치) 개조식 목록",
-          },
-          persona_impacts: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["group", "job", "impact", "reason"],
-              properties: {
-                group: {
-                  type: "string",
-                  enum: [
-                    "all",
-                    "single_world",
-                    "multi_world_boss",
-                    "low_spec",
-                    "mid_spec",
-                    "high_spec",
-                    "cosmetic",
-                    "job_specific",
-                  ],
-                },
-                job: { type: ["string", "null"] },
-                impact: {
-                  type: "string",
-                  enum: ["buff", "nerf", "neutral", "mixed"],
-                },
-                reason: { type: "string" },
-              },
-            },
-          },
-          warnings: { type: "array", items: { type: "string" } },
-          balance_analysis: {
-            anyOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                required: [
-                  "job",
-                  "skill",
-                  "theoretical_damage_delta_pct",
-                  "structural_tags",
-                  "verdict",
-                ],
-                properties: {
-                  job: { type: "string" },
-                  skill: { type: "string" },
-                  theoretical_damage_delta_pct: { type: ["number", "null"] },
-                  structural_tags: {
-                    type: "array",
-                    items: { type: "string" },
-                  },
-                  verdict: { type: "string" },
-                },
-              },
-              { type: "null" },
-            ],
-          },
-          bm_cost_breakdown: {
-            anyOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                required: [
-                  "item_name",
-                  "unit_price",
-                  "max_milestone_count",
-                  "max_milestone_total",
-                  "maple_point_allowed",
-                  "tradable",
-                  "auction_note",
-                ],
-                properties: {
-                  item_name: { type: "string" },
-                  unit_price: { type: "number" },
-                  max_milestone_count: { type: "integer" },
-                  max_milestone_total: { type: "number" },
-                  maple_point_allowed: { type: "boolean" },
-                  tradable: { type: "boolean" },
-                  auction_note: { type: ["string", "null"] },
-                },
-              },
-              { type: "null" },
-            ],
-          },
-          cosmetic_meta: {
-            description: "cosmetic 카테고리 항목의 염색·거래·공유 정보",
-            anyOf: [
-              {
-                type: "object",
-                additionalProperties: false,
-                required: [
-                  "image_urls",
-                  "dyeable",
-                  "tradable",
-                  "shared_scope",
-                ],
-                properties: {
-                  image_urls: { type: "array", items: { type: "string" } },
-                  dyeable: { type: "boolean" },
-                  tradable: { type: "boolean" },
-                  shared_scope: { type: ["string", "null"] },
-                },
-              },
-              { type: "null" },
-            ],
-          },
-          changeType: {
-            type: ["string", "null"],
-            enum: ["added", "modified", null],
-            description: "사후 추가·수정된 항목인 경우 added 또는 modified (그 외 null)",
-          },
-          diff_from_prev: { type: ["string", "null"] },
-        },
-      },
-    },
-  },
-};
+/**
+ * Gemini `Schema` 리터럴(PATCH_*_RESPONSE_SCHEMA)을 단일 출처로 삼아 OpenRouter 롤백 경로용
+ * JSON Schema를 도출합니다. nullable → ["t","null"], enum에 null 병합, minItems/maxItems
+ * 문자열→숫자, 객체에 additionalProperties:false를 부여합니다.
+ */
+function geminiSchemaToJsonSchema(node: Schema): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const typeRaw = node.type as string | undefined;
+  if (typeRaw) {
+    const lower = typeRaw.toLowerCase();
+    out.type =
+      node.nullable && lower !== "null" ? [lower, "null"] : lower;
+  } else if (node.nullable) {
+    out.type = ["null"];
+  }
+  if (node.description) out.description = node.description;
+  if (node.enum) {
+    const values = node.enum.slice() as unknown[];
+    if (node.nullable && !values.includes(null)) values.push(null);
+    out.enum = values;
+  }
+  if (node.items) out.items = geminiSchemaToJsonSchema(node.items as Schema);
+  if (node.properties) {
+    const props: Record<string, unknown> = {};
+    for (const [key, sub] of Object.entries(node.properties)) {
+      props[key] = geminiSchemaToJsonSchema(sub as Schema);
+    }
+    out.properties = props;
+  }
+  if (node.required) out.required = node.required.slice();
+  if (node.minItems !== undefined) out.minItems = Number(node.minItems);
+  if (node.maxItems !== undefined) out.maxItems = Number(node.maxItems);
+  if (node.anyOf) {
+    out.anyOf = node.anyOf.map((sub) => geminiSchemaToJsonSchema(sub as Schema));
+  }
+  if (
+    out.type === "object" ||
+    (Array.isArray(out.type) && out.type.includes("object"))
+  ) {
+    out.additionalProperties = false;
+  }
+  return out;
+}
+
+export const PATCH_SUMMARY_JSON_SCHEMA: Record<string, unknown> =
+  geminiSchemaToJsonSchema(PATCH_SUMMARY_RESPONSE_SCHEMA);
 
 export const REFINEMENT_SYSTEM_PROMPT = `당신은 '멮패치핵심'의 2차 분류·채점·규칙 보정 검수관입니다.
 1차 AI가 원문에서 추출한 패치 항목 목록을 전체적으로 검토하여, 원문 사실은 건드리지 않고 각 항목의 카테고리(categories), 기본 중요도(baseScore), 대상별 영향(persona_impacts), 주의 조건(warnings), 사후 수정 연결(changeType, diff_from_prev)만 규칙에 맞게 정밀 보정하세요.
@@ -708,70 +525,7 @@ export function buildRefinementUserPrompt(patch: PatchSummary): string {
   ].join("\n");
 }
 
-export const PATCH_REFINEMENT_JSON_SCHEMA: Record<string, unknown> = {
-  type: "object",
-  additionalProperties: false,
-  required: ["refinements"],
-  properties: {
-    refinements: {
-      type: "array",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: [
-          "id",
-          "categories",
-          "baseScore",
-          "persona_impacts",
-          "warnings",
-          "changeType",
-          "diff_from_prev",
-        ],
-        properties: {
-          id: { type: "string" },
-          categories: {
-            type: "array",
-            items: {
-              type: "string",
-              enum: CATEGORY_ENUM,
-            },
-            minItems: 1,
-          },
-          baseScore: { type: "number" },
-          persona_impacts: {
-            type: "array",
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["group", "job", "impact", "reason"],
-              properties: {
-                group: {
-                  type: "string",
-                  enum: PERSONA_GROUP_ENUM,
-                },
-                job: { type: ["string", "null"] },
-                impact: {
-                  type: "string",
-                  enum: ["buff", "nerf", "neutral", "mixed"],
-                },
-                reason: { type: "string" },
-              },
-            },
-          },
-          warnings: {
-            type: "array",
-            items: { type: "string" },
-          },
-          changeType: {
-            type: ["string", "null"],
-            enum: ["added", "modified", null],
-          },
-          diff_from_prev: { type: ["string", "null"] },
-        },
-      },
-    },
-  },
-};
+
 
 export const PATCH_REFINEMENT_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
@@ -835,3 +589,6 @@ export const PATCH_REFINEMENT_RESPONSE_SCHEMA: Schema = {
     },
   },
 };
+
+export const PATCH_REFINEMENT_JSON_SCHEMA: Record<string, unknown> =
+  geminiSchemaToJsonSchema(PATCH_REFINEMENT_RESPONSE_SCHEMA);
