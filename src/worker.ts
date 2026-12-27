@@ -256,11 +256,27 @@ function jsonError(message: string, status: number): Response {
   );
 }
 
+const LEGACY_HOST = "maplepatch.yunyun.page";
+const CANONICAL_HOST = "maplecore.yunyun.page";
+
 async function handleWorkerFetch(
   request: Request,
   env: Env,
 ): Promise<Response> {
   const url = new URL(request.url);
+
+  if (url.hostname.toLowerCase() === LEGACY_HOST) {
+    const target = `https://${CANONICAL_HOST}${url.pathname}${url.search}`;
+    return withSecurityHeaders(
+      new Response(null, {
+        status: 301,
+        headers: {
+          Location: target,
+          "Cache-Control": "public, max-age=3600",
+        },
+      }),
+    );
+  }
 
   if (
     url.pathname.startsWith("/api/push/") ||

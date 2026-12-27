@@ -81,7 +81,7 @@ export function parseVerifyArgs(argv: string[]): VerifyArgs {
     throw new Error(`--server는 live 또는 test여야 합니다: ${serverRaw}`);
   }
   return {
-    baseUrl: (str("base-url") ?? "https://maplepatch.yunyun.page").replace(/\/$/, ""),
+    baseUrl: (str("base-url") ?? "https://maplecore.yunyun.page").replace(/\/$/, ""),
     expectedSha: str("sha") ?? process.env.EXPECTED_SHA ?? "",
     indexPath: str("index") ?? "data/patches/index.json",
     server,
