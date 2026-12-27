@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { MapleEventStoreSchema, type MapleEventItem } from "@/lib/eventSchema";
 import {
+  computeEventContentHash,
   extractEventHighlights,
+  extractEventImageUrls,
   extractExchangeDeadline,
   htmlToPlainText,
+  inferEventCategoryAndCost,
   mergeEventStore,
   syncEventsFromApi,
 } from "@/pipeline/eventSync";
@@ -113,6 +116,47 @@ describe("extractEventHighlights", () => {
       requirements: [],
     });
   });
+
+  it("filters out bare section headings, TOC labels, and reward item names from requirements", () => {
+    const noisyText = [
+      "아이템 버닝 PLUS",
+      "{ 이벤트 기간 }",
+      "{ 이벤트 참여 대상 }",
+      "{ 이벤트 참여 방법 }",
+      "옥션 오픈 기간",
+      "이벤트 참여 대상",
+      "200레벨 달성의 비약",
+      "챌린저스 3레벨 특수 스킬 반지 선택권",
+      "참여 대상: 200레벨 이상 챌린저스 월드 캐릭터",
+      "보스 몬스터를 처치해 도전자의 장비를 단계별로 성장시킬 수 있습니다.",
+      "아래 안내 문구가 추가되었습니다.",
+    ].join("\n");
+    const result = extractEventHighlights(noisyText, "[챌린저스 월드] - 아이템 버닝 PLUS");
+    expect(result.requirements).toEqual([
+      "참여 대상: 200레벨 이상 챌린저스 월드 캐릭터",
+    ]);
+    expect(result.summaryLines).toEqual([
+      "보스 몬스터를 처치해 도전자의 장비를 단계별로 성장시킬 수 있습니다.",
+    ]);
+  });
+});
+
+describe("extractEventImageUrls", () => {
+  it("extracts and upgrades official Nexon image URLs while skipping untrusted hosts", () => {
+    const html = `
+      <div>
+        <img src="http://file.nexon.com/NxFile/banner1.png" />
+        <img data-src="https://lwi.nexon.com/maple/banner2.jpg" />
+        <img src="http://file.nexon.com/NxFile/banner1.png" />
+        <img src="https://evil.example.com/tracker.png" />
+        <img src="data:image/png;base64,AAAA" />
+      </div>
+    `;
+    expect(extractEventImageUrls(html)).toEqual([
+      "https://file.nexon.com/NxFile/banner1.png",
+      "https://lwi.nexon.com/maple/banner2.jpg",
+    ]);
+  });
 });
 
 describe("mergeEventStore", () => {
@@ -220,5 +264,180 @@ describe("syncEventsFromApi", () => {
     expect(second.addedCount).toBe(0);
     expect(second.updatedCount).toBe(1);
     expect(second.store.events[0].title).toBe("겨울 이벤트 안내 (수정)");
+  });
+
+  it("uses AI summary with tasks, spec/cosmetic rewards, cost, and caches by contentHash", async () => {
+    const aiSpy = vi.fn(async () => ({
+      eventCategory: "game" as const,
+      summaryLines: [
+        "매일 출석 체크를 통해 이벤트 코인을 모으고 코인샵 보상으로 교환하는 겨울 이벤트입니다.",
+        "누적 출석 달성 시 성장 지원 아이템을 추가로 수령할 수 있습니다.",
+      ],
+      tasks: ["매일 레벨 범위 몬스터 1,000마리 처치 후 출석 버튼 클릭"],
+      specRewards: ["솔 에르다 조각", "경험치 4배 쿠폰 (30분)"],
+      cosmeticRewards: ["겨울 눈꽃 코디 세트 교환권"],
+      costType: "free" as const,
+      costSummary: "무료 (과금 없음)",
+      requirements: ["100레벨 이상 캐릭터", "선행 퀘스트 완료 필수"],
+      exchangeEnd: null,
+      exchangeEvidence: null,
+    }));
+
+    const first = await syncEventsFromApi({
+      existingStore: null,
+      apiKey: "test-key",
+      fetchImpl: createFetchImpl("겨울 이벤트 안내"),
+      summarizeEventImpl: aiSpy,
+      nowIso: "2026-01-02T00:00:00.000Z",
+    });
+
+    expect(aiSpy).toHaveBeenCalledTimes(1);
+    expect(first.aiSummarizedCount).toBe(1);
+    expect(first.cachedAiCount).toBe(0);
+    expect(first.store.events[0].summarySource).toBe("ai");
+    expect(first.store.events[0].eventCategory).toBe("game");
+    expect(first.store.events[0].tasks).toEqual([
+      "매일 레벨 범위 몬스터 1,000마리 처치 후 출석 버튼 클릭",
+    ]);
+    expect(first.store.events[0].specRewards).toEqual([
+      "솔 에르다 조각",
+      "경험치 4배 쿠폰 (30분)",
+    ]);
+    expect(first.store.events[0].cosmeticRewards).toEqual([
+      "겨울 눈꽃 코디 세트 교환권",
+    ]);
+    expect(first.store.events[0].costType).toBe("free");
+    expect(first.store.events[0].costSummary).toBe("무료 (과금 없음)");
+    expect(first.store.events[0].contentHash).toBe(
+      computeEventContentHash(
+        "겨울 이벤트 안내",
+        htmlToPlainText(DETAIL_HTML),
+        [],
+      ),
+    );
+
+    // Same notice content -> cached AI summary, 0 new AI calls
+    const second = await syncEventsFromApi({
+      existingStore: first.store,
+      apiKey: "test-key",
+      fetchImpl: createFetchImpl("겨울 이벤트 안내"),
+      summarizeEventImpl: aiSpy,
+      nowIso: "2026-01-03T00:00:00.000Z",
+    });
+
+    expect(aiSpy).toHaveBeenCalledTimes(1);
+    expect(second.cachedAiCount).toBe(1);
+    expect(second.aiSummarizedCount).toBe(0);
+    expect(second.updatedCount).toBe(0);
+
+    // forceResummarize -> bypasses cache and invokes AI again
+    const third = await syncEventsFromApi({
+      existingStore: second.store,
+      apiKey: "test-key",
+      fetchImpl: createFetchImpl("겨울 이벤트 안내"),
+      summarizeEventImpl: aiSpy,
+      forceResummarize: true,
+      nowIso: "2026-01-04T00:00:00.000Z",
+    });
+
+    expect(aiSpy).toHaveBeenCalledTimes(2);
+    expect(third.aiSummarizedCount).toBe(1);
+  });
+
+  it("separates cashshop notices from game events without noticeId collision", async () => {
+    const fetchWithCashshop = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/notice-event")) {
+        return new Response(
+          JSON.stringify({
+            event_notice: [
+              {
+                title: "겨울 사냥 이벤트",
+                url: "https://maplestory.nexon.com/news/event/1001",
+                notice_id: 1001,
+                date: "2026-01-01T09:00+09:00",
+                date_event_start: "2026-01-01T10:00+09:00",
+                date_event_end: "2026-01-10T23:59+09:00",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/notice-event/detail?notice_id=1001")) {
+        return new Response(
+          JSON.stringify({
+            title: "겨울 사냥 이벤트",
+            url: "https://maplestory.nexon.com/news/event/1001",
+            contents: DETAIL_HTML,
+            date: "2026-01-01T09:00+09:00",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/notice-cashshop")) {
+        return new Response(
+          JSON.stringify({
+            cashshop_notice: [
+              {
+                title: "로얄 스타일 150기 출시",
+                url: "https://maplestory.nexon.com/News/CashShop/Sale/1001",
+                notice_id: 1001,
+                date: "2026-01-01T09:00+09:00",
+                date_sale_start: "2026-01-01T10:00+09:00",
+                date_sale_end: "2026-01-20T23:59+09:00",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.includes("/notice-cashshop/detail?notice_id=1001")) {
+        return new Response(
+          JSON.stringify({
+            title: "로얄 스타일 150기 출시",
+            url: "https://maplestory.nexon.com/News/CashShop/Sale/1001",
+            contents: "<p>캐시샵에서 2,200 캐시로 구매할 수 있습니다.</p>",
+            date: "2026-01-01T09:00+09:00",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const result = await syncEventsFromApi({
+      existingStore: null,
+      apiKey: "test-key",
+      includeCashshop: true,
+      fetchImpl: fetchWithCashshop,
+      nowIso: "2026-01-02T00:00:00.000Z",
+    });
+
+    expect(result.store.events).toHaveLength(2);
+    const gameEvent = result.store.events.find((e) => e.sourceBoard === "event");
+    const cashEvent = result.store.events.find((e) => e.sourceBoard === "cashshop");
+    expect(gameEvent?.eventCategory).toBe("game");
+    expect(cashEvent?.eventCategory).toBe("cashshop");
+    expect(cashEvent?.costType).toBe("paid");
+    expect(inferEventCategoryAndCost({
+      sourceBoard: "event",
+      title: "루나 쁘띠 링크",
+      plainText: "",
+    }).eventCategory).toBe("cashshop");
+  });
+
+  it("falls back to rule-based highlights when AI summarizer returns null", async () => {
+    const result = await syncEventsFromApi({
+      existingStore: null,
+      apiKey: "test-key",
+      fetchImpl: createFetchImpl("겨울 이벤트 안내"),
+      summarizeEventImpl: async () => null,
+      nowIso: "2026-01-02T00:00:00.000Z",
+    });
+
+    expect(result.ruleFallbackCount).toBe(1);
+    expect(result.store.events[0].summarySource).toBe("rule");
+    expect(result.store.events[0].summaryLines.length).toBeGreaterThan(0);
   });
 });

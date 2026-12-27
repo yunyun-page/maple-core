@@ -1,12 +1,18 @@
 import {
   CalendarDays,
+  CheckSquare,
   ChevronRight,
   Clock3,
+  Coins,
   ExternalLink,
+  Gamepad2,
   Gift,
   Search,
+  ShoppingBag,
+  Sparkles,
   Ticket,
   X,
+  Zap,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,12 +22,15 @@ import {
   type EventStatusInfo,
 } from "@/lib/eventUtils";
 import type {
+  MapleEventCategory,
+  MapleEventCostType,
   MapleEventItem,
   MapleEventStatus,
   MapleEventStore,
 } from "@/lib/eventSchema";
 
 type EventFilter = MapleEventStatus;
+type CategoryFilter = "game" | "cashshop" | "all";
 
 interface EventsHubProps {
   store: MapleEventStore;
@@ -32,11 +41,31 @@ interface FilterTab {
   label: string;
 }
 
+interface CategoryTab {
+  id: CategoryFilter;
+  label: string;
+}
+
+const CATEGORY_TABS: readonly CategoryTab[] = [
+  { id: "game", label: "인게임 이벤트" },
+  { id: "cashshop", label: "캐시샵 · 유료" },
+  { id: "all", label: "전체" },
+];
+
 const FILTER_TABS: readonly FilterTab[] = [
   { id: "active", label: "진행 중" },
   { id: "exchange_only", label: "보상 교환만 남음" },
   { id: "ended", label: "종료 아카이브" },
 ];
+
+function getEventKey(event: MapleEventItem): string {
+  return `${event.sourceBoard ?? "event"}:${event.noticeId}`;
+}
+
+function getEventCategory(event: MapleEventItem): MapleEventCategory {
+  if (event.eventCategory) return event.eventCategory;
+  return event.sourceBoard === "cashshop" ? "cashshop" : "game";
+}
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "";
@@ -68,6 +97,40 @@ function statusLabel(status: MapleEventStatus): string {
   return "종료";
 }
 
+function costBadgeMeta(costType?: MapleEventCostType): {
+  label: string;
+  className: string;
+} | null {
+  switch (costType) {
+    case "free":
+      return {
+        label: "무료",
+        className:
+          "border-[var(--line)] bg-[var(--bg-inset-soft)] text-[var(--tone-positive)]",
+      };
+    case "partial_paid":
+      return {
+        label: "일부 유료",
+        className:
+          "border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] text-[var(--tone-warning)]",
+      };
+    case "paid":
+      return {
+        label: "유료",
+        className:
+          "border-[var(--line)] bg-[var(--bg-inset-soft)] text-[var(--tone-negative)]",
+      };
+    case "meso_or_point":
+      return {
+        label: "메소·메포",
+        className:
+          "border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] text-[var(--tone-warning)]",
+      };
+    default:
+      return null;
+  }
+}
+
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "";
   const datePart = formatDate(value);
@@ -90,6 +153,21 @@ interface EventCardProps {
 }
 
 function EventCard({ event, info, onSelect }: EventCardProps) {
+  const category = getEventCategory(event);
+  const costBadge = costBadgeMeta(event.costType);
+  const tasks = event.tasks ?? [];
+  const specRewards = event.specRewards ?? [];
+  const cosmeticRewards = event.cosmeticRewards ?? [];
+  const legacyRewards =
+    specRewards.length === 0 && cosmeticRewards.length === 0
+      ? (event.rewards ?? [])
+      : [];
+  const hasStructuredInfo =
+    tasks.length > 0 ||
+    specRewards.length > 0 ||
+    cosmeticRewards.length > 0 ||
+    Boolean(event.costSummary);
+
   return (
     <article
       role="button"
@@ -115,7 +193,17 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <Gift aria-hidden="true" className="h-9 w-9 text-[var(--accent)] opacity-60" />
+            {category === "cashshop" ? (
+              <ShoppingBag
+                aria-hidden="true"
+                className="h-9 w-9 text-[var(--accent)] opacity-60"
+              />
+            ) : (
+              <Gift
+                aria-hidden="true"
+                className="h-9 w-9 text-[var(--accent)] opacity-60"
+              />
+            )}
           </div>
         )}
         <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
@@ -127,6 +215,28 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
           {info.status !== "ended" && (
             <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)] shadow-sm">
               {info.deadlineLabel}
+            </span>
+          )}
+        </div>
+        <div className="absolute right-3 top-3 flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)]/90 px-2 py-1 text-[11px] font-bold ui-ink backdrop-blur-xs">
+            {category === "cashshop" ? (
+              <>
+                <ShoppingBag aria-hidden="true" className="h-3 w-3 text-[var(--tone-warning)]" />
+                캐시샵
+              </>
+            ) : (
+              <>
+                <Gamepad2 aria-hidden="true" className="h-3 w-3 text-[var(--accent)]" />
+                인게임
+              </>
+            )}
+          </span>
+          {costBadge && (
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-tight ${costBadge.className}`}
+            >
+              {costBadge.label}
             </span>
           )}
         </div>
@@ -175,10 +285,86 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
           </div>
         )}
 
-        {event.summaryLines.length > 0 && (
+        {hasStructuredInfo ? (
+          <div className="space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-3.5 text-xs">
+            {tasks.length > 0 && (
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 font-bold ui-ink">
+                  <CheckSquare aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  할 일
+                </div>
+                <ul className="space-y-1 pl-5 list-disc ui-ink-sub">
+                  {tasks.slice(0, 2).map((task, idx) => (
+                    <li key={idx} className="ko-wrap leading-relaxed line-clamp-2">
+                      {task}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {(specRewards.length > 0 || cosmeticRewards.length > 0) && (
+              <div className="space-y-1.5">
+                {specRewards.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-[var(--pill-active-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pill-active-ink)]">
+                      <Zap aria-hidden="true" className="h-2.5 w-2.5" />
+                      스펙업
+                    </span>
+                    {specRewards.slice(0, 3).map((reward, idx) => (
+                      <span
+                        key={idx}
+                        className="ko-wrap inline-flex max-w-full items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-semibold ui-ink"
+                      >
+                        {reward}
+                      </span>
+                    ))}
+                    {specRewards.length > 3 && (
+                      <span className="text-[11px] font-semibold tabular-nums ui-ink-muted">
+                        +{specRewards.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {cosmeticRewards.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="inline-flex items-center gap-0.5 rounded border border-[var(--line)] bg-[var(--pill-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pill-ink)]">
+                      <Sparkles aria-hidden="true" className="h-2.5 w-2.5" />
+                      {specRewards.length === 0 ? "코디 (스펙 무관)" : "코디"}
+                    </span>
+                    {cosmeticRewards.slice(0, 3).map((reward, idx) => (
+                      <span
+                        key={idx}
+                        className="ko-wrap inline-flex max-w-full items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--pill-ink)]"
+                      >
+                        {reward}
+                      </span>
+                    ))}
+                    {cosmeticRewards.length > 3 && (
+                      <span className="text-[11px] font-semibold tabular-nums ui-ink-muted">
+                        +{cosmeticRewards.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {event.costSummary && (
+              <div className="flex items-start gap-1.5 border-t border-[var(--line)] pt-2 ui-ink-sub">
+                <Coins aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--tone-warning)]" />
+                <span className="ko-wrap min-w-0 leading-relaxed">
+                  <strong className="font-bold ui-ink">비용:</strong>{" "}
+                  {event.costSummary}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : event.summaryLines.length > 0 ? (
           <ul className="space-y-1.5 text-[0.875rem] leading-[1.58] ui-ink-sub">
             {event.summaryLines.slice(0, 3).map((line, index) => (
-              <li key={`${event.noticeId}-summary-${index}`} className="flex items-start gap-2">
+              <li key={`${getEventKey(event)}-summary-${index}`} className="flex items-start gap-2">
                 <span
                   aria-hidden="true"
                   className="mt-[0.58em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-vivid)]"
@@ -187,13 +373,31 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
               </li>
             ))}
           </ul>
+        ) : (
+          <p className="ko-wrap text-xs ui-ink-muted">
+            이미지 안내 중심 공지입니다. 상세 모달 또는 공식 공지에서 확인하세요.
+          </p>
+        )}
+
+        {legacyRewards.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {legacyRewards.slice(0, 3).map((reward, index) => (
+              <span
+                key={`${getEventKey(event)}-reward-${index}`}
+                className="ko-wrap inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-semibold ui-ink"
+              >
+                <Gift aria-hidden="true" className="h-3 w-3 shrink-0 text-[var(--accent)]" />
+                {reward}
+              </span>
+            ))}
+          </div>
         )}
 
         {event.requirements.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {event.requirements.slice(0, 5).map((requirement, index) => (
+            {event.requirements.slice(0, 2).map((requirement, index) => (
               <span
-                key={`${event.noticeId}-req-${index}`}
+                key={`${getEventKey(event)}-req-${index}`}
                 className="ko-wrap inline-flex max-w-full items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--pill-ink)]"
               >
                 {requirement}
@@ -255,6 +459,16 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
 
   if (!event || !info || typeof document === "undefined") return null;
 
+  const category = getEventCategory(event);
+  const costBadge = costBadgeMeta(event.costType);
+  const tasks = event.tasks ?? [];
+  const specRewards = event.specRewards ?? [];
+  const cosmeticRewards = event.cosmeticRewards ?? [];
+  const legacyRewards =
+    specRewards.length === 0 && cosmeticRewards.length === 0
+      ? (event.rewards ?? [])
+      : [];
+
   return createPortal(
     <div
       role="dialog"
@@ -269,6 +483,16 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg-inset-soft)] px-5 py-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold ui-ink">
+                {category === "cashshop" ? "캐시샵 · 유료" : "인게임 이벤트"}
+              </span>
+              {costBadge && (
+                <span
+                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${costBadge.className}`}
+                >
+                  {costBadge.label}
+                </span>
+              )}
               <span
                 className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight ${statusBadgeClass(info.status)}`}
               >
@@ -314,7 +538,9 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-xs">
             <div className="space-y-1">
-              <div className="font-semibold ui-ink-muted">이벤트 진행 기간</div>
+              <div className="font-semibold ui-ink-muted">
+                {category === "cashshop" ? "판매 · 진행 기간" : "이벤트 진행 기간"}
+              </div>
               <div className="font-bold tabular-nums ui-ink">
                 {formatPeriodDetailed(event)}
               </div>
@@ -326,6 +552,121 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
               </div>
             </div>
           </div>
+
+          {event.costSummary && (
+            <section className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-bold tracking-tight ui-ink">
+                  <Coins aria-hidden="true" className="h-4 w-4 text-[var(--tone-warning)]" />
+                  얼마를 써야 하나요? (비용)
+                </h3>
+                {costBadge && (
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${costBadge.className}`}
+                  >
+                    {costBadge.label}
+                  </span>
+                )}
+              </div>
+              <p className="ko-wrap text-sm font-medium leading-relaxed ui-ink-sub">
+                {event.costSummary}
+              </p>
+            </section>
+          )}
+
+          {tasks.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="inline-flex items-center gap-1.5 text-xs font-bold tracking-tight ui-ink-muted">
+                <CheckSquare aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
+                뭘 해야 하나요? (진행 방법 · 미션)
+              </h3>
+              <ul className="space-y-2 text-sm leading-relaxed ui-ink">
+                {tasks.map((task, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-2.5"
+                  >
+                    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--pill-active-bg)] text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
+                      {idx + 1}
+                    </span>
+                    <span className="ko-wrap min-w-0">{task}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(specRewards.length > 0 || cosmeticRewards.length > 0) && (
+            <section className="space-y-3">
+              <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
+                뭘 받나요? (보상 구분)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] p-3.5 space-y-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold ui-ink">
+                    <Zap aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    스펙업 · 성장 보상
+                  </div>
+                  {specRewards.length > 0 ? (
+                    <ul className="space-y-1.5 text-xs leading-relaxed ui-ink">
+                      {specRewards.map((reward, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-vivid)]"
+                          />
+                          <span className="ko-wrap min-w-0 font-medium">{reward}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs ui-ink-muted">스펙에 직접 영향 주는 보상 없음</p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-3.5 space-y-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold ui-ink">
+                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5 ui-ink-sub" />
+                    코디 · 치장 보상 (스펙 무관)
+                  </div>
+                  {cosmeticRewards.length > 0 ? (
+                    <ul className="space-y-1.5 text-xs leading-relaxed ui-ink-sub">
+                      {cosmeticRewards.map((reward, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ink-muted)]"
+                          />
+                          <span className="ko-wrap min-w-0">{reward}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs ui-ink-muted">별도 코디·치장 보상 없음</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {legacyRewards.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
+                핵심 보상 · 혜택
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {legacyRewards.map((reward, idx) => (
+                  <span
+                    key={idx}
+                    className="ko-wrap inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-1 text-xs font-semibold ui-ink"
+                  >
+                    <Gift aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+                    {reward}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
           {event.exchangeEnd && (
             <div className="rounded-xl border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] p-4 space-y-2">
@@ -349,11 +690,18 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
             </div>
           )}
 
-          {event.summaryLines.length > 0 && (
+          {event.summaryLines.length > 0 ? (
             <section className="space-y-2">
-              <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
-                핵심 요약
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
+                  핵심 요약
+                </h3>
+                {event.summarySource === "ai" && (
+                  <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[10px] font-semibold ui-ink-muted">
+                    AI 정리
+                  </span>
+                )}
+              </div>
               <ul className="space-y-2 text-sm leading-relaxed ui-ink-sub">
                 {event.summaryLines.map((line, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
@@ -366,12 +714,16 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
                 ))}
               </ul>
             </section>
+          ) : (
+            <section className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-xs ui-ink-sub">
+              텍스트 본문이 적은 이미지 중심 공지입니다. 아래 공식 공지 원문에서 배너 안내를 확인하세요.
+            </section>
           )}
 
           {event.requirements.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
-                참여 조건 · 주요 보상
+                참여 조건
               </h3>
               <div className="flex flex-wrap gap-1.5">
                 {event.requirements.map((req, idx) => (
@@ -412,19 +764,42 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
 }
 
 export function EventsHub({ store }: EventsHubProps) {
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("game");
   const [filter, setFilter] = useState<EventFilter>("active");
   const [query, setQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<MapleEventItem | null>(null);
 
-  // Store data is build-time static; compute status once per store instance.
   const nowMs = useMemo(() => Date.now(), [store]);
   const annotated = useMemo(
     () =>
       store.events.map((event) => ({
         event,
+        category: getEventCategory(event),
         info: computeEventStatusAndDday(event, nowMs),
       })),
     [store, nowMs],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const result: Record<CategoryFilter, number> = {
+      game: 0,
+      cashshop: 0,
+      all: 0,
+    };
+    for (const { category, info } of annotated) {
+      if (info.status === "ended") continue;
+      result[category] += 1;
+      result.all += 1;
+    }
+    return result;
+  }, [annotated]);
+
+  const categoryScoped = useMemo(
+    () =>
+      categoryFilter === "all"
+        ? annotated
+        : annotated.filter(({ category }) => category === categoryFilter),
+    [annotated, categoryFilter],
   );
 
   const counts = useMemo(() => {
@@ -433,19 +808,24 @@ export function EventsHub({ store }: EventsHubProps) {
       exchange_only: 0,
       ended: 0,
     };
-    for (const { info } of annotated) result[info.status] += 1;
+    for (const { info } of categoryScoped) result[info.status] += 1;
     return result;
-  }, [annotated]);
+  }, [categoryScoped]);
 
   const visibleEvents = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    const filtered = annotated
+    const filtered = categoryScoped
       .filter(({ info }) => info.status === filter)
       .filter(({ event }) => {
         if (!normalized) return true;
         const haystack = [
           event.title,
           ...event.summaryLines,
+          ...(event.tasks ?? []),
+          ...(event.specRewards ?? []),
+          ...(event.cosmeticRewards ?? []),
+          ...(event.rewards ?? []),
+          event.costSummary ?? "",
           ...event.requirements,
           event.exchangeEvidence ?? "",
         ]
@@ -455,10 +835,10 @@ export function EventsHub({ store }: EventsHubProps) {
       })
       .map((entry) => entry.event);
     return sortEventsByUrgency(filtered, nowMs);
-  }, [annotated, filter, query, nowMs]);
+  }, [categoryScoped, filter, query, nowMs]);
 
-  const infoById = useMemo(
-    () => new Map(annotated.map(({ event, info }) => [event.noticeId, info])),
+  const infoByKey = useMemo(
+    () => new Map(annotated.map(({ event, info }) => [getEventKey(event), info])),
     [annotated],
   );
 
@@ -478,7 +858,7 @@ export function EventsHub({ store }: EventsHubProps) {
               이벤트 허브
             </h1>
             <p className="ko-wrap text-sm ui-ink-sub">
-              공식 이벤트 공지의 진행 기간과 보상 교환 마감을 한눈에 확인하세요.
+              인게임 이벤트와 캐시샵 공지를 분리해 할 일·스펙/코디 보상·비용·마감을 한눈에 정리합니다.
             </p>
           </div>
           {store.updatedAt && (
@@ -488,7 +868,47 @@ export function EventsHub({ store }: EventsHubProps) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div
+          role="group"
+          aria-label="이벤트 유형 구분"
+          className="flex flex-wrap items-center gap-2 pt-1"
+        >
+          {CATEGORY_TABS.map((tab) => {
+            const active = categoryFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCategoryFilter(tab.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-xs"
+                    : "border-[var(--line)] bg-[var(--bg-card)] ui-ink-sub hover:border-[var(--accent)]/60 hover:ui-ink"
+                }`}
+              >
+                {tab.id === "game" && (
+                  <Gamepad2 aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+                {tab.id === "cashshop" && (
+                  <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+                <span>{tab.label}</span>
+                <span
+                  className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
+                    active
+                      ? "bg-white/20 text-[var(--pill-active-ink)]"
+                      : "bg-[var(--pill-bg)] ui-ink"
+                  }`}
+                >
+                  {categoryCounts[tab.id]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           {FILTER_TABS.map((tab) => {
             const active = filter === tab.id;
             return (
@@ -499,16 +919,14 @@ export function EventsHub({ store }: EventsHubProps) {
                 onClick={() => setFilter(tab.id)}
                 className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors ${
                   active
-                    ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
+                    ? "border-[var(--accent)] bg-[var(--bg-inset-soft)] font-bold ui-ink"
                     : "border-[var(--line)] bg-[var(--bg-card)] hover:border-[var(--accent)]/60"
                 }`}
               >
-                <span className={active ? "opacity-90" : "ui-ink-muted"}>
+                <span className={active ? "ui-ink" : "ui-ink-muted"}>
                   {tab.label}
                 </span>
-                <strong className={`tabular-nums ${active ? "" : "ui-ink"}`}>
-                  {counts[tab.id]}
-                </strong>
+                <strong className="tabular-nums ui-ink">{counts[tab.id]}</strong>
               </button>
             );
           })}
@@ -543,7 +961,7 @@ export function EventsHub({ store }: EventsHubProps) {
             })}
           </nav>
 
-          <div className="relative w-full sm:w-60">
+          <div className="relative w-full sm:w-64">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
@@ -552,7 +970,7 @@ export function EventsHub({ store }: EventsHubProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="이벤트·보상·조건 검색"
+              placeholder="이벤트·할 일·스펙/코디 보상·비용 검색"
               aria-label="이벤트 검색"
               className="h-9 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
             />
@@ -573,9 +991,12 @@ export function EventsHub({ store }: EventsHubProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
             {visibleEvents.map((event) => (
               <EventCard
-                key={event.noticeId}
+                key={getEventKey(event)}
                 event={event}
-                info={infoById.get(event.noticeId) ?? computeEventStatusAndDday(event, nowMs)}
+                info={
+                  infoByKey.get(getEventKey(event)) ??
+                  computeEventStatusAndDday(event, nowMs)
+                }
                 onSelect={setSelectedEvent}
               />
             ))}
@@ -589,7 +1010,7 @@ export function EventsHub({ store }: EventsHubProps) {
             <p className="text-xs ui-ink-sub">
               {query.trim()
                 ? "다른 검색어로 다시 찾아보세요."
-                : "이벤트 공지가 수집되면 이곳에 정리됩니다."}
+                : "선택한 분류에 해당하는 공지가 수집되면 이곳에 정리됩니다."}
             </p>
           </div>
         )}
@@ -599,7 +1020,7 @@ export function EventsHub({ store }: EventsHubProps) {
         event={selectedEvent}
         info={
           selectedEvent
-            ? (infoById.get(selectedEvent.noticeId) ??
+            ? (infoByKey.get(getEventKey(selectedEvent)) ??
               computeEventStatusAndDday(selectedEvent, nowMs))
             : null
         }

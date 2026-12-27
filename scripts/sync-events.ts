@@ -4,8 +4,27 @@ import { fileURLToPath } from "node:url";
 import { MapleEventStoreSchema, type MapleEventStore } from "@/lib/eventSchema";
 import { syncEventsFromApi } from "@/pipeline/eventSync";
 
-export function parseSyncEventsArgs(argv: string[]): { dryRun: boolean } {
-  return { dryRun: argv.includes("--dry-run") };
+export function parseSyncEventsArgs(argv: string[]): {
+  dryRun: boolean;
+  force: boolean;
+} {
+  return {
+    dryRun: argv.includes("--dry-run"),
+    force: argv.includes("--force"),
+  };
+}
+
+function loadLocalEnvFileIfPresent(): void {
+  try {
+    const loadEnvFile = (
+      process as NodeJS.Process & { loadEnvFile?: (filePath?: string) => void }
+    ).loadEnvFile;
+    loadEnvFile?.(".env");
+  } catch (err) {
+    if ((err as { code?: unknown }).code !== "ENOENT") {
+      console.warn("[sync-events] .env 로드 건너뜀:", err);
+    }
+  }
 }
 
 async function readExistingStore(filePath: string): Promise<MapleEventStore | null> {
@@ -22,9 +41,23 @@ async function readExistingStore(filePath: string): Promise<MapleEventStore | nu
 export async function runSyncEvents(options: {
   filePath: string;
   dryRun: boolean;
-}): Promise<{ store: MapleEventStore; addedCount: number; updatedCount: number }> {
+  force?: boolean;
+  geminiApiKey?: string;
+}): Promise<{
+  store: MapleEventStore;
+  addedCount: number;
+  updatedCount: number;
+  aiSummarizedCount: number;
+  cachedAiCount: number;
+  ruleFallbackCount: number;
+}> {
   const existingStore = await readExistingStore(options.filePath);
-  const result = await syncEventsFromApi({ existingStore });
+  const result = await syncEventsFromApi({
+    existingStore,
+    geminiApiKey: options.geminiApiKey ?? process.env.GEMINI_API_KEY,
+    includeCashshop: true,
+    forceResummarize: options.force ?? false,
+  });
   const store = MapleEventStoreSchema.parse(result.store);
 
   if (!options.dryRun) {
@@ -34,18 +67,34 @@ export async function runSyncEvents(options: {
     await rename(tmpPath, options.filePath);
   }
 
-  return { store, addedCount: result.addedCount, updatedCount: result.updatedCount };
+  return {
+    store,
+    addedCount: result.addedCount,
+    updatedCount: result.updatedCount,
+    aiSummarizedCount: result.aiSummarizedCount,
+    cachedAiCount: result.cachedAiCount,
+    ruleFallbackCount: result.ruleFallbackCount,
+  };
 }
 
 async function main(): Promise<void> {
-  const { dryRun } = parseSyncEventsArgs(process.argv.slice(2));
+  loadLocalEnvFileIfPresent();
+  const { dryRun, force } = parseSyncEventsArgs(process.argv.slice(2));
   const filePath = path.resolve(process.cwd(), "data/events/events.json");
-  const { store, addedCount, updatedCount } = await runSyncEvents({
+  const {
+    store,
+    addedCount,
+    updatedCount,
+    aiSummarizedCount,
+    cachedAiCount,
+    ruleFallbackCount,
+  } = await runSyncEvents({
     filePath,
     dryRun,
+    force,
   });
   console.log(
-    `[sync-events] ${dryRun ? "DRY RUN" : "저장 완료"}: 전체 ${store.events.length}건, 신규 ${addedCount}건, 갱신 ${updatedCount}건 (${store.updatedAt})`,
+    `[sync-events] ${dryRun ? "DRY RUN" : "저장 완료"}: 전체 ${store.events.length}건, 신규 ${addedCount}건, 갱신 ${updatedCount}건 (AI 요약 ${aiSummarizedCount}건, AI 캐시 ${cachedAiCount}건, 규칙 폴백 ${ruleFallbackCount}건) (${store.updatedAt})`,
   );
 }
 

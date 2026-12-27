@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "23 */3 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "기존 AI 요약 캐시를 무시하고 전체 이벤트 강제 재요약 (--force)"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: sync-events
@@ -15,7 +21,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
@@ -35,7 +41,13 @@ jobs:
       - name: Sync official event notices
         env:
           NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
-        run: npm run sync:events
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            npm run sync:events -- --force
+          else
+            npm run sync:events
+          fi
 
       - name: Commit and push updated events
         id: commit
