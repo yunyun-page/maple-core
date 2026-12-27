@@ -4,7 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://maplepatch.yunyun.page",
+  site: "https://maplecore.yunyun.page",
   output: "static",
   integrations: [react(), sitemap()],
   vite: {
