@@ -1,0 +1,129 @@
+{
+  "patchId": "1.2.422-live",
+  "version": "1.2.422",
+  "latestMinorSeq": 5,
+  "latestUpdatedLabel": "12/26 21:41",
+  "entries": [
+    {
+      "noticeId": 150715,
+      "baseVersion": "1.2.422",
+      "minorSeq": 5,
+      "title": "[패치완료] 12/26(토) ver1.2.422 마이너버전(5) 패치 (21:41 적용)",
+      "url": "https://maplestory.nexon.com/News/Notice/Notice/150715",
+      "publishedAt": "2026-12-26",
+      "appliedAtLabel": "12/26 21:41",
+      "bullets": [
+        {
+          "text": "시즌 보스 힐데의 프리아 데미지 오류가 수정됩니다.",
+          "tags": [
+            "힐데",
+            "프리아"
+          ],
+          "category": "bugfix"
+        }
+      ]
+    },
+    {
+      "noticeId": 150701,
+      "baseVersion": "1.2.422",
+      "minorSeq": 4,
+      "title": "[패치완료] 12/22(화) ver1.2.422 마이너버전(4) 패치 (21:51 적용)",
+      "url": "https://maplestory.nexon.com/News/Notice/Notice/150701",
+      "publishedAt": "2026-12-22",
+      "appliedAtLabel": "12/22 21:51",
+      "bullets": [
+        {
+          "text": "메카닉의 일부 스킬을 가끔 비정상적인 간격으로 사용할 수 있는 현상이 수정됩니다.",
+          "tags": [
+            "메카닉"
+          ],
+          "category": "bugfix"
+        }
+      ]
+    },
+    {
+      "noticeId": 150696,
+      "baseVersion": "1.2.422",
+      "minorSeq": 3,
+      "title": "[패치완료] 12/22(화) ver1.2.422 마이너버전(3) 패치 (14:48 적용)",
+      "url": "https://maplestory.nexon.com/News/Notice/Notice/150696",
+      "publishedAt": "2026-12-22",
+      "appliedAtLabel": "12/22 14:48",
+      "bullets": [
+        {
+          "text": "핑크빈(노멀, 카오스), 데미안(노멀, 하드)에서 메카닉의 멀티플 옵션 : M-FL, 멀티플 옵션 : M-FL VI의 데미지가 가끔 정상적으로 적용되지 않는 현상이 수정됩니다.",
+          "tags": [
+            "메카닉",
+            "데미안"
+          ],
+          "category": "bugfix"
+        },
+        {
+          "text": "힐데에서 카이저가 파이널 피규레이션 상태로 마이트 오브 노바 사용 시 프리아의 결속검: 뇌명이 정상적으로 발동되지 않는 현상이 수정됩니다.",
+          "tags": [
+            "카이저",
+            "힐데",
+            "프리아"
+          ],
+          "category": "bugfix"
+        }
+      ]
+    },
+    {
+      "noticeId": 150670,
+      "baseVersion": "1.2.422",
+      "minorSeq": 2,
+      "title": "[패치완료] 12/18(금) ver1.2.422 마이너버전(2) 패치 (13:35 적용)",
+      "url": "https://maplestory.nexon.com/News/Notice/Notice/150670",
+      "publishedAt": "2026-12-18",
+      "appliedAtLabel": "12/18 13:35",
+      "bullets": [
+        {
+          "text": "챔피언 럼블에서 특정 스킬을 반복 사용 시 조작 시간이 만료되어도 교체되지 않는 현상이 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        },
+        {
+          "text": "힐데(노멀, 하드, 익스트림)의 아이 오브 해러시 패턴에서 공격 발동 전 사용한 스킬로 인해 피격될 수 있는 현상이 수정됩니다.",
+          "tags": [
+            "힐데"
+          ],
+          "category": "bugfix"
+        },
+        {
+          "text": "프라나의 세트 교환권에서 획득 가능한 아즈사 세트 교환권의 아이콘이 잘못 적용된 현상이 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        },
+        {
+          "text": "아르크스 스노우 러시 이벤트 UI의 일부 안내 문구가 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        },
+        {
+          "text": "러스티의 증기 엔진 스킬 아이콘이 잘못 적용된 현상이 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        },
+        {
+          "text": "직업 체험 종료 후 플레임위자드로 플레이할 때, 플레임 디스차지 사용 중 스킬 UI를 열면 가끔 클라이언트가 종료되는 현상이 수정됩니다.",
+          "tags": [
+            "플레임위자드"
+          ],
+          "category": "bugfix"
+        },
+        {
+          "text": "게임 설정 - 그래픽 - 품질 - 파티클 효과가 낮음일때 ‘눈 내린 사막의 도시’ 맵에서 캐릭터 머리 위에 쌓이는 눈이 보이지 않도록 변경됩니다.",
+          "tags": [],
+          "category": "change"
+        },
+        {
+          "text": "[사냥 이벤트] D.Va의 긴급 구조 신호 이벤트 UI가 어색하게 보이는 현상이 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-26"
+}
