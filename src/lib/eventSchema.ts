@@ -38,6 +38,20 @@ export const MapleEventStatusSchema = z.enum([
 ]);
 export type MapleEventStatus = z.infer<typeof MapleEventStatusSchema>;
 
+export const MapleEventCategorySchema = z.enum(["game", "cashshop"]);
+export type MapleEventCategory = z.infer<typeof MapleEventCategorySchema>;
+
+export const MapleEventSourceBoardSchema = z.enum(["event", "cashshop"]);
+export type MapleEventSourceBoard = z.infer<typeof MapleEventSourceBoardSchema>;
+
+export const MapleEventCostTypeSchema = z.enum([
+  "free",
+  "partial_paid",
+  "paid",
+  "meso_or_point",
+]);
+export type MapleEventCostType = z.infer<typeof MapleEventCostTypeSchema>;
+
 const IsoDateSchema = z
   .string()
   .refine(isIsoDateString, "invalid YYYY-MM-DD date");
@@ -54,6 +68,8 @@ const HttpsUrlSchema = z.url().refine(isHttpsUrl, "https URL only");
 
 export const MapleEventItemSchema = z.object({
   noticeId: z.number().int().positive(),
+  sourceBoard: MapleEventSourceBoardSchema.optional(),
+  eventCategory: MapleEventCategorySchema.optional(),
   title: z.string().min(1).max(300),
   url: z
     .url()
@@ -65,7 +81,15 @@ export const MapleEventItemSchema = z.object({
   exchangeEnd: IsoDateOrDateTimeSchema.nullable(),
   exchangeEvidence: z.string().max(400).nullable(),
   summaryLines: z.array(z.string().max(240)).max(5),
+  tasks: z.array(z.string().max(200)).max(5).optional(),
+  specRewards: z.array(z.string().max(200)).max(6).optional(),
+  cosmeticRewards: z.array(z.string().max(200)).max(6).optional(),
+  costType: MapleEventCostTypeSchema.optional(),
+  costSummary: z.string().max(240).nullable().optional(),
+  rewards: z.array(z.string().max(200)).max(6).optional(),
   requirements: z.array(z.string().max(200)).max(5),
+  contentHash: z.string().max(128).optional(),
+  summarySource: z.enum(["ai", "rule"]).optional(),
   seriesKey: z.string().max(120).optional(),
   archivedAt: z.string().nullable().optional(),
   updatedAt: IsoTimestampSchema,

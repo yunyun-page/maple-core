@@ -33,7 +33,10 @@ const activeTestPatch =
   latest && latest.server === "live" ? findActiveTestworldPatch(patches) : null;
 
 const nowMs = Date.now();
-const eventStatuses = eventStore.events.map((event) =>
+const gameEvents = eventStore.events.filter(
+  (event) => (event.eventCategory ?? "game") !== "cashshop",
+);
+const eventStatuses = gameEvents.map((event) =>
   computeEventStatusAndDday(event, nowMs),
 );
 const activeEventCount = eventStatuses.filter(
