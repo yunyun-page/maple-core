@@ -1,4 +1,4 @@
-import { LayoutGrid, PanelLeft, X } from "lucide-react";
+import { BookOpen, LayoutGrid, PanelLeft, X } from "lucide-react";
 import {
   Suspense,
   lazy,
@@ -77,14 +77,20 @@ import {
   type CategoryFilter,
 } from "./CategoryFilterStrip";
 import { PatchOverviewCard } from "./PatchOverviewCard";
+import { MinorPatchTimeline } from "./MinorPatchTimeline";
 import { PatchSearchInput } from "./PatchSearchInput";
 import { PersonaImpactFilterStrip } from "./PersonaImpactFilterStrip";
 import { PlayerProfileBar } from "./PlayerProfileBar";
 import type { ModalSlideData } from "./ModalDialogShell";
+import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
 import { RailScrollSlider } from "./RailScrollSlider";
 
 const LazyModalDialogShell = lazy(() =>
   import("./ModalDialogShell").then((m) => ({ default: m.ModalDialogShell })),
+);
+
+const LazyPatchReaderDrawer = lazy(() =>
+  import("./PatchReaderDrawer").then((m) => ({ default: m.PatchReaderDrawer })),
 );
 
 type DetailSlideBuilder =
@@ -125,6 +131,8 @@ type FeedItem = PatchFeedItem;
 interface AxiosPatchFeedProps {
   patch: PatchFeedSummary;
   detailDataUrl: string;
+  readerDataUrl?: string | null;
+  timeline?: MinorPatchTimelineView | null;
   lifecycle?: PatchLifecycleInfo;
   activeTestPatch?: PatchIndexEntry | null;
 }
@@ -175,6 +183,8 @@ export function isSearchShortcutEvent(
 export function AxiosPatchFeed({
   patch,
   detailDataUrl,
+  readerDataUrl = null,
+  timeline = null,
   lifecycle,
   activeTestPatch,
 }: AxiosPatchFeedProps) {
@@ -195,6 +205,7 @@ export function AxiosPatchFeed({
   const hasSecondaryFilter = hasPersonaOrImpactFilter(personaImpactFilter);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
   const [profileState, setProfileState] = useState<StoredPlayerProfileState>(
     DEFAULT_PLAYER_PROFILE_STATE,
   );
@@ -1342,6 +1353,16 @@ export function AxiosPatchFeed({
                 className="hidden sm:flex flex-wrap items-center justify-end gap-1.5"
                 inert={showSplitPane ? true : undefined}
               >
+                {readerDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setReaderOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--accent)]/40 bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] text-xs font-semibold text-[var(--accent)] shrink-0 transition-colors cursor-pointer"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>원문 읽기</span>
+                  </button>
+                )}
                 {(patch.sourceNotices?.length
                   ? patch.sourceNotices
                   : patch.sourceUrl
@@ -1596,7 +1617,7 @@ export function AxiosPatchFeed({
         </div>
       ) : (
         <div className="view-surface-enter space-y-6">
-          {/* Main Feed: Top full-width Patch Overview + 1–3 col uniform story grid */}
+          {/* Main Feed: Top full-width Patch Overview + Minor Timeline + 1–3 col uniform story grid */}
           {category === "all" && !hasQuery && (
             <PatchOverviewCard
               patch={patch}
@@ -1612,6 +1633,17 @@ export function AxiosPatchFeed({
               }
               isFocused={overviewOpen || activeItemId === "__overview__"}
               onOpen={handleOpenOverview}
+              onOpenReader={readerDataUrl ? () => setReaderOpen(true) : undefined}
+            />
+          )}
+
+          {category === "all" && !hasQuery && timeline && timeline.entries.length > 0 && (
+            <MinorPatchTimeline
+              timeline={timeline}
+              onSelectTag={(tag) => {
+                activateSearch();
+                handleQueryChange(tag);
+              }}
             />
           )}
 
@@ -1678,6 +1710,17 @@ export function AxiosPatchFeed({
             onClose={handleCloseModal}
             onCommitPrev={handlePrev}
             onCommitNext={handleNext}
+          />
+        </Suspense>
+      )}
+      {readerOpen && readerDataUrl && (
+        <Suspense fallback={null}>
+          <LazyPatchReaderDrawer
+            open={readerOpen}
+            onClose={() => setReaderOpen(false)}
+            readerDataUrl={readerDataUrl}
+            patchTitle={patch.title}
+            sourceUrl={patch.sourceUrl}
           />
         </Suspense>
       )}
