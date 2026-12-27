@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  ChevronRight,
   Clock3,
   ExternalLink,
   Gift,
@@ -7,7 +8,8 @@ import {
   Ticket,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   computeEventStatusAndDday,
   sortEventsByUrgency,
@@ -66,14 +68,42 @@ function statusLabel(status: MapleEventStatus): string {
   return "종료";
 }
 
+function formatDateTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const datePart = formatDate(value);
+  return value.includes("T") ? `${datePart} ${value.slice(11, 16)}` : datePart;
+}
+
+function formatPeriodDetailed(event: MapleEventItem): string {
+  const start = formatDateTime(event.eventStart);
+  const end = formatDateTime(event.eventEnd);
+  if (start && end) return `${start} ~ ${end}`;
+  if (start) return `${start} ~ 진행 중`;
+  if (end) return `~ ${end}`;
+  return "기간 미안내";
+}
+
 interface EventCardProps {
   event: MapleEventItem;
   info: EventStatusInfo;
+  onSelect: (event: MapleEventItem) => void;
 }
 
-function EventCard({ event, info }: EventCardProps) {
+function EventCard({ event, info, onSelect }: EventCardProps) {
   return (
-    <article className="axios-article flex flex-col overflow-hidden rounded-2xl">
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(event)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(event);
+        }
+      }}
+      aria-label={`${event.title} 상세 보기`}
+      className="axios-article group flex flex-col overflow-hidden rounded-2xl cursor-pointer text-left transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+    >
       <div className="relative aspect-[16/8] w-full overflow-hidden bg-[var(--bg-inset)] halftone-strip">
         {event.thumbnailUrl ? (
           <img
@@ -81,7 +111,7 @@ function EventCard({ event, info }: EventCardProps) {
             alt=""
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
@@ -104,7 +134,7 @@ function EventCard({ event, info }: EventCardProps) {
 
       <div className="flex flex-1 flex-col gap-3.5 p-5 sm:p-6">
         <div className="space-y-2">
-          <h2 className="ko-heading text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink">
+          <h2 className="ko-heading text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
             {event.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ui-ink-sub">
@@ -132,10 +162,7 @@ function EventCard({ event, info }: EventCardProps) {
                 보상 교환·수령 마감
               </span>
               <span className="tabular-nums text-[var(--tone-warning)]">
-                {formatDate(event.exchangeEnd)}
-                {event.exchangeEnd.includes("T")
-                  ? ` ${event.exchangeEnd.slice(11, 16)}`
-                  : ""}
+                {formatDateTime(event.exchangeEnd)}
                 {info.exchangeDaysLeft !== null &&
                   ` · ${info.exchangeDaysLeft <= 0 ? "D-DAY" : `D-${info.exchangeDaysLeft}`}`}
               </span>
@@ -176,13 +203,16 @@ function EventCard({ event, info }: EventCardProps) {
         )}
 
         <div className="mt-auto flex items-center justify-between gap-3 border-t pt-3.5 ui-divider">
-          <span className="text-[11px] tabular-nums ui-ink-muted">
-            공식 공지 #{event.noticeId}
+          <span className="inline-flex items-center gap-1 text-xs font-semibold ui-ink-sub group-hover:text-[var(--accent)] transition-colors">
+            자세히 보기
+            <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
           </span>
           <a
             href={event.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
             className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] transition-opacity hover:opacity-75"
           >
             공식 공지 보기
@@ -194,9 +224,197 @@ function EventCard({ event, info }: EventCardProps) {
   );
 }
 
+interface EventDetailModalProps {
+  event: MapleEventItem | null;
+  info: EventStatusInfo | null;
+  onClose: () => void;
+}
+
+function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
+  const titleId = useId();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!event) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const timer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [event, onClose]);
+
+  if (!event || !info || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6"
+    >
+      <div className="relative flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg-inset-soft)] px-5 py-4">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight ${statusBadgeClass(info.status)}`}
+              >
+                {statusLabel(info.status)}
+              </span>
+              {info.status !== "ended" && (
+                <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
+                  {info.deadlineLabel}
+                </span>
+              )}
+              <span className="text-[11px] tabular-nums ui-ink-muted">
+                공식 공지 #{event.noticeId}
+              </span>
+            </div>
+            <h2
+              id={titleId}
+              className="ko-heading text-lg sm:text-xl font-bold leading-snug ui-ink"
+            >
+              {event.title}
+            </h2>
+          </div>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="닫기"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg ui-ink-muted transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain space-y-5 p-5 sm:p-6">
+          {event.thumbnailUrl && (
+            <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-inset)]">
+              <img
+                src={event.thumbnailUrl}
+                alt={event.title}
+                className="w-full max-h-64 object-cover"
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-xs">
+            <div className="space-y-1">
+              <div className="font-semibold ui-ink-muted">이벤트 진행 기간</div>
+              <div className="font-bold tabular-nums ui-ink">
+                {formatPeriodDetailed(event)}
+              </div>
+            </div>
+            <div className="space-y-1">
+              <div className="font-semibold ui-ink-muted">공지 등록일</div>
+              <div className="font-bold tabular-nums ui-ink">
+                {formatDate(event.publishedAt)}
+              </div>
+            </div>
+          </div>
+
+          {event.exchangeEnd && (
+            <div className="rounded-xl border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 text-[var(--tone-warning)]">
+                  <Clock3 aria-hidden="true" className="h-4 w-4" />
+                  보상 교환·수령 마감
+                </span>
+                <span className="tabular-nums text-[var(--tone-warning)]">
+                  {formatDateTime(event.exchangeEnd)}
+                  {info.exchangeDaysLeft !== null &&
+                    info.status !== "ended" &&
+                    ` · ${info.exchangeDaysLeft <= 0 ? "D-DAY" : `D-${info.exchangeDaysLeft}`}`}
+                </span>
+              </div>
+              {event.exchangeEvidence && (
+                <blockquote className="ko-wrap border-l-2 border-[var(--accent-vivid)] pl-3 text-xs leading-relaxed ui-ink-sub">
+                  “{event.exchangeEvidence}”
+                </blockquote>
+              )}
+            </div>
+          )}
+
+          {event.summaryLines.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
+                핵심 요약
+              </h3>
+              <ul className="space-y-2 text-sm leading-relaxed ui-ink-sub">
+                {event.summaryLines.map((line, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-vivid)]"
+                    />
+                    <span className="ko-wrap min-w-0">{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {event.requirements.length > 0 && (
+            <section className="space-y-2">
+              <h3 className="text-xs font-bold tracking-tight ui-ink-muted">
+                참여 조건 · 주요 보상
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {event.requirements.map((req, idx) => (
+                  <span
+                    key={idx}
+                    className="ko-wrap inline-flex max-w-full items-center rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-xs font-medium text-[var(--pill-ink)]"
+                  >
+                    {req}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] bg-[var(--bg-inset-soft)] px-5 py-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold ui-ink-sub transition-colors hover:ui-ink"
+          >
+            닫기
+          </button>
+          <a
+            href={event.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-4 text-xs font-bold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
+          >
+            공식 공지 원문 열기
+            <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export function EventsHub({ store }: EventsHubProps) {
   const [filter, setFilter] = useState<EventFilter>("active");
   const [query, setQuery] = useState("");
+  const [selectedEvent, setSelectedEvent] = useState<MapleEventItem | null>(null);
 
   // Store data is build-time static; compute status once per store instance.
   const nowMs = useMemo(() => Date.now(), [store]);
@@ -271,15 +489,29 @@ export function EventsHub({ store }: EventsHubProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {FILTER_TABS.map((tab) => (
-            <span
-              key={tab.id}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5 text-xs"
-            >
-              <span className="ui-ink-muted">{tab.label}</span>
-              <strong className="tabular-nums ui-ink">{counts[tab.id]}</strong>
-            </span>
-          ))}
+          {FILTER_TABS.map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(tab.id)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
+                    : "border-[var(--line)] bg-[var(--bg-card)] hover:border-[var(--accent)]/60"
+                }`}
+              >
+                <span className={active ? "opacity-90" : "ui-ink-muted"}>
+                  {tab.label}
+                </span>
+                <strong className={`tabular-nums ${active ? "" : "ui-ink"}`}>
+                  {counts[tab.id]}
+                </strong>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -344,6 +576,7 @@ export function EventsHub({ store }: EventsHubProps) {
                 key={event.noticeId}
                 event={event}
                 info={infoById.get(event.noticeId) ?? computeEventStatusAndDday(event, nowMs)}
+                onSelect={setSelectedEvent}
               />
             ))}
           </div>
@@ -361,6 +594,17 @@ export function EventsHub({ store }: EventsHubProps) {
           </div>
         )}
       </section>
+
+      <EventDetailModal
+        event={selectedEvent}
+        info={
+          selectedEvent
+            ? (infoById.get(selectedEvent.noticeId) ??
+              computeEventStatusAndDday(selectedEvent, nowMs))
+            : null
+        }
+        onClose={() => setSelectedEvent(null)}
+      />
     </div>
   );
 }
