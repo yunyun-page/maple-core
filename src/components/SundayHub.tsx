@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MapleEventItem } from "@/lib/eventSchema";
-import { computeMapleClockSnapshot } from "@/lib/mapleClock";
 import {
   SUNDAY_BADGE_LABEL,
   buildSundayShareText,
@@ -25,6 +24,11 @@ import {
   type SundayBadgeState,
 } from "@/lib/sundayMaple";
 import { OPEN_PUSH_MODAL_EVENT } from "./NotificationBellButton";
+import {
+  LiveBeaconDot,
+  MapleResetClockStrip,
+  useLiveNowMs,
+} from "./TimeGauges";
 
 export interface SundayHubProps {
   mode: "index" | "detail";
@@ -52,6 +56,9 @@ function SundayBadge({ state }: { state: SundayBadgeState }) {
     <span
       className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight ${badgeClass(state)}`}
     >
+      {state === "ongoing" && (
+        <LiveBeaconDot tone="live" className="mr-1.5" />
+      )}
       {SUNDAY_BADGE_LABEL[state]}
     </span>
   );
@@ -435,7 +442,6 @@ function WaitingCard({
   archived: MapleEventItem[];
   nowMs: number;
 }) {
-  const clock = computeMapleClockSnapshot(nowMs);
   const latestArchived = archived[0] ?? null;
 
   return (
@@ -452,20 +458,7 @@ function WaitingCard({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-4 py-3">
-          <p className="text-[11px] font-semibold ui-ink-muted">다음 일요일</p>
-          <p className="mt-1 text-sm font-bold tabular-nums ui-ink">
-            {clock.sundayStatusLabel}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-4 py-3">
-          <p className="text-[11px] font-semibold ui-ink-muted">주간 초기화</p>
-          <p className="mt-1 text-sm font-bold tabular-nums ui-ink">
-            {clock.weeklyResetLabel}
-          </p>
-        </div>
-      </div>
+      <MapleResetClockStrip nowMs={nowMs} variant="sunday-waiting" />
 
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -557,17 +550,11 @@ export function SundayHub({
   focusNoticeId = null,
   referenceNowMs,
 }: SundayHubProps) {
-  const [nowMs, setNowMs] = useState(referenceNowMs);
+  const nowMs = useLiveNowMs(referenceNowMs, 1000);
   const [archiveQuery, setArchiveQuery] = useState("");
   const [archiveQueryReady, setArchiveQueryReady] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    setNowMs(Date.now());
-    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (mode !== "index") return;

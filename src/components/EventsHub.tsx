@@ -28,6 +28,7 @@ import type {
   MapleEventStatus,
   MapleEventStore,
 } from "@/lib/eventSchema";
+import { EventTimelineGauge, LiveBeaconDot } from "./TimeGauges";
 
 type EventFilter = MapleEventStatus;
 type CategoryFilter = "game" | "cashshop" | "all";
@@ -149,10 +150,11 @@ function formatPeriodDetailed(event: MapleEventItem): string {
 interface EventCardProps {
   event: MapleEventItem;
   info: EventStatusInfo;
+  nowMs: number;
   onSelect: (event: MapleEventItem) => void;
 }
 
-function EventCard({ event, info, onSelect }: EventCardProps) {
+function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
   const category = getEventCategory(event);
   const costBadge = costBadgeMeta(event.costType);
   const tasks = event.tasks ?? [];
@@ -214,6 +216,11 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
           </span>
           {info.status !== "ended" && (
             <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)] shadow-sm">
+              {(info.status === "exchange_only" ||
+                (info.urgentDaysLeft !== null &&
+                  info.urgentDaysLeft <= 3)) && (
+                <LiveBeaconDot tone="urgent" className="mr-1.5" />
+              )}
               {info.deadlineLabel}
             </span>
           )}
@@ -257,6 +264,9 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
             </span>
           </div>
         </div>
+        {info.status !== "ended" && (
+          <EventTimelineGauge event={event} nowMs={nowMs} compact />
+        )}
 
         {event.exchangeEnd && info.status !== "ended" && (
           <div
@@ -431,10 +441,11 @@ function EventCard({ event, info, onSelect }: EventCardProps) {
 interface EventDetailModalProps {
   event: MapleEventItem | null;
   info: EventStatusInfo | null;
+  nowMs: number;
   onClose: () => void;
 }
 
-function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
+function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps) {
   const titleId = useId();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -551,6 +562,11 @@ function EventDetailModal({ event, info, onClose }: EventDetailModalProps) {
                 {formatDate(event.publishedAt)}
               </div>
             </div>
+            {info.status !== "ended" && (
+              <div className="sm:col-span-2">
+                <EventTimelineGauge event={event} nowMs={nowMs} />
+              </div>
+            )}
           </div>
 
           {event.costSummary && (
@@ -997,6 +1013,7 @@ export function EventsHub({ store }: EventsHubProps) {
                   infoByKey.get(getEventKey(event)) ??
                   computeEventStatusAndDday(event, nowMs)
                 }
+                nowMs={nowMs}
                 onSelect={setSelectedEvent}
               />
             ))}
@@ -1024,6 +1041,7 @@ export function EventsHub({ store }: EventsHubProps) {
               computeEventStatusAndDday(selectedEvent, nowMs))
             : null
         }
+        nowMs={nowMs}
         onClose={() => setSelectedEvent(null)}
       />
     </div>

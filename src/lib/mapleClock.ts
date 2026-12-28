@@ -3,6 +3,9 @@ import { parseKstDeadlineMs } from "@/lib/eventUtils";
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export const WEEKLY_CYCLE_LABELS = ["목", "금", "토", "일", "월", "화", "수"] as const;
+export const SUNDAY_WEEK_LABELS = ["월", "화", "수", "목", "금", "토", "일"] as const;
+
 export interface MapleClockSnapshot {
   nowMs: number;
   dailyResetRemainingMs: number;
@@ -13,6 +16,14 @@ export interface MapleClockSnapshot {
   isSundayKst: boolean;
   sundayRemainingMs: number;
   sundayStatusLabel: string;
+  kstDayOfWeek: number;
+  dailyProgressPct: number;
+  weeklyProgressPct: number;
+  weeklyDayIndex: number;
+  sundayWeekDayIndex: number;
+  sundayProgressPct: number;
+  dailyResetPreciseLabel: string;
+  weeklyResetPreciseLabel: string;
 }
 
 export interface EventTimelineProgress {
@@ -39,6 +50,32 @@ export function formatCountdownKorean(remainingMs: number): string {
     return `${hours}시간 ${minutes}분`;
   }
   return `${minutes}분`;
+}
+
+/** Formats a remaining-ms duration into a seconds-precise Korean countdown label. */
+export function formatCountdownPrecise(remainingMs: number): string {
+  const safeMs = Number.isFinite(remainingMs) ? Math.max(0, remainingMs) : 0;
+  const totalSeconds = Math.floor(safeMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (days >= 1) {
+    return `${days}일 ${hours}시간 ${String(minutes).padStart(2, "0")}분`;
+  }
+  if (hours >= 1) {
+    return `${hours}시간 ${String(minutes).padStart(2, "0")}분 ${String(seconds).padStart(2, "0")}초`;
+  }
+  if (minutes >= 1) {
+    return `${minutes}분 ${String(seconds).padStart(2, "0")}초`;
+  }
+  return `${seconds}초`;
+}
+
+function clampPercent(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, Math.round(value)));
 }
 
 /** Computes KST-aware reset clocks and Sunday event status for the homepage hub. */
@@ -75,6 +112,16 @@ export function computeMapleClockSnapshot(nowMs: number): MapleClockSnapshot {
     sundayStatusLabel = `일요일까지 D-${7 - kstDayOfWeek}`;
   }
 
+  const dailyProgressPct = clampPercent((msIntoKstDay / DAY_MS) * 100);
+  const weeklyProgressPct = clampPercent(
+    ((7 * DAY_MS - weeklyResetRemainingMs) / (7 * DAY_MS)) * 100,
+  );
+  const weeklyDayIndex = (kstDayOfWeek - 4 + 7) % 7;
+  const sundayWeekDayIndex = (kstDayOfWeek + 6) % 7;
+  const sundayProgressPct = clampPercent(
+    ((sundayWeekDayIndex * DAY_MS + msIntoKstDay) / (7 * DAY_MS)) * 100,
+  );
+
   return {
     nowMs,
     dailyResetRemainingMs,
@@ -85,6 +132,14 @@ export function computeMapleClockSnapshot(nowMs: number): MapleClockSnapshot {
     isSundayKst,
     sundayRemainingMs,
     sundayStatusLabel,
+    kstDayOfWeek,
+    dailyProgressPct,
+    weeklyProgressPct,
+    weeklyDayIndex,
+    sundayWeekDayIndex,
+    sundayProgressPct,
+    dailyResetPreciseLabel: formatCountdownPrecise(dailyResetRemainingMs),
+    weeklyResetPreciseLabel: formatCountdownPrecise(weeklyResetRemainingMs),
   };
 }
 

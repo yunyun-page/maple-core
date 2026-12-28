@@ -33,11 +33,7 @@ import {
   revisionKindLabel,
   revisionToneClass,
 } from "@/lib/labels";
-import {
-  computeEventTimelineProgress,
-  computeMapleClockSnapshot,
-  findSundayMapleEvent,
-} from "@/lib/mapleClock";
+import { findSundayMapleEvent } from "@/lib/mapleClock";
 import { lifecycleToneClass } from "@/lib/patchCycle";
 import {
   clearPlayerProfileState,
@@ -58,6 +54,12 @@ import {
   type HomeHubJobLookupEntry,
   type HomeHubPatchItem,
 } from "@/lib/homeHubData";
+import {
+  EventTimelineGauge,
+  LiveBeaconDot,
+  MapleResetClockStrip,
+  useLiveNowMs,
+} from "./TimeGauges";
 
 export const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
 export const PUSH_BANNER_DISMISSED_KEY = "maple_core_push_banner_dismissed_v1";
@@ -228,14 +230,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
   const highlight =
     info.status === "exchange_only" ||
     (info.urgentDaysLeft !== null && info.urgentDaysLeft <= 3);
-  const timeline = computeEventTimelineProgress(summary, nowMs);
   const isSundayMaple = /썬데이|일요일|sunday/i.test(summary.title);
-  const timelineFillClass =
-    timeline.phase === "urgent"
-      ? "bg-[var(--tone-warning)]"
-      : timeline.phase === "exchange_only"
-        ? "bg-[var(--accent-vivid)]"
-        : "bg-[var(--accent)]";
 
   return (
     <a
@@ -250,6 +245,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
               : "inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)] shadow-sm"
           }
         >
+          {highlight && <LiveBeaconDot tone="urgent" className="mr-1" />}
           {info.deadlineLabel}
         </span>
         {isSundayMaple && (
@@ -268,28 +264,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
       <h3 className="ko-heading mt-2 line-clamp-2 text-sm font-bold leading-snug tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
         {summary.title}
       </h3>
-      {timeline.percent !== null && (
-        <div className="mt-2">
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-inset)]">
-            <div
-              className={`h-full rounded-full ${timelineFillClass}`}
-              style={{ width: `${timeline.percent}%` }}
-            />
-            {timeline.hasExchangeExtension && (
-              <div
-                aria-hidden="true"
-                className="h-full flex-1 border-l border-dashed border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] opacity-60"
-              />
-            )}
-          </div>
-          <p className="mt-1 text-[11px] tabular-nums ui-ink-muted">
-            {timeline.periodShortLabel}
-            {timeline.exchangeShortLabel
-              ? ` · ${timeline.exchangeShortLabel}`
-              : ""}
-          </p>
-        </div>
-      )}
+      <EventTimelineGauge event={summary} nowMs={nowMs} compact className="mt-2" />
       {summary.primaryTask && (
         <p className="mt-1.5 flex items-start gap-1.5 text-xs ui-ink-sub">
           <CheckSquare
@@ -402,7 +377,7 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
 }
 
 export function HomeHub({ data }: { data: HomeHubData }) {
-  const [nowMs, setNowMs] = useState(data.referenceNowMs);
+  const nowMs = useLiveNowMs(data.referenceNowMs, 1000);
   const [mainJob, setMainJob] = useState("");
   const [tier, setTier] = useState<ProgressionTier | null>(null);
   const [jobQuery, setJobQuery] = useState("");
@@ -423,7 +398,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
   }, [data.latestPatch?.id]);
 
   useEffect(() => {
-    setNowMs(Date.now());
     const profileState = loadPlayerProfileState();
     setMainJob(profileState.profile.mainJob);
     setTier(profileState.profile.tier);
@@ -438,12 +412,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
     } catch {
       // localStorage unavailable or malformed cache — skip silently.
     }
-  }, []);
-
-  // Keep the Maple clock strip fresh (cleaned up on unmount).
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
   }, []);
 
   // Reveal the push subscription banner only when eligible (client-only).
@@ -476,8 +444,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
 
   const latestPatch = data.latestPatch;
   const jobsBriefing = data.jobs;
-
-  const clock = useMemo(() => computeMapleClockSnapshot(nowMs), [nowMs]);
 
   const sundayEvent = useMemo(
     () => findSundayMapleEvent(data.events.items, nowMs),
@@ -716,54 +682,11 @@ export function HomeHub({ data }: { data: HomeHubData }) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div
-            className={`rounded-xl border px-3 py-2.5 ${
-              clock.isWeeklyResetSoon
-                ? "border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)]"
-                : "border-[var(--line)] bg-[var(--bg-card)]"
-            }`}
-          >
-            <p className="text-[11px] font-semibold ui-ink-muted">
-              주간 초기화 (목 00:00)
-            </p>
-            <p
-              className={`mt-0.5 text-sm font-bold tabular-nums ${
-                clock.isWeeklyResetSoon ? "text-[var(--tone-warning)]" : "ui-ink"
-              }`}
-            >
-              {clock.weeklyResetLabel}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2.5">
-            <p className="text-[11px] font-semibold ui-ink-muted">
-              일일 초기화 (00:00)
-            </p>
-            <p className="mt-0.5 text-sm font-bold tabular-nums ui-ink">
-              {clock.dailyResetLabel}
-            </p>
-          </div>
-          <a
-            href="/sunday"
-            className="block rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2.5 transition-colors hover:border-[var(--accent-vivid)]"
-          >
-            <p className="text-[11px] font-semibold ui-ink-muted">
-              썬데이 메이플
-            </p>
-            <p className="mt-0.5 text-sm font-bold tabular-nums ui-ink">
-              {clock.sundayStatusLabel}
-            </p>
-            {sundayEvent ? (
-              <span className="mt-1 block truncate text-[11px] font-semibold text-[var(--accent)]">
-                {sundayEvent.primaryTask ?? sundayEvent.title}
-              </span>
-            ) : (
-              <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold ui-ink-muted">
-                아카이브 <span aria-hidden="true">→</span>
-              </span>
-            )}
-          </a>
-        </div>
+        <MapleResetClockStrip
+          nowMs={nowMs}
+          sundayEvent={sundayEvent}
+          variant="home"
+        />
       </section>
 
       <section
