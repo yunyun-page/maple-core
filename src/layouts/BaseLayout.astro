@@ -395,19 +395,19 @@ const websiteJsonLdJson = websiteJsonLd
           class="pointer-events-none absolute top-0 right-0 w-[320px] sm:w-[440px] h-[200px] sm:h-[220px] halftone-corner"
           aria-hidden="true"
         ></div>
-        <div class="relative w-full max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
+        <div class="relative w-full max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-10">
           <slot />
         </div>
       </main>
 
       <!-- 하단 풀-와이드 반투명 독 (윤윤 허브 포맷 그대로 차용) -->
       <footer class="ui-dock-bottom relative z-20 w-full">
-        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-2">
-          <div
-            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs leading-relaxed ui-ink-sub"
-          >
-            <span class="inline-flex items-center gap-1">
-              <span class="ui-ink-muted">문의:</span>
+        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] leading-snug ui-ink-muted">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+            <span class="shrink-0">© {currentYear} 윤윤</span>
+            <span aria-hidden="true">·</span>
+            <span class="inline-flex items-center gap-1 shrink-0">
+              <span>문의:</span>
               <button
                 type="button"
                 data-copy-email="contact@yunyun.page"
@@ -416,20 +416,15 @@ const websiteJsonLdJson = websiteJsonLd
                 contact@yunyun.page
               </button>
             </span>
-            <nav aria-label="법적 고지" class="inline-flex items-center gap-4">
-              <a href="/privacy" class="footer-ghost-btn font-medium">개인정보처리방침</a>
-              <a href="/terms" class="footer-ghost-btn font-medium">이용약관</a>
-            </nav>
-            <span class="text-[11px] ui-ink-muted">
-              © {currentYear} 윤윤. All rights reserved.
-            </span>
+            <span aria-hidden="true">·</span>
+            <span class="font-medium tracking-tight shrink-0">Data based on NEXON Open API</span>
+            <span aria-hidden="true" class="hidden sm:inline">·</span>
+            <span class="ko-wrap">메이플 코어는 넥슨(NEXON)과 무관한 비공식 팬 정보 서비스입니다.</span>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--line-inner)] pt-2 text-[11px] leading-relaxed ui-ink-muted">
-            <span class="font-medium tracking-tight">Data based on NEXON Open API</span>
-            <span class="ko-wrap">
-              메이플 코어는 넥슨(NEXON)과 무관한 비공식 팬 정보 서비스입니다.
-            </span>
-          </div>
+          <nav aria-label="법적 고지" class="inline-flex shrink-0 items-center gap-3 ui-ink-sub">
+            <a href="/privacy" class="footer-ghost-btn font-medium">개인정보처리방침</a>
+            <a href="/terms" class="footer-ghost-btn font-medium">이용약관</a>
+          </nav>
         </div>
       </footer>
     </div>

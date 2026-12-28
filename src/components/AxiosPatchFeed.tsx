@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, ExternalLink, LayoutGrid, PanelLeft, X } from "lucide-react";
+import { BookOpen, ChevronDown, ExternalLink, LayoutGrid, PanelLeft, SlidersHorizontal, X } from "lucide-react";
 import {
   Suspense,
   lazy,
@@ -303,6 +303,7 @@ export function AxiosPatchFeed({
   const [profileState, setProfileState] = useState<StoredPlayerProfileState>(
     DEFAULT_PLAYER_PROFILE_STATE,
   );
+  const [profilePanelOpen, setProfilePanelOpen] = useState(false);
   const [hasOpenedMobileModal, setHasOpenedMobileModal] = useState(false);
   const [fullPatch, setFullPatch] = useState<PatchSummary | null>(() =>
     getCachedFullPatch(detailDataUrl),
@@ -1488,6 +1489,34 @@ export function AxiosPatchFeed({
               onFocus={activateSearch}
               resultCount={hasQuery ? visibleItems.length : null}
               inputRef={searchInputRef}
+              trailingSlot={
+                <button
+                  type="button"
+                  aria-label="내 프로필 맞춤 정렬"
+                  title="내 프로필 맞춤 정렬"
+                  aria-expanded={profilePanelOpen}
+                  onClick={() => setProfilePanelOpen((prev) => !prev)}
+                  data-profile-active={
+                    hasActiveProfile(profileState.profile) &&
+                    profileState.enabled
+                      ? "true"
+                      : "false"
+                  }
+                  className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors ${
+                    hasActiveProfile(profileState.profile) &&
+                    profileState.enabled
+                      ? "bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
+                      : profilePanelOpen
+                        ? "bg-[var(--pill-bg)] text-[var(--accent)]"
+                        : "text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <SlidersHorizontal
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              }
             />
             <div
               className="hidden lg:inline-flex h-9 items-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset-soft)] p-0.5 shrink-0"
@@ -1545,6 +1574,9 @@ export function AxiosPatchFeed({
           onChangeProfile={handleProfileChange}
           onToggleEnabled={handleToggleProfileRanking}
           onReset={handleResetProfile}
+          open={profilePanelOpen}
+          onOpenChange={setProfilePanelOpen}
+          hideTrigger
         />
       </section>
 

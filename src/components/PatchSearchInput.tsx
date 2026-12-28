@@ -1,5 +1,11 @@
 import { Search, X } from "lucide-react";
-import { useEffect, useState, type KeyboardEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 interface PatchSearchInputProps {
   value: string;
@@ -8,6 +14,8 @@ interface PatchSearchInputProps {
   /** Result count shown while a query is active; null hides it. */
   resultCount?: number | null;
   inputRef?: RefObject<HTMLInputElement | null>;
+  /** Optional content rendered inside the right side of the input box. */
+  trailingSlot?: ReactNode;
 }
 
 export interface NavigatorPlatformLike {
@@ -34,6 +42,7 @@ export function PatchSearchInput({
   onFocus,
   resultCount,
   inputRef,
+  trailingSlot,
 }: PatchSearchInputProps) {
   const hasQuery = value.trim() !== "";
   const [shortcutLabel, setShortcutLabel] = useState("Ctrl+K");
@@ -76,10 +85,33 @@ export function PatchSearchInput({
           aria-label="패치 항목 검색"
           aria-keyshortcuts="Control+K Meta+K"
           className={`h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 sm:h-9 ${
-            hasQuery ? "pr-9" : "pr-9 sm:pr-16"
+            trailingSlot
+              ? hasQuery
+                ? "pr-16"
+                : "pr-10"
+              : hasQuery
+                ? "pr-9"
+                : "pr-9 sm:pr-16"
           } text-base sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden`}
         />
-        {hasQuery ? (
+        {trailingSlot ? (
+          <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            {hasQuery && (
+              <button
+                type="button"
+                aria-label="검색어 지우기"
+                onClick={() => {
+                  onChange("");
+                  inputRef?.current?.focus();
+                }}
+                className="ui-hit-44 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {trailingSlot}
+          </div>
+        ) : hasQuery ? (
           <button
             type="button"
             aria-label="검색어 지우기"
