@@ -11,63 +11,62 @@
 }
 
 /* =========================================================
-   Halftone Sun — Light Palette (Daylight Cream)
-   Pamphlet: #FFF4E0 / #FFE9C4 / #FFD23F / #EF6F26 / #A32D0C
+   Swiss Editorial — Light Palette (Clean Slate + Maple Accent)
    ========================================================= */
 :root {
   color-scheme: light;
   --font-sans: "Pretendard Variable", Pretendard, "Pretendard Fallback", Inter, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --font-mono: "JetBrains Mono", "Pretendard Variable", Pretendard, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #FFF4E0;
-  --bg-surface: #FFFBF3;
-  --bg-card: #FFFBF3;
-  --bg-inset: #FFE9C4;
-  --bg-inset-soft: rgba(255, 233, 196, 0.58);
-  --bg-accent-soft: #FFE9C4;
-  --rail-active-bg: #FFE9C4;
-  --bg-elevated: #241A0C;
-  --dock-bg: rgba(255, 244, 224, 0.92);
-  --dock-border: #D7C3AE;
+  --bg-canvas: #F8FAFC;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-inset: #F1F5F9;
+  --bg-inset-soft: rgba(241, 245, 249, 0.72);
+  --bg-accent-soft: rgba(234, 88, 12, 0.08);
+  --rail-active-bg: #F1F5F9;
+  --bg-elevated: #0F172A;
+  --dock-bg: rgba(248, 250, 252, 0.92);
+  --dock-border: #E2E8F0;
 
-  --text-primary: #241A0C;
-  --text-secondary: #59413B;
-  --text-muted: #6E564E;
-  --border-subtle: #D7C3AE;
-  --border-strong: #856A64;
-  --border-control: #856A64;
-  --chip-border: #D7C3AE;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --border-subtle: #E2E8F0;
+  --border-strong: #5E6B7E;
+  --border-control: #5E6B7E;
+  --chip-border: #E2E8F0;
   --ink-primary: var(--text-primary);
   --ink-secondary: var(--text-secondary);
   --ink-muted: var(--text-muted);
   --line: var(--border-subtle);
   --line-strong: var(--border-strong);
-  --line-inner: rgba(215, 195, 174, 0.75);
+  --line-inner: rgba(226, 232, 240, 0.8);
 
-  --surface-bg: #FFFBF3;
-  --surface-strong: #FFFBF3;
-  --pill-bg: #FFE9C4;
-  --pill-hover: #F7DAB0;
-  --pill-ink: #611200;
-  --pill-active-bg: #A32D0C;
-  --pill-active-ink: #FFFBF3;
+  --surface-bg: #FFFFFF;
+  --surface-strong: #FFFFFF;
+  --pill-bg: #F1F5F9;
+  --pill-hover: #E2E8F0;
+  --pill-ink: #334155;
+  --pill-active-bg: #C2410C;
+  --pill-active-ink: #FFFFFF;
 
-  /* Deep Rust (#A32D0C) passes WCAG AA (>= 6.5:1) for light-mode text accents;
-     Halftone Orange (#EF6F26) is reserved for non-text strokes, bars, and dots. */
-  --accent: #A32D0C;
-  --accent-vivid: #EF6F26;
-  --accent-sun: #E6B93D;
-  --accent-glow: rgba(239, 111, 38, 0.22);
-  --badge-highlight-bg: rgba(239, 111, 38, 0.10);
-  --badge-highlight-border: rgba(163, 45, 12, 0.28);
-  --badge-highlight-ink: #8C2509;
-  --halftone-dot: rgba(239, 111, 38, 0.06);
-  --halftone-corner-dot: rgba(239, 111, 38, 0.10);
+  /* Maple Accent (#C2410C) for light-mode text accents;
+     Vivid Orange (#EA580C) is reserved for non-text strokes, bars, and dots. */
+  --accent: #C2410C;
+  --accent-vivid: #EA580C;
+  --accent-sun: #D97706;
+  --accent-glow: rgba(234, 88, 12, 0.16);
+  --badge-highlight-bg: rgba(234, 88, 12, 0.08);
+  --badge-highlight-border: rgba(194, 65, 12, 0.24);
+  --badge-highlight-ink: #9A3412;
+  --halftone-dot: transparent;
+  --halftone-corner-dot: rgba(15, 23, 42, 0.03);
 
-  /* Semantic status text colors (WCAG AA on Cream & Apricot) */
-  --tone-positive: #1B6E3A;
-  --tone-negative: #A32D0C;
-  --tone-warning: #8F4800;
+  /* Semantic status text colors */
+  --tone-positive: #047857;
+  --tone-negative: #B91C1C;
+  --tone-warning: #B45309;
 
   /* Semantic motion / type / focus tokens */
   --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -88,58 +87,57 @@
 }
 
 /* =========================================================
-   Halftone Sun — Dark Palette (Deep Obsidian)
-   Crisp neutral-obsidian surfaces + calm orange accents
+   Swiss Editorial — Dark Palette (Deep Slate + Maple Accent)
    ========================================================= */
 :root.dark {
   color-scheme: dark;
-  --bg-canvas: #0E0E0E;
-  --bg-surface: #161616;
-  --bg-card: #161616;
-  --bg-inset: #1F1E1D;
-  --bg-inset-soft: rgba(255, 255, 255, 0.035);
-  --bg-accent-soft: rgba(239, 111, 38, 0.12);
-  --rail-active-bg: #22201E;
-  --bg-elevated: #262423;
-  --dock-bg: rgba(14, 14, 14, 0.92);
+  --bg-canvas: #0B0F14;
+  --bg-surface: #111820;
+  --bg-card: #111820;
+  --bg-inset: #1B2430;
+  --bg-inset-soft: rgba(255, 255, 255, 0.04);
+  --bg-accent-soft: rgba(249, 115, 22, 0.12);
+  --rail-active-bg: #1B2430;
+  --bg-elevated: #243040;
+  --dock-bg: rgba(11, 15, 20, 0.92);
   --dock-border: rgba(255, 255, 255, 0.10);
 
-  --text-primary: #F5F3EF;
-  --text-secondary: #C8C4BE;
-  --text-muted: #9C968F;
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.26);
-  --border-control: #76726D;
-  --chip-border: rgba(255, 255, 255, 0.14);
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --border-control: #6B7A8F;
+  --chip-border: rgba(255, 255, 255, 0.12);
   --ink-primary: var(--text-primary);
   --ink-secondary: var(--text-secondary);
   --ink-muted: var(--text-muted);
   --line: var(--border-subtle);
   --line-strong: var(--border-strong);
-  --line-inner: rgba(255, 255, 255, 0.09);
+  --line-inner: rgba(255, 255, 255, 0.08);
 
-  --surface-bg: #161616;
-  --surface-strong: #161616;
-  --pill-bg: #232220;
-  --pill-hover: #2E2C29;
-  --pill-ink: #EBE6DF;
-  --pill-active-bg: #EF6F26;
-  --pill-active-ink: #12100E;
+  --surface-bg: #111820;
+  --surface-strong: #111820;
+  --pill-bg: #1B2430;
+  --pill-hover: #243040;
+  --pill-ink: #E2E8F0;
+  --pill-active-bg: #EA580C;
+  --pill-active-ink: #FFFFFF;
 
-  --accent: #F28B50;
-  --accent-vivid: #EF6F26;
-  --accent-sun: #DFB04A;
-  --accent-glow: rgba(239, 111, 38, 0.22);
-  --badge-highlight-bg: rgba(239, 111, 38, 0.13);
-  --badge-highlight-border: rgba(239, 111, 38, 0.36);
-  --badge-highlight-ink: #F7B385;
+  --accent: #FB923C;
+  --accent-vivid: #F97316;
+  --accent-sun: #FBBF24;
+  --accent-glow: rgba(249, 115, 22, 0.20);
+  --badge-highlight-bg: rgba(249, 115, 22, 0.12);
+  --badge-highlight-border: rgba(251, 146, 60, 0.34);
+  --badge-highlight-ink: #FDBA74;
   --halftone-dot: transparent;
-  --halftone-corner-dot: rgba(239, 111, 38, 0.08);
+  --halftone-corner-dot: rgba(255, 255, 255, 0.03);
 
-  /* Semantic status text colors (calm & readable on Deep Obsidian) */
-  --tone-positive: #6EDB9B;
-  --tone-negative: #F48A73;
-  --tone-warning: #E5B869;
+  /* Semantic status text colors */
+  --tone-positive: #34D399;
+  --tone-negative: #F87171;
+  --tone-warning: #FBBF24;
 }
 
 @layer base {
@@ -773,32 +771,32 @@
 /* backdrop-filter 미지원 환경: 반투명 표면의 가독성 보장 폴백 */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root {
-    --dock-bg: #FFF4E0;
-    --surface-bg: #FFFBF3;
-    --surface-strong: #FFFBF3;
-    --bg-card: #FFFBF3;
+    --dock-bg: #F8FAFC;
+    --surface-bg: #FFFFFF;
+    --surface-strong: #FFFFFF;
+    --bg-card: #FFFFFF;
   }
   :root.dark {
-    --dock-bg: #0E0E0E;
-    --surface-bg: #161616;
-    --surface-strong: #161616;
-    --bg-card: #161616;
+    --dock-bg: #0B0F14;
+    --surface-bg: #111820;
+    --surface-strong: #111820;
+    --bg-card: #111820;
   }
 }
 
 /* Reduced transparency / high contrast: solid surface fallback */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
-    --dock-bg: #FFF4E0;
-    --surface-bg: #FFFBF3;
-    --surface-strong: #FFFBF3;
-    --bg-card: #FFFBF3;
+    --dock-bg: #F8FAFC;
+    --surface-bg: #FFFFFF;
+    --surface-strong: #FFFFFF;
+    --bg-card: #FFFFFF;
   }
   :root.dark {
-    --dock-bg: #0E0E0E;
-    --surface-bg: #161616;
-    --surface-strong: #161616;
-    --bg-card: #161616;
+    --dock-bg: #0B0F14;
+    --surface-bg: #111820;
+    --surface-strong: #111820;
+    --bg-card: #111820;
   }
   .ui-dock-top,
   .ui-dock-bottom,
@@ -1533,7 +1531,7 @@ button:not([role="switch"]):not(.card-open-trigger):not(.time-gauge-card):not(.a
   height: 8px;
   border-radius: 9999px;
   border: 1.5px solid var(--accent-vivid);
-  background: #fffbf3;
+  background: #FFFFFF;
   box-shadow:
     0 0 0 2px var(--accent-glow),
     0 0 10px 2px var(--accent-glow);

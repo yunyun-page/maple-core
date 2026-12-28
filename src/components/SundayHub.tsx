@@ -137,7 +137,7 @@ function EventSummarySections({ event }: { event: MapleEventItem }) {
             AI 혜택 핵심 요약
           </h2>
           {event.summarySource === "ai" && (
-            <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[10px] font-semibold ui-ink-muted">
+            <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[11px] font-semibold ui-ink-muted">
               AI 정리
             </span>
           )}
@@ -324,7 +324,7 @@ function ArchiveCard({ event }: { event: MapleEventItem }) {
       )}
       <div className="flex flex-1 flex-col gap-2.5 p-4">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--pill-ink)]">
+          <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--pill-ink)]">
             지난 썬데이
           </span>
           <span className="text-[11px] tabular-nums ui-ink-muted">

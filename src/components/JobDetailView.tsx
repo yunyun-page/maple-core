@@ -336,7 +336,7 @@ export function JobDetailView({
                       {formatDate(entry.publishedAt)}
                     </span>
                     <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
                         active
                           ? "bg-black/15 text-[var(--pill-active-ink)]"
                           : "bg-[var(--pill-bg)] text-[var(--pill-ink)]"
@@ -490,7 +490,7 @@ export function JobDetailView({
                       key={`${fix.patchId}-${idx}-bullet-${bIdx}`}
                       className="flex items-start gap-2"
                     >
-                      <span className="mt-0.5 shrink-0 rounded border border-[var(--chip-border)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-semibold ui-ink-muted">
+                      <span className="mt-0.5 shrink-0 rounded border border-[var(--chip-border)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] font-semibold ui-ink-muted">
                         {minorCategoryLabel(bullet.category)}
                       </span>
                       <span className="ko-wrap min-w-0 flex-1">{bullet.text}</span>

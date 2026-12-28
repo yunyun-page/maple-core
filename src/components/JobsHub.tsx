@@ -283,7 +283,7 @@ export function JobsHub({ data }: JobsHubProps) {
                     {formatDate(patch.publishedAt)}
                   </span>
                   <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
                       active
                         ? "bg-black/15 text-[var(--pill-active-ink)]"
                         : "bg-[var(--pill-bg)] text-[var(--pill-ink)]"
@@ -641,7 +641,7 @@ export function JobsHub({ data }: JobsHubProps) {
                     >
                       <span>{job.name}</span>
                       {minorCount > 0 && (
-                        <span className="rounded-md bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[var(--tone-warning)]">
+                        <span className="rounded-md bg-[var(--bg-inset)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[var(--tone-warning)]">
                           마이너 {minorCount}
                         </span>
                       )}

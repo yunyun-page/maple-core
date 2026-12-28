@@ -559,7 +559,7 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
               className="time-gauge-day-cell inline-flex h-4 min-w-0 flex-1 cursor-default items-center justify-center transition-transform duration-150 hover:-translate-y-0.5"
             >
               <span
-                className={`inline-flex h-4 w-full items-center justify-center rounded-md text-[10px] leading-none tabular-nums ${
+                className={`inline-flex h-4 w-full items-center justify-center rounded-md text-[11px] leading-none tabular-nums ${
                   isFilled ? "time-gauge-step" : ""
                 } ${
                   isCurrent
@@ -652,7 +652,7 @@ function SundayWeekStepBar({
                 )}
               </span>
               <span
-                className={`text-[10px] leading-none tabular-nums ${
+                className={`text-[11px] leading-none tabular-nums ${
                   isCurrent || isSundayTarget
                     ? "font-bold text-[var(--accent)]"
                     : isFilled
@@ -668,7 +668,7 @@ function SundayWeekStepBar({
       </div>
       <span
         data-day-hint={hoveredLabel ? "true" : undefined}
-        className="mt-1 block h-3.5 truncate text-center text-[10px] leading-[0.875rem] tabular-nums ui-ink-muted"
+        className="mt-1 block h-3.5 truncate text-center text-[11px] leading-[0.875rem] tabular-nums ui-ink-muted"
       >
         {hintText}
       </span>
@@ -701,7 +701,7 @@ function WeeklyResetCard({
           <span className="truncate">주간 초기화 (목 00:00)</span>
           {urgent && <LiveBeaconDot tone="urgent" />}
         </span>
-        <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
+        <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[11px] font-bold tabular-nums ui-ink-sub">
           {clock.weeklyProgressPct}%
         </span>
       </div>
@@ -714,7 +714,7 @@ function WeeklyResetCard({
           {clock.weeklyResetLabel}
         </span>
         <span
-          className={`text-[10px] font-medium tabular-nums text-[var(--tone-warning)] transition-opacity duration-150 ${
+          className={`text-[11px] font-medium tabular-nums text-[var(--tone-warning)] transition-opacity duration-150 ${
             detailedClock
               ? "opacity-100"
               : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -735,7 +735,7 @@ function WeeklyResetCard({
       </div>
       <WeeklyCycleTicks clock={clock} />
       {detailedClock && (
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] tabular-nums ui-ink-muted">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums ui-ink-muted">
           <span>주간 진행률 {clock.weeklyProgressPct}%</span>
           <span>정밀 {clock.weeklyResetPreciseLabel}</span>
         </div>
@@ -768,7 +768,7 @@ function DailyResetCard({
           <span className="truncate">일일 초기화 (00:00)</span>
           {urgent && <LiveBeaconDot tone="urgent" />}
         </span>
-        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
+        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[11px] font-bold tabular-nums ui-ink-sub">
           <svg
             viewBox="0 0 24 24"
             className="h-4 w-4"
@@ -805,7 +805,7 @@ function DailyResetCard({
               }
             />
           </svg>
-          <span className="text-[10px] font-bold tabular-nums ui-ink-sub">
+          <span className="text-[11px] font-bold tabular-nums ui-ink-sub">
             {clock.dailyProgressPct}%
           </span>
         </span>
@@ -819,7 +819,7 @@ function DailyResetCard({
           {clock.dailyResetLabel}
         </span>
         <span
-          className={`text-[10px] font-medium tabular-nums text-[var(--accent)] transition-opacity duration-150 ${
+          className={`text-[11px] font-medium tabular-nums text-[var(--accent)] transition-opacity duration-150 ${
             detailedClock
               ? "opacity-100"
               : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
@@ -839,7 +839,7 @@ function DailyResetCard({
         />
       </div>
       {detailedClock && (
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] tabular-nums ui-ink-muted">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] tabular-nums ui-ink-muted">
           <span>일일 진행률 {clock.dailyProgressPct}%</span>
           <span>일일 정밀 {clock.dailyResetPreciseLabel}</span>
         </div>
@@ -868,12 +868,12 @@ function SundayResetCard({
           <span>썬데이 메이플</span>
         </span>
         {clock.isSundayKst ? (
-          <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
+          <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 text-[11px] font-bold tracking-wide text-[var(--tone-positive)]">
             <LiveBeaconDot tone="live" />
             LIVE
           </span>
         ) : (
-          <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
+          <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[11px] font-bold tabular-nums ui-ink-sub">
             금 10시 공지
           </span>
         )}
@@ -923,11 +923,11 @@ function NextSundayCard({ clock }: { clock: MapleClockSnapshot }): JSX.Element {
         </span>
         <span className="inline-flex shrink-0 items-center gap-1.5">
           {clock.isSundayKst && (
-            <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
+            <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[var(--tone-positive)]">
               LIVE
             </span>
           )}
-          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums ui-ink-sub">
+          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums ui-ink-sub">
             {clock.sundayProgressPct}%
           </span>
         </span>
