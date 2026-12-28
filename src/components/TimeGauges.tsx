@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useState, type JSX } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type JSX,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
+import { parseKstDeadlineMs } from "@/lib/eventUtils";
 import {
   SUNDAY_WEEK_LABELS,
   WEEKLY_CYCLE_LABELS,
@@ -12,6 +22,74 @@ export type TimeGaugeTone = "default" | "urgent" | "exchange" | "live";
 const DAILY_RING_RADIUS = 9;
 const DAILY_RING_CIRCUMFERENCE = 2 * Math.PI * DAILY_RING_RADIUS;
 const DAILY_URGENT_THRESHOLD_MS = 3 * 60 * 60 * 1000;
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_HINT_RESTING = "목 00:00 초기화 · 금 10:00 공지 · 일 썬데이";
+
+const DAY_HINT_BY_LABEL: Record<string, string> = {
+  목: "목요일 00:00 · 주간 보스·패치 초기화",
+  금: "금요일 10:00 · 썬데이 메이플 공지 공개",
+  일: "일요일 00:00~23:59 · 썬데이 메이플 진행",
+};
+
+function getDayHoverHint(label: string): string {
+  return DAY_HINT_BY_LABEL[label] ?? `${label}요일 · 주간 진행 중`;
+}
+
+function clampUnitRatio(ratio: number): number {
+  if (!Number.isFinite(ratio)) return 0;
+  return Math.min(1, Math.max(0, ratio));
+}
+
+function formatKstMonthDay(ms: number): string {
+  const kst = new Date(ms + KST_OFFSET_MS);
+  const month = String(kst.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(kst.getUTCDate()).padStart(2, "0");
+  return `${month}.${day}`;
+}
+
+function formatEventScrubLabel(
+  ratio: number,
+  range: {
+    startMs: number;
+    endMs: number | null;
+    finalEndMs: number;
+    hasExchangeExtension: boolean;
+  },
+): string {
+  const clamped = clampUnitRatio(ratio);
+  const targetMs =
+    range.startMs + clamped * (range.finalEndMs - range.startMs);
+  const dateLabel = formatKstMonthDay(targetMs);
+  if (
+    range.hasExchangeExtension &&
+    range.endMs !== null &&
+    targetMs > range.endMs
+  ) {
+    return `보상 교환 · ${dateLabel}`;
+  }
+  return `${dateLabel} · ${Math.round(clamped * 100)}%`;
+}
+
+function formatWeeklyScrubLabel(ratio: number): string {
+  const clamped = clampUnitRatio(ratio);
+  const rawDay = clamped * 7;
+  const dayIdx = Math.min(6, Math.floor(rawDay));
+  const dayFraction = rawDay - dayIdx;
+  const hours = Math.min(23, Math.max(0, Math.floor(dayFraction * 24)));
+  const hh = String(hours).padStart(2, "0");
+  return `${WEEKLY_CYCLE_LABELS[dayIdx]} ${hh}:00 · ${Math.round(clamped * 100)}%`;
+}
+
+function formatDailyScrubLabel(ratio: number): string {
+  const clamped = clampUnitRatio(ratio);
+  const totalMinutes = Math.min(
+    24 * 60 - 1,
+    Math.max(0, Math.floor(clamped * 24 * 60)),
+  );
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, "0");
+  const mm = String(totalMinutes % 60).padStart(2, "0");
+  return `${hh}:${mm} KST · ${Math.round(clamped * 100)}%`;
+}
 
 const BEACON_COLORS = {
   urgent: "var(--tone-warning)",
@@ -61,6 +139,50 @@ export function useLiveNowMs(referenceNowMs: number, intervalMs = 1000): number 
   return nowMs;
 }
 
+/**
+ * Reveals gauge entrance animations when the element enters the viewport.
+ * Falls back to immediately revealed when IntersectionObserver is unavailable
+ * (SSR / lightweight test DOMs).
+ */
+export function useRevealInView<T extends Element>(
+  ref: RefObject<T | null>,
+): boolean {
+  const [inView, setInView] = useState<boolean>(
+    () => typeof IntersectionObserver === "undefined",
+  );
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
+
+    const node = ref.current;
+    if (!node) {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -24px 0px" },
+    );
+
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [ref]);
+
+  return inView;
+}
+
 export interface LiveBeaconDotProps {
   tone?: "urgent" | "live" | "accent";
   className?: string;
@@ -95,6 +217,7 @@ export interface InteractiveTimeGaugeProps {
   showBeacon?: boolean;
   size?: "sm" | "md";
   className?: string;
+  formatScrubLabel?: (ratio: number) => string;
 }
 
 export function InteractiveTimeGauge({
@@ -106,7 +229,11 @@ export function InteractiveTimeGauge({
   showBeacon = false,
   size = "md",
   className = "",
+  formatScrubLabel,
 }: InteractiveTimeGaugeProps): JSX.Element {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const inView = useRevealInView(trackRef);
+  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const clamped = clampGaugePercent(percent);
   const exchangeStart = clampGaugePercent(eventPortionPct);
   const isShimmerTone =
@@ -114,13 +241,45 @@ export function InteractiveTimeGauge({
   const heightClass = size === "sm" ? "h-1.5" : "h-2";
   const showLeadingEdge = clamped > 0 && clamped < 100;
 
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!formatScrubLabel) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect || !(rect.width > 0)) return;
+    const ratio = clampUnitRatio((event.clientX - rect.left) / rect.width);
+    setScrubRatio(ratio);
+  };
+
+  const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!formatScrubLabel) return;
+    const relatedTarget = event.relatedTarget;
+    if (
+      relatedTarget instanceof Node &&
+      event.currentTarget.contains(relatedTarget)
+    ) {
+      return;
+    }
+    setScrubRatio(null);
+  };
+
+  const scrubText =
+    formatScrubLabel && scrubRatio !== null
+      ? formatScrubLabel(scrubRatio)
+      : null;
+  const tooltipLeftPct =
+    scrubRatio !== null ? Math.min(88, Math.max(12, scrubRatio * 100)) : 0;
+
   return (
     <div
+      ref={trackRef}
       role="progressbar"
       aria-valuenow={clamped}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={ariaLabel}
+      data-in-view={inView ? "true" : "false"}
+      onPointerMove={formatScrubLabel ? handlePointerMove : undefined}
+      onPointerLeave={formatScrubLabel ? handlePointerEnd : undefined}
+      onPointerOut={formatScrubLabel ? handlePointerEnd : undefined}
       className={`time-gauge-track relative ${heightClass} ${className}`.trim()}
     >
       {hasExchangeExtension && (
@@ -134,7 +293,12 @@ export function InteractiveTimeGauge({
       <div
         className="time-gauge-fill h-full w-full rounded-full"
         data-tone={tone}
-        style={{ transform: `scaleX(${clamped / 100})` }}
+        style={
+          {
+            "--gauge-scale": String(clamped / 100),
+            transform: `scaleX(${clamped / 100})`,
+          } as CSSProperties
+        }
       >
         {isShimmerTone && (
           <span aria-hidden="true" className="time-gauge-shimmer" />
@@ -156,8 +320,31 @@ export function InteractiveTimeGauge({
         <span
           aria-hidden="true"
           className="time-gauge-dot"
-          style={{ left: `${clamped}%` }}
+          style={
+            {
+              left: `${clamped}%`,
+              "--gauge-pct": `${clamped}%`,
+            } as CSSProperties
+          }
         />
+      )}
+      {formatScrubLabel && scrubRatio !== null && (
+        <>
+          <span
+            aria-hidden="true"
+            data-scrub-cursor="true"
+            className="time-gauge-scrub-cursor"
+            style={{ left: `${scrubRatio * 100}%` }}
+          />
+          <span
+            data-scrub-tooltip="true"
+            role="status"
+            className="time-gauge-scrub-tooltip"
+            style={{ left: `${tooltipLeftPct}%` }}
+          >
+            {scrubText}
+          </span>
+        </>
       )}
     </div>
   );
@@ -204,6 +391,20 @@ export function EventTimelineGauge({
   const periodText = `${timeline.periodShortLabel}${
     timeline.exchangeShortLabel ? ` · ${timeline.exchangeShortLabel}` : ""
   }`;
+  const startMs = parseKstDeadlineMs(event.eventStart, "start");
+  const endMs = parseKstDeadlineMs(event.eventEnd, "end");
+  const exchangeMs = parseKstDeadlineMs(event.exchangeEnd, "end");
+  const finalEndMs =
+    timeline.hasExchangeExtension && exchangeMs !== null ? exchangeMs : endMs;
+  const scrubRange =
+    startMs !== null && finalEndMs !== null && finalEndMs > startMs
+      ? {
+          startMs,
+          endMs,
+          finalEndMs,
+          hasExchangeExtension: timeline.hasExchangeExtension,
+        }
+      : null;
 
   return (
     <div className={className || undefined}>
@@ -217,6 +418,11 @@ export function EventTimelineGauge({
           timeline.phase === "urgent" || timeline.phase === "exchange_only"
         }
         size={compact ? "sm" : "md"}
+        formatScrubLabel={
+          scrubRange
+            ? (ratio) => formatEventScrubLabel(ratio, scrubRange)
+            : undefined
+        }
       />
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums ui-ink-muted">
         <span className="min-w-0 truncate">{periodText}</span>
@@ -229,26 +435,67 @@ export function EventTimelineGauge({
 }
 
 function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useRevealInView(rootRef);
+  const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+  const hintText = hoveredLabel
+    ? getDayHoverHint(hoveredLabel)
+    : DAY_HINT_RESTING;
+
   return (
-    <div className="mt-1.5 flex items-center gap-1" aria-hidden="true">
-      {WEEKLY_CYCLE_LABELS.map((label, idx) => {
-        const isPassed = idx < clock.weeklyDayIndex;
-        const isCurrent = idx === clock.weeklyDayIndex;
-        return (
-          <span
-            key={label}
-            className={`inline-flex h-4 min-w-0 flex-1 items-center justify-center rounded-md text-[10px] leading-none tabular-nums ${
-              isCurrent
-                ? "bg-[var(--accent)] font-bold text-[var(--pill-active-ink)]"
-                : isPassed
-                  ? "bg-[var(--bg-inset)] font-semibold text-[var(--accent)]"
-                  : "font-medium ui-ink-muted"
-            }`}
-          >
-            {label}
-          </span>
-        );
-      })}
+    <div
+      ref={rootRef}
+      data-in-view={inView ? "true" : "false"}
+      className="mt-1.5"
+    >
+      <div className="flex items-center gap-1">
+        {WEEKLY_CYCLE_LABELS.map((label, idx) => {
+          const isPassed = idx < clock.weeklyDayIndex;
+          const isCurrent = idx === clock.weeklyDayIndex;
+          const isFilled = isPassed || isCurrent;
+          const hint = getDayHoverHint(label);
+          return (
+            <span
+              key={label}
+              title={hint}
+              onMouseEnter={() => setHoveredLabel(label)}
+              onMouseLeave={() =>
+                setHoveredLabel((prev) => (prev === label ? null : prev))
+              }
+              onFocus={() => setHoveredLabel(label)}
+              onBlur={() =>
+                setHoveredLabel((prev) => (prev === label ? null : prev))
+              }
+              className="time-gauge-day-cell inline-flex h-4 min-w-0 flex-1 cursor-default items-center justify-center transition-transform duration-150 hover:-translate-y-0.5"
+            >
+              <span
+                className={`inline-flex h-4 w-full items-center justify-center rounded-md text-[10px] leading-none tabular-nums ${
+                  isFilled ? "time-gauge-step" : ""
+                } ${
+                  isCurrent
+                    ? "bg-[var(--accent)] font-bold text-[var(--pill-active-ink)]"
+                    : isPassed
+                      ? "bg-[var(--bg-inset)] font-semibold text-[var(--accent)]"
+                      : "font-medium ui-ink-muted"
+                }`}
+                style={
+                  isFilled
+                    ? ({ "--step-idx": String(idx) } as CSSProperties)
+                    : undefined
+                }
+              >
+                {label}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+      <span
+        data-day-hint={hoveredLabel ? "true" : undefined}
+        className="mt-1 block h-3.5 truncate text-[10px] leading-[0.875rem] tabular-nums ui-ink-muted"
+      >
+        {hintText}
+      </span>
     </div>
   );
 }
@@ -258,61 +505,92 @@ function SundayWeekStepBar({
 }: {
   clock: MapleClockSnapshot;
 }): JSX.Element {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useRevealInView(rootRef);
+  const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+  const hintText = hoveredLabel
+    ? getDayHoverHint(hoveredLabel)
+    : DAY_HINT_RESTING;
+
   return (
     <div
+      ref={rootRef}
       role="progressbar"
       aria-valuenow={clock.sundayProgressPct}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label="썬데이 메이플 주간 진행률"
-      className="grid grid-cols-7 gap-1"
+      data-in-view={inView ? "true" : "false"}
     >
-      {SUNDAY_WEEK_LABELS.map((label, idx) => {
-        const isFilled = idx <= clock.sundayWeekDayIndex;
-        const isCurrent = idx === clock.sundayWeekDayIndex;
-        const isFridayNotice = idx === 4;
-        const isSundayTarget = idx === 6;
-        return (
-          <div
-            key={label}
-            className="flex min-w-0 flex-col items-center gap-1"
-          >
-            <span className="relative block h-1.5 w-full rounded-full bg-[var(--bg-inset)]">
-              <span
-                aria-hidden="true"
-                className={`absolute inset-0 origin-left rounded-full transition-transform duration-500 ${
-                  isFilled
-                    ? "scale-x-100 bg-[var(--accent-vivid)]"
-                    : "scale-x-0 bg-transparent"
-                }`}
-              />
-              {isFridayNotice && (
-                <span
-                  title="금 10시 공지"
-                  className="absolute -top-1 right-0 h-1.5 w-1.5 rounded-full border border-[var(--bg-card)] bg-[var(--accent-sun)]"
-                />
-              )}
-              {isSundayTarget && (
+      <div className="grid grid-cols-7 gap-1">
+        {SUNDAY_WEEK_LABELS.map((label, idx) => {
+          const isFilled = idx <= clock.sundayWeekDayIndex;
+          const isCurrent = idx === clock.sundayWeekDayIndex;
+          const isFridayNotice = idx === 4;
+          const isSundayTarget = idx === 6;
+          const hint = getDayHoverHint(label);
+          return (
+            <div
+              key={label}
+              title={hint}
+              onMouseEnter={() => setHoveredLabel(label)}
+              onMouseLeave={() =>
+                setHoveredLabel((prev) => (prev === label ? null : prev))
+              }
+              onFocus={() => setHoveredLabel(label)}
+              onBlur={() =>
+                setHoveredLabel((prev) => (prev === label ? null : prev))
+              }
+              className="time-gauge-day-cell flex min-w-0 cursor-default flex-col items-center gap-1 transition-transform duration-150 hover:-translate-y-0.5"
+            >
+              <span className="relative block h-1.5 w-full rounded-full bg-[var(--bg-inset)]">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute -inset-[2px] rounded-full ring-1 ring-[var(--accent)]"
+                  className={`absolute inset-0 origin-left rounded-full ${
+                    isFilled
+                      ? "time-gauge-step scale-x-100 bg-[var(--accent-vivid)]"
+                      : "scale-x-0 bg-transparent"
+                  }`}
+                  style={
+                    isFilled
+                      ? ({ "--step-idx": String(idx) } as CSSProperties)
+                      : undefined
+                  }
                 />
-              )}
-            </span>
-            <span
-              className={`text-[10px] leading-none tabular-nums ${
-                isCurrent || isSundayTarget
-                  ? "font-bold text-[var(--accent)]"
-                  : isFilled
-                    ? "font-semibold ui-ink-sub"
-                    : "font-medium ui-ink-muted"
-              }`}
-            >
-              {label}
-            </span>
-          </div>
-        );
-      })}
+                {isFridayNotice && (
+                  <span
+                    title="금 10시 공지"
+                    className="absolute -top-1 right-0 h-1.5 w-1.5 rounded-full border border-[var(--bg-card)] bg-[var(--accent-sun)]"
+                  />
+                )}
+                {isSundayTarget && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-[2px] rounded-full ring-1 ring-[var(--accent)]"
+                  />
+                )}
+              </span>
+              <span
+                className={`text-[10px] leading-none tabular-nums ${
+                  isCurrent || isSundayTarget
+                    ? "font-bold text-[var(--accent)]"
+                    : isFilled
+                      ? "font-semibold ui-ink-sub"
+                      : "font-medium ui-ink-muted"
+                }`}
+              >
+                {label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <span
+        data-day-hint={hoveredLabel ? "true" : undefined}
+        className="mt-1 block h-3.5 truncate text-center text-[10px] leading-[0.875rem] tabular-nums ui-ink-muted"
+      >
+        {hintText}
+      </span>
     </div>
   );
 }
@@ -371,6 +649,7 @@ function WeeklyResetCard({
           ariaLabel="주간 초기화 진행률"
           showBeacon={urgent}
           size="sm"
+          formatScrubLabel={formatWeeklyScrubLabel}
         />
       </div>
       <WeeklyCycleTicks clock={clock} />
@@ -391,6 +670,10 @@ function DailyResetCard({
 }: WeeklyResetCardProps): JSX.Element {
   const urgent = clock.dailyResetRemainingMs <= DAILY_URGENT_THRESHOLD_MS;
   const ringColor = urgent ? "var(--tone-warning)" : "var(--accent-vivid)";
+  const ringRef = useRef<SVGCircleElement>(null);
+  const ringInView = useRevealInView(ringRef);
+  const ringOffset =
+    DAILY_RING_CIRCUMFERENCE * (1 - clock.dailyProgressPct / 100);
 
   return (
     <button
@@ -420,6 +703,7 @@ function DailyResetCard({
               strokeWidth="3"
             />
             <circle
+              ref={ringRef}
               cx="12"
               cy="12"
               r={DAILY_RING_RADIUS}
@@ -428,12 +712,16 @@ function DailyResetCard({
               strokeWidth="3"
               strokeLinecap="round"
               strokeDasharray={DAILY_RING_CIRCUMFERENCE}
-              strokeDashoffset={
-                DAILY_RING_CIRCUMFERENCE *
-                (1 - clock.dailyProgressPct / 100)
-              }
+              strokeDashoffset={ringOffset}
               transform="rotate(-90 12 12)"
+              data-in-view={ringInView ? "true" : "false"}
               className="time-gauge-ring-progress"
+              style={
+                {
+                  "--ring-circumference": String(DAILY_RING_CIRCUMFERENCE),
+                  "--ring-offset": String(ringOffset),
+                } as CSSProperties
+              }
             />
           </svg>
           <span className="text-[10px] font-bold tabular-nums ui-ink-sub">
@@ -464,6 +752,7 @@ function DailyResetCard({
           ariaLabel="일일 초기화 진행률"
           showBeacon={urgent}
           size="sm"
+          formatScrubLabel={formatDailyScrubLabel}
         />
       </div>
       {detailedClock && (
