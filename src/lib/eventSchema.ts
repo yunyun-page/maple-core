@@ -75,6 +75,7 @@ export const MapleEventItemSchema = z.object({
     .url()
     .refine(isAllowedNexonNoticeUrl, "https://maplestory.nexon.com URL only"),
   thumbnailUrl: HttpsUrlSchema.optional(),
+  posterImages: z.array(HttpsUrlSchema).max(6).optional(),
   publishedAt: IsoDateSchema,
   eventStart: IsoDateOrDateTimeSchema.nullable(),
   eventEnd: IsoDateOrDateTimeSchema.nullable(),

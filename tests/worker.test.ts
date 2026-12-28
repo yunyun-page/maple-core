@@ -310,6 +310,56 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     );
     expect(assetsFetch).not.toHaveBeenCalled();
   });
+
+  it("redirects sundaynotification.yunyun.page root (preserving ?notice=) to /sunday with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/?notice=1453"),
+      env,
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday?notice=1453",
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects sundaynotification.yunyun.page /events and /events/<id> to /sunday paths with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+
+    const listRes = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/events"),
+      env,
+    );
+    expect(listRes.status).toBe(301);
+    expect(listRes.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday",
+    );
+
+    const detailRes = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/events/1453"),
+      env,
+    );
+    expect(detailRes.status).toBe(301);
+    expect(detailRes.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday/1453",
+    );
+
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects sundaynotification.yunyun.page /privacy to maplecore /privacy with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/privacy"),
+      env,
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/privacy",
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
 });
 
 describe("build-time CSP hash synchronization helpers", () => {

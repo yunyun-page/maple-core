@@ -229,7 +229,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
     info.status === "exchange_only" ||
     (info.urgentDaysLeft !== null && info.urgentDaysLeft <= 3);
   const timeline = computeEventTimelineProgress(summary, nowMs);
-  const isSundayMaple = /썬데이|sunday/i.test(summary.title);
+  const isSundayMaple = /썬데이|일요일|sunday/i.test(summary.title);
   const timelineFillClass =
     timeline.phase === "urgent"
       ? "bg-[var(--tone-warning)]"
@@ -238,7 +238,10 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
         : "bg-[var(--accent)]";
 
   return (
-    <a href="/events" className="axios-article group block rounded-xl p-3.5">
+    <a
+      href={isSundayMaple ? `/sunday/${summary.noticeId}` : "/events"}
+      className="axios-article group block rounded-xl p-3.5"
+    >
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           className={
@@ -740,22 +743,26 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               {clock.dailyResetLabel}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2.5">
+          <a
+            href="/sunday"
+            className="block rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3 py-2.5 transition-colors hover:border-[var(--accent-vivid)]"
+          >
             <p className="text-[11px] font-semibold ui-ink-muted">
               썬데이 메이플
             </p>
             <p className="mt-0.5 text-sm font-bold tabular-nums ui-ink">
               {clock.sundayStatusLabel}
             </p>
-            {sundayEvent && (
-              <a
-                href="/events"
-                className="mt-1 block truncate text-[11px] font-semibold text-[var(--accent)] hover:underline"
-              >
-                {sundayEvent.primaryTask || sundayEvent.title}
-              </a>
+            {sundayEvent ? (
+              <span className="mt-1 block truncate text-[11px] font-semibold text-[var(--accent)]">
+                {sundayEvent.primaryTask ?? sundayEvent.title}
+              </span>
+            ) : (
+              <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold ui-ink-muted">
+                아카이브 <span aria-hidden="true">→</span>
+              </span>
             )}
-          </div>
+          </a>
         </div>
       </section>
 

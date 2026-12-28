@@ -1,8 +1,14 @@
+import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MapleEventStoreSchema, type MapleEventItem } from "@/lib/eventSchema";
 import { computeEventStatusAndDday } from "@/lib/eventUtils";
+import {
+  formatSundayDateTitle,
+  getSundayBadgeState,
+  isSundayMapleEvent,
+} from "@/lib/sundayMaple";
 import { PushTopicSchema, type PushTopic } from "@/lib/webPush";
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -73,6 +79,27 @@ function formatKstDate(nowMs: number): string {
 function truncateText(value: string, maxLen: number): string {
   if (value.length <= maxLen) return value;
   return `${value.slice(0, maxLen - 1)}…`;
+}
+
+const DEFAULT_SUNDAY_NOTICE_BODY =
+  "이번 주 썬데이 메이플 혜택이 공개되었습니다.";
+const DEFAULT_SUNDAY_REMINDER_BODY =
+  "오늘 자정 전 썬데이 메이플 혜택을 놓치지 말고 챙기세요.";
+
+function buildSundayNoticeHighlights(event: MapleEventItem): string | null {
+  const summary = event.summaryLines[0]?.trim() ?? "";
+  const rewards: string[] = [];
+  for (const item of event.specRewards ?? []) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    rewards.push(trimmed);
+    if (rewards.length >= 2) break;
+  }
+  const parts: string[] = [];
+  if (summary) parts.push(summary);
+  if (rewards.length > 0) parts.push(`주요 보상: ${rewards.join(", ")}`);
+  return parts.length > 0 ? parts.join(" ") : null;
 }
 
 export function parseDispatchArgs(
@@ -190,6 +217,27 @@ export function evaluateScheduledAlerts(
     }
   }
 
+  const activeSundayNotices = events.filter(
+    (event) =>
+      isSundayMapleEvent(event) &&
+      getSundayBadgeState(event, nowMs) !== "ended",
+  );
+
+  for (const event of activeSundayNotices) {
+    const detail = buildSundayNoticeHighlights(event);
+    alerts.push({
+      eventKey: `sunday_maple_notice:${event.noticeId}:${event.contentHash ?? event.publishedAt}`,
+      topic: "sunday_maple",
+      title: truncateText(
+        formatSundayDateTitle(event.eventStart, event.title),
+        120,
+      ),
+      body: truncateText(detail ?? DEFAULT_SUNDAY_NOTICE_BODY, 400),
+      url: `/sunday/${event.noticeId}`,
+      tag: `sunday-maple-notice-${event.noticeId}`,
+    });
+  }
+
   // Weekly reset reminder: Wednesday 21:00 KST (21:00–21:59 window, deduplicated by eventKey)
   if (kstDayOfWeek === 3 && kstHour === 21) {
     alerts.push({
@@ -204,12 +252,22 @@ export function evaluateScheduledAlerts(
 
   // Sunday Maple reminder: Sunday 19:00 KST (19:00–19:59 window, deduplicated by eventKey)
   if (kstDayOfWeek === 0 && kstHour === 19) {
+    const todaySundayNotice =
+      activeSundayNotices.find(
+        (event) => getSundayBadgeState(event, nowMs) === "ongoing",
+      ) ?? null;
+    const todaySundayDetail = todaySundayNotice
+      ? buildSundayNoticeHighlights(todaySundayNotice)
+      : null;
+    const body = todaySundayDetail
+      ? truncateText(`${DEFAULT_SUNDAY_REMINDER_BODY} ${todaySundayDetail}`, 400)
+      : DEFAULT_SUNDAY_REMINDER_BODY;
     alerts.push({
       eventKey: `sunday_maple:${kstDateStr}`,
       topic: "sunday_maple",
       title: "썬데이 메이플 혜택 마감 5시간 전",
-      body: "오늘 자정 전 썬데이 메이플 혜택을 놓치지 말고 챙기세요.",
-      url: "/events/",
+      body,
+      url: "/sunday",
       tag: `sunday-maple-${kstDateStr}`,
     });
   }
@@ -306,6 +364,56 @@ export async function dispatchNotificationPaginated(options: {
   };
 }
 
+export async function dispatchDiscordWebhook(options: {
+  webhookUrl: string;
+  payload: DispatchPayload;
+  webhookSecret?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ ok: boolean; status: number }> {
+  const webhookUrl = options.webhookUrl.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(webhookUrl);
+  } catch {
+    return { ok: false, status: 400 };
+  }
+  if (parsed.protocol !== "https:") {
+    return { ok: false, status: 400 };
+  }
+
+  const pathUrl = options.payload.url.startsWith("/")
+    ? options.payload.url
+    : `/${options.payload.url}`;
+  const body = JSON.stringify({
+    content: `**${options.payload.title}**\n${options.payload.body}\nhttps://maplecore.yunyun.page${pathUrl}`,
+  });
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  const webhookSecret = options.webhookSecret?.trim();
+  if (webhookSecret) {
+    const signature = createHmac("sha256", webhookSecret)
+      .update(body)
+      .digest("hex");
+    headers["x-webhook-signature"] = `sha256=${signature}`;
+  }
+
+  const doFetch = options.fetchImpl ?? fetch;
+  try {
+    const response = await doFetch(webhookUrl, {
+      method: "POST",
+      headers,
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+    await response.text().catch(() => "");
+    return { ok: response.ok, status: response.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseDispatchArgs(process.argv.slice(2));
   const payloads: DispatchPayload[] = args.explicit
@@ -332,6 +440,12 @@ async function main(): Promise<void> {
     );
   }
 
+  const discordWebhookUrl = process.env.DISCORD_WEBHOOK_URL?.trim();
+  const discordWebhookSecret =
+    process.env.DISCORD_WEBHOOK_SECRET?.trim() ||
+    process.env.PUSH_WEBHOOK_SECRET?.trim() ||
+    undefined;
+
   for (const payload of payloads) {
     const result = await dispatchNotificationPaginated({
       baseUrl: args.baseUrl,
@@ -341,6 +455,16 @@ async function main(): Promise<void> {
     console.log(
       `[dispatch-push] ${result.topic} (${result.eventKey}): pages=${result.pages}, sent=${result.sent}, skipped=${result.skipped}, removed=${result.removed}, failed=${result.failed}${result.truncated ? " [TRUNCATED]" : ""}`,
     );
+    if (discordWebhookUrl && payload.topic === "sunday_maple") {
+      const discordResult = await dispatchDiscordWebhook({
+        webhookUrl: discordWebhookUrl,
+        payload,
+        webhookSecret: discordWebhookSecret,
+      });
+      console.log(
+        `[dispatch-push] discord ${payload.topic} (${payload.eventKey}): status=${discordResult.status}${discordResult.ok ? "" : " [FAILED]"}`,
+      );
+    }
   }
 }
 
