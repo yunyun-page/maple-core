@@ -609,7 +609,6 @@ function SundayWeekStepBar({
         {SUNDAY_WEEK_LABELS.map((label, idx) => {
           const isFilled = idx <= clock.sundayWeekDayIndex;
           const isCurrent = idx === clock.sundayWeekDayIndex;
-          const isFridayNotice = idx === 4;
           const isSundayTarget = idx === 6;
           const hint = getDayHoverHint(label);
           return (
@@ -638,12 +637,6 @@ function SundayWeekStepBar({
                       : "scale-x-0 bg-transparent"
                   }`}
                 />
-                {isFridayNotice && (
-                  <span
-                    title="금 10시 공지"
-                    className="absolute -top-1 right-0 h-1.5 w-1.5 rounded-full border border-[var(--bg-card)] bg-[var(--accent-sun)]"
-                  />
-                )}
                 {isSundayTarget && (
                   <span
                     aria-hidden="true"
