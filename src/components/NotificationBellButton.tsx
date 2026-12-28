@@ -76,6 +76,25 @@ function readNotificationPermission(): NotificationPermission | "unsupported" {
   }
 }
 
+function StableSwapLabel({
+  active,
+  idleLabel,
+  activeLabel,
+}: {
+  active: boolean;
+  idleLabel: string;
+  activeLabel: string;
+}) {
+  return (
+    <span className="inline-grid [&>*]:col-start-1 [&>*]:row-start-1">
+      <span className={active ? "invisible" : undefined}>{idleLabel}</span>
+      <span className={active ? undefined : "invisible"} aria-hidden={!active}>
+        {activeLabel}
+      </span>
+    </span>
+  );
+}
+
 export function NotificationBellButton() {
   const [open, setOpen] = useState(false);
   const [supportStatus, setSupportStatus] =
@@ -407,9 +426,9 @@ export function NotificationBellButton() {
             onClick={(e) => {
               if (e.target === e.currentTarget) closeModal();
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm p-4"
+            className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
           >
-            <div className="relative w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl overflow-hidden">
+            <div className="ui-modal-panel relative w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl overflow-hidden">
               {/* Header */}
               <div className="flex items-start justify-between gap-3 border-b ui-divider px-5 pt-5 pb-4">
                 <div className="min-w-0 space-y-1">
@@ -435,14 +454,14 @@ export function NotificationBellButton() {
                   type="button"
                   onClick={closeModal}
                   aria-label="닫기"
-                  className="h-9 w-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
+                  className="ui-hit-44 h-9 w-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
                 >
                   <X className="h-4.5 w-4.5" aria-hidden="true" />
                 </button>
               </div>
 
               {/* Body */}
-              <div className="max-h-[70vh] overflow-y-auto px-5 py-4 space-y-4">
+              <div className="max-h-[70dvh] overflow-y-auto px-5 py-4 space-y-4">
                 {/* Support / Status Notices */}
                 {supportStatus === "ios_needs_pwa" && (
                   <div
@@ -587,9 +606,11 @@ export function NotificationBellButton() {
                           className="flex-1 min-w-[7rem] h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--pill-active-bg)] px-4 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {busyAction === "save" ? "저장 중..." : "설정 저장"}
-                          </span>
+                          <StableSwapLabel
+                            active={busyAction === "save"}
+                            idleLabel="설정 저장"
+                            activeLabel="저장 중..."
+                          />
                         </button>
                         <button
                           type="button"
@@ -598,9 +619,11 @@ export function NotificationBellButton() {
                           className="h-10 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-control)] bg-[var(--bg-inset)] px-3.5 text-xs font-semibold ui-ink transition-colors hover:bg-[var(--pill-hover)] disabled:opacity-50 cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {busyAction === "test" ? "발송 중..." : "테스트 알림"}
-                          </span>
+                          <StableSwapLabel
+                            active={busyAction === "test"}
+                            idleLabel="테스트 알림"
+                            activeLabel="발송 중..."
+                          />
                         </button>
                         <button
                           type="button"
@@ -608,7 +631,11 @@ export function NotificationBellButton() {
                           onClick={handleUnsubscribe}
                           className="h-10 inline-flex items-center justify-center rounded-xl px-3 text-xs font-semibold text-[var(--tone-negative)] transition-colors hover:bg-[var(--pill-bg)] disabled:opacity-50 cursor-pointer"
                         >
-                          {busyAction === "unsubscribe" ? "해제 중..." : "알림 끄기"}
+                          <StableSwapLabel
+                            active={busyAction === "unsubscribe"}
+                            idleLabel="알림 끄기"
+                            activeLabel="해제 중..."
+                          />
                         </button>
                       </>
                     ) : canSendLocalTest ? (
@@ -620,9 +647,11 @@ export function NotificationBellButton() {
                           className="flex-1 min-w-[7rem] h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--pill-active-bg)] px-4 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {busyAction === "save" ? "저장 중..." : "설정 저장"}
-                          </span>
+                          <StableSwapLabel
+                            active={busyAction === "save"}
+                            idleLabel="설정 저장"
+                            activeLabel="저장 중..."
+                          />
                         </button>
                         <button
                           type="button"
@@ -631,9 +660,11 @@ export function NotificationBellButton() {
                           className="h-10 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-control)] bg-[var(--bg-inset)] px-3.5 text-xs font-semibold ui-ink transition-colors hover:bg-[var(--pill-hover)] disabled:opacity-50 cursor-pointer"
                         >
                           <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {busyAction === "test" ? "표시 중..." : "테스트 알림"}
-                          </span>
+                          <StableSwapLabel
+                            active={busyAction === "test"}
+                            idleLabel="테스트 알림"
+                            activeLabel="표시 중..."
+                          />
                         </button>
                       </>
                     ) : (
@@ -644,11 +675,11 @@ export function NotificationBellButton() {
                         className="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--pill-active-bg)] px-4 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
                       >
                         <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {busyAction === "subscribe"
-                            ? "연결 중..."
-                            : "브라우저 알림 켜기"}
-                        </span>
+                        <StableSwapLabel
+                          active={busyAction === "subscribe"}
+                          idleLabel="브라우저 알림 켜기"
+                          activeLabel="연결 중..."
+                        />
                       </button>
                     )}
                   </div>

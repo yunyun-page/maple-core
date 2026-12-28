@@ -286,7 +286,7 @@ export function PlayerProfileBar({
       {open && (
         <div
           id={panelId}
-          className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-sm space-y-3"
+          className="ui-panel-reveal rounded-xl border border-[var(--line)] bg-[var(--bg-card)] p-3.5 sm:p-4 shadow-sm space-y-3"
         >
           {/* Character nickname auto-fill row */}
           <div className="space-y-1.5 border-b ui-divider pb-3">
@@ -325,7 +325,7 @@ export function PlayerProfileBar({
                       setNickname("");
                       setLookupError(null);
                     }}
-                    className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                    className="ui-hit-44 absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -335,14 +335,24 @@ export function PlayerProfileBar({
                 type="button"
                 onClick={() => void handleCharacterLookup()}
                 disabled={lookupLoading}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-10 sm:h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {lookupLoading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <span>{lookupLoading ? "조회 중..." : "불러오기"}</span>
+                <span className="inline-grid [&>*]:col-start-1 [&>*]:row-start-1">
+                  <span className={lookupLoading ? "invisible" : undefined}>
+                    불러오기
+                  </span>
+                  <span
+                    className={lookupLoading ? undefined : "invisible"}
+                    aria-hidden={!lookupLoading}
+                  >
+                    조회 중...
+                  </span>
+                </span>
               </button>
             </div>
 
@@ -472,7 +482,7 @@ export function PlayerProfileBar({
                     type="button"
                     aria-label="주력 직업 지우기"
                     onClick={() => handleMainJobChange("")}
-                    className="absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                    className="ui-hit-44 absolute right-1 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
                   >
                     <X className="h-3 w-3" />
                   </button>

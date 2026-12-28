@@ -649,6 +649,44 @@ describe("TimeGauges", () => {
       expect(container.textContent).toMatch(/주간/);
     });
 
+    it("M6: tapping a day cell with pointerType touch reveals the day hint and toggles it off", () => {
+      act(() => {
+        root.render(<MapleResetClockStrip nowMs={MONDAY_NOON_KST} variant="home" />);
+      });
+      const cell = container.querySelector(".time-gauge-day-cell");
+      expect(cell).not.toBeNull();
+      expect(container.querySelector('[data-day-hint="true"]')).toBeNull();
+      dispatchPointer(cell!, "pointerdown", 0, { pointerId: 1, pointerType: "mouse" });
+      expect(container.querySelector('[data-day-hint="true"]')).toBeNull();
+      dispatchPointer(cell!, "pointerdown", 0, { pointerId: 2, pointerType: "touch" });
+      const hint = container.querySelector('[data-day-hint="true"]');
+      expect(hint).not.toBeNull();
+      expect(hint!.textContent).toContain("목요일 00:00");
+      dispatchPointer(cell!, "pointerdown", 0, { pointerId: 3, pointerType: "touch" });
+      expect(container.querySelector('[data-day-hint="true"]')).toBeNull();
+    });
+
+    it("M8: MapleResetClockStrip ticks its precise countdown every second without prop changes", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(MONDAY_NOON_KST);
+      const originalVisibility = document.visibilityState;
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      try {
+        act(() => {
+          root.render(<MapleResetClockStrip nowMs={MONDAY_NOON_KST} variant="home" />);
+        });
+        expect(container.textContent).toContain("12시간 00분 00초");
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(container.textContent).toContain("11시간 59분 59초");
+        expect(container.textContent).not.toContain("12시간 00분 00초");
+        act(() => { vi.advanceTimersByTime(1000); });
+        expect(container.textContent).toContain("11시간 59분 58초");
+      } finally {
+        Object.defineProperty(document, "visibilityState", { value: originalVisibility, configurable: true });
+        vi.useRealTimers();
+      }
+    });
+
     it("scrub previews show weekly/day KST times and hovering Friday exposes the 10:00 notice hint", () => {
       vi.stubGlobal("IntersectionObserver", undefined);
       act(() => {

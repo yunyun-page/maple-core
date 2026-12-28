@@ -547,6 +547,7 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
             <span
               key={label}
               title={hint}
+              onPointerDown={(e) => { if (e.pointerType !== "mouse") { setHoveredLabel((prev) => (prev === label ? null : label)); } }}
               onMouseEnter={() => setHoveredLabel(label)}
               onMouseLeave={() =>
                 setHoveredLabel((prev) => (prev === label ? null : prev))
@@ -617,6 +618,7 @@ function SundayWeekStepBar({
             <div
               key={label}
               title={hint}
+              onPointerDown={(e) => { if (e.pointerType !== "mouse") { setHoveredLabel((prev) => (prev === label ? null : label)); } }}
               onMouseEnter={() => setHoveredLabel(label)}
               onMouseLeave={() =>
                 setHoveredLabel((prev) => (prev === label ? null : prev))
@@ -958,7 +960,8 @@ export function MapleResetClockStrip({
   variant = "home",
   className = "",
 }: MapleResetClockStripProps): JSX.Element {
-  const clock = useMemo(() => computeMapleClockSnapshot(nowMs), [nowMs]);
+  const liveNowMs = useLiveNowMs(nowMs, 1000);
+  const clock = useMemo(() => computeMapleClockSnapshot(liveNowMs), [liveNowMs]);
   const [detailedClock, setDetailedClock] = useState(false);
 
   const toggleDetailed = () => setDetailedClock((prev) => !prev);

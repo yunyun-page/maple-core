@@ -162,7 +162,7 @@
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
+    min-height: 100dvh;
   }
 
   :focus-visible {
@@ -605,7 +605,7 @@
   background: var(--bg-card);
   border: 1px solid var(--line);
   box-shadow: 0 2px 10px rgba(36, 26, 12, 0.035);
-  transition: border-color 0.2s ease, box-shadow 0.22s ease;
+  transition: border-color 0.2s ease;
 }
 
 :root.dark .axios-article {
@@ -777,6 +777,29 @@
   }
 }
 
+/* Reduced transparency / high contrast: solid surface fallback */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --dock-bg: #FFF4E0;
+    --surface-bg: #FFFBF3;
+    --surface-strong: #FFFBF3;
+    --bg-card: #FFFBF3;
+  }
+  :root.dark {
+    --dock-bg: #0E0E0E;
+    --surface-bg: #161616;
+    --surface-strong: #161616;
+    --bg-card: #161616;
+  }
+  .ui-dock-top,
+  .ui-dock-bottom,
+  .ui-surface-strong,
+  .ui-toast-card {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 html,
 body,
 .modal-scroll-hidden {
@@ -819,30 +842,28 @@ body::-webkit-scrollbar,
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68);
 }
 
-.modal-perimeter-ring::before {
-  content: "";
+/* Dedicated leaf scroll progress bar (avoids repainting the whole card ring) */
+.modal-scroll-progress-track {
   position: absolute;
-  inset: 0;
-  padding: 2px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from 0deg,
-    var(--accent-vivid) 0deg,
-    var(--accent-sun) calc(var(--scroll-ratio, 0) * 180deg),
-    var(--accent) calc(var(--scroll-ratio, 0) * 360deg),
-    var(--line) calc(var(--scroll-ratio, 0) * 360deg),
-    var(--line) 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
   pointer-events: none;
-  z-index: 20;
+}
+
+.modal-scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-ratio, 0));
+  background: linear-gradient(90deg, var(--accent-sun) 0%, var(--accent-vivid) 58%, var(--accent) 100%);
+  will-change: transform;
+}
+
+:root.dark .modal-scroll-progress-bar {
+  background: linear-gradient(90deg, var(--accent-sun) 0%, var(--accent) 55%, var(--accent-vivid) 100%);
 }
 
 /* Unified modal shell matching Halftone Sun palette */
@@ -979,6 +1000,94 @@ body::-webkit-scrollbar,
 .modal-card-open {
   animation: modal-card-open 0.2s var(--motion-ease) both;
   will-change: transform, opacity;
+}
+
+/* Unified modal entry: backdrop fade + panel scale contract */
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ui-modal-backdrop {
+  animation: modal-backdrop-in var(--motion-duration-fast) ease both;
+}
+
+.ui-modal-panel {
+  transform-origin: center;
+  animation: modal-card-open 200ms var(--motion-ease) both;
+}
+
+/* Header version selector dropdown transition */
+#version-menu {
+  transform-origin: top right;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(-4px);
+  transition:
+    opacity var(--motion-duration-fast) ease,
+    transform 180ms var(--motion-ease),
+    visibility 0s linear 180ms;
+}
+
+#version-menu[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity var(--motion-duration-fast) ease,
+    transform 180ms var(--motion-ease),
+    visibility 0s linear 0s;
+}
+
+/* Tactile press feedback for pressable controls (excludes switches,
+   stretched full-card triggers, and large article/gauge cards) */
+button:not([role="switch"]):not(.card-open-trigger):not(.time-gauge-card):not(.axios-article):not([data-no-press]):not(:disabled):active,
+.obs-trigger-btn:active,
+.footer-ghost-btn:active {
+  transform: scale(0.97);
+}
+
+/* Transparent >=44x44px touch target without changing the visual box */
+.ui-hit-44 {
+  position: relative;
+}
+
+.ui-hit-44::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+}
+
+/* Horizontal chip strip scroll affordance & snap */
+.ui-scroll-fade-x {
+  scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 20px), transparent 100%);
+}
+
+@media (min-width: 640px) {
+  .ui-scroll-fade-x-mobile-only {
+    -webkit-mask-image: none;
+    mask-image: none;
+    scroll-snap-type: none;
+  }
+}
+
+/* Smooth accordion/panel expand reveal */
+.ui-panel-reveal {
+  animation: view-surface-in 200ms var(--motion-ease) both;
 }
 
 /* Left rail flat full-bleed rows */
@@ -1141,9 +1250,7 @@ body::-webkit-scrollbar,
   transform: translateX(-50%);
   border-radius: 999px;
   background: linear-gradient(180deg, var(--accent-sun) 0%, var(--accent-vivid) 58%, var(--accent) 100%);
-  transition:
-    width 0.16s var(--motion-ease),
-    box-shadow 0.16s;
+  transition: width 0.16s var(--motion-ease);
 }
 
 :root.dark .rail-slider-thumb {
@@ -1187,7 +1294,6 @@ body::-webkit-scrollbar,
 .time-gauge-card {
   transition:
     border-color var(--motion-duration-fast) ease,
-    box-shadow var(--motion-duration-base) var(--motion-ease),
     transform var(--motion-duration-fast) var(--motion-ease);
 }
 
@@ -1603,5 +1709,36 @@ body::-webkit-scrollbar,
       color 160ms ease,
       background-color 160ms ease,
       border-color 160ms ease !important;
+  }
+
+  /* Suppress press scale feedback */
+  button:not([role="switch"]):not(.card-open-trigger):not(.time-gauge-card):not(.axios-article):not([data-no-press]):not(:disabled):active,
+  .obs-trigger-btn:active,
+  .footer-ghost-btn:active,
+  .drawer-btn:active {
+    transform: none !important;
+  }
+
+  /* Modal entry degrades to opacity-only fades */
+  .ui-modal-panel {
+    animation: modal-backdrop-in 160ms ease both !important;
+  }
+
+  #version-menu {
+    transform: none;
+    transition:
+      opacity 160ms ease,
+      visibility 0s linear 160ms !important;
+  }
+
+  #version-menu[data-open="true"] {
+    transform: none;
+    transition:
+      opacity 160ms ease,
+      visibility 0s linear 0s !important;
+  }
+
+  .ui-panel-reveal {
+    animation: modal-backdrop-in 150ms ease both !important;
   }
 }

@@ -488,9 +488,9 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-3 sm:p-6"
+      className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
     >
-      <div className="relative flex w-full max-w-2xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
+      <div className="ui-modal-panel relative flex w-full max-w-2xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg-inset-soft)] px-5 py-4">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -530,7 +530,7 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg ui-ink-muted transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
+            className="ui-hit-44 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg ui-ink-muted transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -999,7 +999,7 @@ export function EventsHub({ store }: EventsHubProps) {
                 type="button"
                 aria-label="검색어 지우기"
                 onClick={() => setQuery("")}
-                className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                className="ui-hit-44 absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

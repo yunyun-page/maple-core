@@ -87,14 +87,14 @@ export function PatchSearchInput({
               onChange("");
               inputRef?.current?.focus();
             }}
-            className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+            className="ui-hit-44 absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         ) : (
           <kbd
             aria-hidden="true"
-            className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded border border-[var(--line)] bg-[var(--pill-bg)] px-1.5 py-0.5 text-[11px] font-semibold leading-none ui-ink-sub sm:block"
+            className="pointer-events-none absolute right-2.5 top-1/2 hidden min-w-[2.75rem] -translate-y-1/2 whitespace-nowrap rounded border border-[var(--line)] bg-[var(--pill-bg)] px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none ui-ink-sub sm:block"
           >
             {shortcutLabel}
           </kbd>

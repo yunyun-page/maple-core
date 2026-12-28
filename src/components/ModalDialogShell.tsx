@@ -690,25 +690,30 @@ export function ModalDialogShell({
         style={slotStyle}
         className={`absolute inset-0 w-full h-full ${previewDirClass}`}
       >
-        <div
-          ref={isCurrent ? ringRef : undefined}
-          className="modal-perimeter-ring w-full h-full"
-          style={{ ["--scroll-ratio" as string]: 0 }}
-        >
+        <div className="modal-perimeter-ring w-full h-full">
           <div className="modal-shell relative w-full h-full flex flex-col overflow-hidden">
             {/* Fixed Dock Header */}
-            <div className="modal-dock-top shrink-0 px-5 sm:px-8 pt-5 pb-4 sm:pt-6 sm:pb-5 flex items-start justify-between gap-3">
+            <div className="modal-dock-top relative shrink-0 px-5 sm:px-8 pt-5 pb-4 sm:pt-6 sm:pb-5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">{slide.header}</div>
               <button
                 type="button"
                 ref={isCurrent ? closeBtnRef : undefined}
                 tabIndex={isCurrent ? 0 : -1}
                 onClick={isCurrent ? requestClose : undefined}
-                className="h-10 w-10 -mr-2 -mt-1.5 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
+                className="ui-hit-44 h-10 w-10 -mr-2 -mt-1.5 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
                 aria-label="닫기"
               >
                 <X className="h-5 w-5" />
               </button>
+              {isCurrent && (
+                <div className="modal-scroll-progress-track" aria-hidden="true">
+                  <div
+                    ref={ringRef}
+                    className="modal-scroll-progress-bar"
+                    style={{ ["--scroll-ratio" as string]: 0 }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Scrollable Body */}
@@ -735,7 +740,7 @@ export function ModalDialogShell({
                   tabIndex={isCurrent ? 0 : -1}
                   disabled={!hasPrev}
                   onClick={isCurrent ? () => handleNavClick("prev") : undefined}
-                  className="min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  className="ui-hit-44 min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   aria-label="이전 항목"
                 >
                   <ChevronLeft
@@ -750,7 +755,7 @@ export function ModalDialogShell({
                   tabIndex={isCurrent ? 0 : -1}
                   disabled={!hasNext}
                   onClick={isCurrent ? () => handleNavClick("next") : undefined}
-                  className="min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  className="ui-hit-44 min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   aria-label="다음 항목"
                 >
                   <span>다음</span>
@@ -773,7 +778,7 @@ export function ModalDialogShell({
                     : "opacity-0 translate-y-2"
                 }`}
               >
-                <div className="ui-surface-strong px-3.5 py-1.5 rounded-full text-[11px] font-medium ui-ink flex items-center gap-2 whitespace-nowrap shadow-lg">
+                <div className="bg-[var(--bg-card)] border border-[var(--line)] px-3.5 py-1.5 rounded-full text-[11px] font-medium ui-ink flex items-center gap-2 whitespace-nowrap shadow-lg">
                   <span className="text-[var(--accent)]" aria-hidden="true">
                     ⇄
                   </span>

@@ -2,6 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SundayHub } from "@/components/SundayHub";
 import { eventRepository } from "@/lib/eventRepository";
+import { patchRepository } from "@/lib/repository";
 import {
   formatSundayDateTitle,
   formatSundayShortPeriod,
@@ -17,7 +18,11 @@ export async function getStaticPaths() {
   }));
 }
 
-const eventStore = await eventRepository.getStore();
+const [patches, latest, eventStore] = await Promise.all([
+  patchRepository.listPatches(),
+  patchRepository.getLatestPatch(),
+  eventRepository.getStore(),
+]);
 const { all } = partitionSundayEvents(eventStore.events, Date.now());
 const event =
   all.find((item) => item.noticeId === Number(Astro.params.id)) ?? null;
@@ -40,6 +45,9 @@ const ogImageAlt = `${formatSundayDateTitle(event.eventStart, event.title)} ê³µì
   description={description}
   ogImage={ogImage}
   ogImageAlt={ogImageAlt}
+  patches={patches}
+  currentPatchId={latest?.id}
+  updatedAt={event.updatedAt ?? latest?.updatedAt}
 >
   <SundayHub
     client:idle
