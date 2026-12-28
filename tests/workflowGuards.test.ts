@@ -59,13 +59,15 @@ describe("workflow SHA guards", () => {
     expect(syncTest).not.toContain("server: live");
   });
 
-  it("reusable sync passes the freshly pushed data commit to deploy and then verifies live per server", () => {
+  it("reusable sync passes the freshly pushed data commit to deploy, which verifies live per server inside its job", () => {
     expect(syncReusable).toContain("sha: ${{ steps.commit.outputs.sha }}");
     expect(syncReusable).toContain("ref: ${{ needs.ingest.outputs.sha }}");
-    expect(syncReusable).toContain("needs: [ingest, deploy]");
-    expect(syncReusable).toContain("verify:live");
-    expect(syncReusable).toContain("--server");
-    expect(syncReusable).toContain("--patch-id");
+    expect(syncReusable).toContain("server: ${{ inputs.server }}");
+    expect(syncReusable).toContain("patch_ids: ${{ needs.ingest.outputs.patch_ids }}");
+    expect(deploy).toContain("verify:live");
+    expect(deploy).toContain("--server");
+    expect(deploy).toContain("--patch-id");
+    expect(deploy).toContain("inputs.server != ''");
   });
 
   it("reusable sync rebuilds the index and retries push with rebase up to 3 times", () => {
@@ -97,8 +99,8 @@ describe("workflow SHA guards", () => {
     expect(securityAudit).toContain("package-lock.json");
     expect(securityAudit).toContain("workflow_dispatch:");
     expect(securityAudit).toContain("node-version: 24");
-    expect(securityAudit).toContain("cache: npm");
-    expect(securityAudit).toContain("run: npm ci");
+    expect(securityAudit).not.toContain("cache: npm");
+    expect(securityAudit).not.toContain("run: npm ci");
     expect(securityAudit).toContain("run: npm audit --omit=dev --audit-level=high");
     expect(securityAudit).toContain("run: npm audit --audit-level=high");
     const prodAuditMatch = securityAudit.match(
@@ -176,24 +178,28 @@ describe("workflow SHA guards", () => {
     );
   });
 
-  it("sync and rescore callers extend verify wait budget (>=180s, safely under 5m timeout) when deploy is outdated", () => {
-    const rescore = readWorkflow("rescore-latest.yml");
-    for (const wf of [syncReusable, rescore]) {
-      expect(wf).toContain("timeout-minutes: 5");
-      expect(wf).toContain("needs.deploy.outputs.outdated");
-      expect(wf).toContain('if [ "$DEPLOY_OUTDATED" = "true" ]; then');
-      expect(wf).toContain("outdated=true");
+  it("deploy job extends verify wait budget (>=180s, safely under job timeout) when its ref is outdated", () => {
+    expect(deploy).toContain("steps.check-stale-ref.outputs.outdated || 'false'");
+    expect(deploy).toContain('if [ "$DEPLOY_OUTDATED" = "true" ]; then');
+    expect(deploy).toContain("outdated=true");
 
-      const flagMatch = wf.match(
-        /--max-attempts\s+(\d+)\s+--interval-seconds\s+(\d+)/,
-      );
-      expect(flagMatch).not.toBeNull();
-      const maxAttempts = Number(flagMatch?.[1]);
-      const intervalSeconds = Number(flagMatch?.[2]);
-      const maxWaitSeconds = (maxAttempts - 1) * intervalSeconds;
-      expect(maxWaitSeconds).toBeGreaterThanOrEqual(180);
-      // Leave ample margin for 14-20s runner setup and HTTP requests under timeout-minutes: 5 (300s).
-      expect(maxWaitSeconds).toBeLessThanOrEqual(240);
-    }
+    const flagMatch = deploy.match(
+      /--max-attempts\s+(\d+)\s+--interval-seconds\s+(\d+)/,
+    );
+    expect(flagMatch).not.toBeNull();
+    const maxAttempts = Number(flagMatch?.[1]);
+    const intervalSeconds = Number(flagMatch?.[2]);
+    const maxWaitSeconds = (maxAttempts - 1) * intervalSeconds;
+    expect(maxWaitSeconds).toBeGreaterThanOrEqual(180);
+    // Leave ample margin for 14-20s runner setup and HTTP requests under timeout-minutes: 15 (900s).
+    expect(maxWaitSeconds).toBeLessThanOrEqual(240);
+    expect(deploy).toContain("timeout-minutes: 15");
+  });
+
+  it("rescore caller passes its server and patch ids to the deploy call for in-job verification", () => {
+    const rescore = readWorkflow("rescore-latest.yml");
+    expect(rescore).toContain("server: ${{ needs.rescore.outputs.server }}");
+    expect(rescore).toContain("patch_ids: ${{ needs.rescore.outputs.patch_ids }}");
+    expect(rescore).not.toContain("needs: [rescore, deploy]");
   });
 });

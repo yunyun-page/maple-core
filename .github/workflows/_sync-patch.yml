@@ -145,7 +145,6 @@ jobs:
           else
             npm test
             npm run check
-            npm run build
             PATCH_IDS=$(git diff --cached --name-only -- data/patches/ | grep -E '^data/patches/[^/]+\.json$' | grep -v '^data/patches/index\.json$' | sed -E 's#^data/patches/##; s#\.json$##' | paste -sd ',' - || true)
             if [ -n "$PATCH_IDS" ]; then
               LABEL="$PATCH_IDS"
@@ -260,44 +259,9 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     # ingest job이 방금 푸시한 커밋을 배포합니다. ref를 넘기지 않으면 재사용
     # 워크플로가 트리거 커밋(수집 전 SHA)을 체크아웃해 새 패치가 배포에서 누락됩니다.
+    # 배포 후 검증(verify:live)은 deploy job 내부에서 같은 체크아웃·node_modules로 실행합니다.
     with:
       ref: ${{ needs.ingest.outputs.sha }}
+      server: ${{ inputs.server }}
+      patch_ids: ${{ needs.ingest.outputs.patch_ids }}
     secrets: inherit
-
-  verify:
-    # 서버별 대상 패치 페이지 반영 여부와 빌드 선후만 확인합니다.
-    # 다른 워크플로가 먼저 배포해 라이브 SHA가 더 최신이어도 실패로 보지 않습니다.
-    needs: [ingest, deploy]
-    if: needs.ingest.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.ingest.outputs.sha }}
-          # verify-live가 buildId와 기대 커밋의 조상 관계를 판정할 수 있게 전체 이력을 가져옵니다.
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Verify live deployment
-        env:
-          DEPLOY_OUTDATED: ${{ needs.deploy.outputs.outdated }}
-          DEPLOY_SHA: ${{ needs.ingest.outputs.sha }}
-          DEPLOY_SERVER: ${{ inputs.server }}
-          DEPLOY_PATCH_IDS: ${{ needs.ingest.outputs.patch_ids }}
-        run: |
-          ARGS=(--sha "$DEPLOY_SHA" --server "$DEPLOY_SERVER" --patch-id "$DEPLOY_PATCH_IDS")
-          if [ "$DEPLOY_OUTDATED" = "true" ]; then
-            echo "[verify] 선행 deploy가 낡은 ref로 건너뛰어졌습니다(outdated=true). 후속 배포 반영을 기다리기 위해 검증 대기 예산을 180초로 연장합니다."
-            ARGS+=(--max-attempts 13 --interval-seconds 15)
-          fi
-          npm run verify:live -- "${ARGS[@]}"
