@@ -318,7 +318,7 @@ export function JobsHub({ data }: JobsHubProps) {
                   type="button"
                   aria-label="검색어 지우기"
                   onClick={() => setQuery("")}
-                  className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                  className="ui-hit-44 absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

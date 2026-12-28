@@ -62,7 +62,9 @@ function MinorEntryCard({
         {entry.title}
       </p>
       {visibleBullets.length > 0 && (
-        <ul className="space-y-2 pt-0.5">
+        <ul
+          className={`space-y-2 pt-0.5 ${bulletsOpen ? "ui-panel-reveal" : ""}`}
+        >
           {visibleBullets.map((bullet, idx) => (
             <li key={idx} className="text-xs sm:text-[13px] leading-[1.65] ui-ink-sub ko-wrap">
               <div className="flex items-start gap-2">
@@ -174,7 +176,7 @@ export function MinorPatchTimeline({
 
       <div className="px-3.5 sm:px-4 py-3.5">
         {expanded ? (
-          <ol className="space-y-3">
+          <ol className="ui-panel-reveal space-y-3">
             {chronological.map((entry) => (
               <MinorEntryCard
                 key={`${entry.noticeId}-${entry.minorSeq ?? "base"}`}

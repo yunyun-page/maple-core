@@ -47,10 +47,10 @@ const READER_CONTENT_CLASSES = [
   "maple-reader-content",
   "text-[var(--ink-primary)] leading-[1.8] break-words",
   "[&_section]:mb-10 [&_section:last-child]:mb-0",
-  "[&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[var(--ink-primary)] [&_h2]:mt-0 [&_h2]:mb-4 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-[var(--line)]",
-  "[&_h3]:text-[0.95rem] [&_h3]:font-semibold [&_h3]:text-[var(--ink-primary)] [&_h3]:mt-5 [&_h3]:mb-2",
-  "[&_p]:my-2 [&_p]:text-[0.9375rem] [&_p]:leading-[1.8] [&_p]:text-[var(--ink-secondary)]",
-  "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5",
+  "[&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[var(--ink-primary)] [&_h2]:mt-0 [&_h2]:mb-4 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-[var(--line)] [&_h2]:max-w-[65ch] [&_h2]:mx-auto",
+  "[&_h3]:text-[0.95rem] [&_h3]:font-semibold [&_h3]:text-[var(--ink-primary)] [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:max-w-[65ch] [&_h3]:mx-auto",
+  "[&_p]:my-2 [&_p]:text-[0.9375rem] [&_p]:leading-[1.8] [&_p]:text-[var(--ink-secondary)] [&_p]:max-w-[65ch] [&_p]:mx-auto",
+  "[&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_ul]:max-w-[65ch] [&_ul]:mx-auto",
   "[&_li]:text-[0.9375rem] [&_li]:leading-[1.75] [&_li]:text-[var(--ink-secondary)] [&_li]:marker:text-[var(--accent)]",
   "[&_.reader-table-wrap]:my-4 [&_.reader-table-wrap]:overflow-x-auto [&_.reader-table-wrap]:rounded-lg [&_.reader-table-wrap]:border [&_.reader-table-wrap]:border-[var(--line)]",
   "[&_table]:w-full [&_table]:min-w-[480px] [&_table]:border-collapse [&_table]:text-xs",
@@ -235,10 +235,10 @@ export function PatchReaderDrawer({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/60 dark:bg-black/75 backdrop-blur-sm px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-6"
+      className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/60 dark:bg-black/75 backdrop-blur-sm pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-6"
     >
-      <div className="relative flex w-full max-w-4xl h-full max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
-        <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--line)] bg-[var(--dock-bg)] backdrop-blur-md px-4 sm:px-7 pt-4 pb-3 space-y-3">
+      <div className="ui-modal-panel relative flex w-full max-w-4xl h-full max-h-[92dvh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
+        <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--line)] bg-[var(--bg-card)] px-4 sm:px-7 pt-4 pb-3 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="text-[11px] font-semibold tracking-wide text-[var(--accent)]">
@@ -266,7 +266,7 @@ export function PatchReaderDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="닫기"
-                className="h-10 w-10 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer"
+                className="ui-hit-44 h-10 w-10 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -276,7 +276,7 @@ export function PatchReaderDrawer({
           {status === "success" && doc && doc.sections.length > 0 && (
             <nav
               aria-label="원문 섹션 바로가기"
-              className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+              className="ui-scroll-fade-x flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 pr-6"
             >
               {doc.sections.map((section) => {
                 const active = activeSectionId === section.id;
@@ -285,7 +285,7 @@ export function PatchReaderDrawer({
                     key={section.id}
                     type="button"
                     onClick={() => jumpToSection(section.id)}
-                    className={`shrink-0 max-w-[240px] truncate px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                    className={`snap-start shrink-0 max-w-[240px] truncate px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                       active
                         ? "bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
                         : "bg-[var(--pill-bg)] text-[var(--pill-ink)] hover:opacity-85"

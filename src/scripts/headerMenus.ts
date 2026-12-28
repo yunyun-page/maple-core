@@ -49,14 +49,15 @@ function closeVersionMenu(
   const menu = document.getElementById("version-menu");
   const btn = document.getElementById("version-toggle-btn");
   if (!menu || !btn) return;
-  if (!menu.classList.contains("hidden")) {
+  if (menu.getAttribute("data-open") === "true") {
     const active = document.activeElement;
     const focusWithin =
       active !== null && (menu.contains(active) || active === btn);
     if (restoreFocus && focusWithin) {
       btn.focus();
     }
-    menu.classList.add("hidden");
+    menu.setAttribute("data-open", "false");
+    menu.inert = true;
     btn.setAttribute("aria-expanded", "false");
   }
 }
@@ -70,12 +71,13 @@ function toggleVersionMenu(): void {
   const menu = document.getElementById("version-menu");
   const btn = document.getElementById("version-toggle-btn");
   if (!menu || !btn) return;
-  const willOpen = menu.classList.contains("hidden");
+  const willOpen = menu.getAttribute("data-open") !== "true";
   if (willOpen) {
     closeThemeDrawer({ restoreFocus: false });
     syncVersionMenuLinks();
   }
-  menu.classList.toggle("hidden", !willOpen);
+  menu.setAttribute("data-open", willOpen ? "true" : "false");
+  menu.inert = !willOpen;
   btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
 }
 
@@ -135,7 +137,7 @@ export function initHeaderMenus(): void {
       (e.key === "ArrowDown" || e.key === "ArrowUp")
     ) {
       e.preventDefault();
-      if (menu.classList.contains("hidden")) toggleVersionMenu();
+      if (menu.getAttribute("data-open") !== "true") toggleVersionMenu();
       items[e.key === "ArrowDown" ? 0 : items.length - 1].focus();
       return;
     }

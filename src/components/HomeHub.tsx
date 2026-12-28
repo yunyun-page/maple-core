@@ -377,7 +377,7 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
 }
 
 export function HomeHub({ data }: { data: HomeHubData }) {
-  const nowMs = useLiveNowMs(data.referenceNowMs, 1000);
+  const nowMs = useLiveNowMs(data.referenceNowMs, 60_000);
   const [mainJob, setMainJob] = useState("");
   const [tier, setTier] = useState<ProgressionTier | null>(null);
   const [jobQuery, setJobQuery] = useState("");
@@ -834,7 +834,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               </div>
             </div>
           ) : (
-            <p className="text-xs ui-ink-sub">
+            <p className="flex min-h-[3.25rem] items-center text-xs ui-ink-sub">
               프로필에 등록된 주 직업이 없으면 아래 빠른 검색으로 48직업을
               찾아보세요.
             </p>
@@ -869,7 +869,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                     type="button"
                     aria-label="검색어 지우기"
                     onClick={() => setJobQuery("")}
-                    className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                    className="ui-hit-44 absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -878,9 +878,9 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               <button
                 type="submit"
                 disabled={lookupLoading}
-                className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9"
               >
-                {lookupLoading ? "조회 중..." : "캐릭터 조회"}
+                <span className="inline-grid [&>*]:col-start-1 [&>*]:row-start-1"><span className={lookupLoading ? "invisible" : undefined}>캐릭터 조회</span><span className={lookupLoading ? undefined : "invisible"} aria-hidden={!lookupLoading}>조회 중...</span></span>
               </button>
             </div>
             {lookupError && (

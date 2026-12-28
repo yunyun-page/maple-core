@@ -57,17 +57,17 @@ export function PersonaImpactFilterStrip({
       className={`border-t ui-divider ${compact ? "mt-1.5 pt-1.5" : "mt-2 pt-2.5"}`}
     >
       <div
-        className={`flex items-center gap-1.5 ${
+        className={`flex items-center gap-1.5 ui-scroll-fade-x pr-5 ${
           compact
             ? "flex-nowrap overflow-x-auto modal-scroll-hidden pb-0.5"
-            : "flex-nowrap overflow-x-auto modal-scroll-hidden pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            : "flex-nowrap overflow-x-auto modal-scroll-hidden pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0 ui-scroll-fade-x-mobile-only sm:pr-0"
         }`}
       >
         {availableImpacts.length > 0 && (
           <div
             role="group"
             aria-label="영향 필터"
-            className="flex shrink-0 items-center gap-1"
+            className="flex shrink-0 snap-start items-center gap-1"
           >
             <span className="mr-0.5 text-[11px] font-semibold tracking-[-0.01em] ui-ink-muted whitespace-nowrap">
               영향
@@ -82,7 +82,7 @@ export function PersonaImpactFilterStrip({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onToggleImpact(imp)}
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold tracking-[-0.01em] whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold tracking-[-0.01em] whitespace-nowrap cursor-pointer transition-colors sm:min-h-0 ${
                     active
                       ? "bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] ring-1 ring-[var(--accent)]"
                       : `bg-[var(--pill-bg)] hover:bg-[var(--pill-hover)] ${meta.toneClass}`
@@ -109,7 +109,7 @@ export function PersonaImpactFilterStrip({
           <div
             role="group"
             aria-label="대상 필터"
-            className={`flex shrink-0 items-center gap-1 ${
+            className={`flex shrink-0 snap-start items-center gap-1 ${
               compact ? "" : "sm:flex-wrap"
             }`}
           >
@@ -128,7 +128,7 @@ export function PersonaImpactFilterStrip({
                   type="button"
                   aria-pressed={active || jobActive}
                   onClick={() => onTogglePersonaGroup(group)}
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold tracking-[-0.01em] whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold tracking-[-0.01em] whitespace-nowrap cursor-pointer transition-colors sm:min-h-0 ${
                     active || jobActive
                       ? "bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] ring-1 ring-[var(--accent)]"
                       : "bg-[var(--pill-bg)] text-[var(--pill-ink)] hover:bg-[var(--pill-hover)]"
@@ -145,7 +145,7 @@ export function PersonaImpactFilterStrip({
         )}
 
         {availableJobs.length > 0 && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 snap-start items-center gap-1">
             <label htmlFor="persona-job-select" className="sr-only">
               직업 선택
             </label>
@@ -157,7 +157,7 @@ export function PersonaImpactFilterStrip({
                 const next = e.target.value;
                 onJobChange(next === "" ? null : next);
               }}
-              className={`h-9 max-w-[160px] shrink-0 cursor-pointer rounded-md border px-2 pr-6 text-base sm:h-[26px] sm:text-xs font-semibold tracking-[-0.01em] outline-none transition-colors ${
+              className={`min-h-11 max-w-[160px] shrink-0 cursor-pointer rounded-md border px-2 pr-6 text-base sm:min-h-0 sm:h-[26px] sm:text-xs font-semibold tracking-[-0.01em] outline-none transition-colors ${
                 filter.job
                   ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
                   : "border-[var(--line)] bg-[var(--bg-inset)] text-[var(--pill-ink)] hover:border-[var(--line-strong)]"
