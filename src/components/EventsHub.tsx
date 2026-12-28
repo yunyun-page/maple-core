@@ -48,9 +48,9 @@ interface CategoryTab {
 }
 
 const CATEGORY_TABS: readonly CategoryTab[] = [
+  { id: "all", label: "전체" },
   { id: "game", label: "인게임 이벤트" },
   { id: "cashshop", label: "캐시샵 · 유료" },
-  { id: "all", label: "전체" },
 ];
 
 const FILTER_TABS: readonly FilterTab[] = [
@@ -900,7 +900,7 @@ export function EventsHub({ store }: EventsHubProps) {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setCategoryFilter(tab.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-bold transition-colors ${
                   active
                     ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-xs"
                     : "border-[var(--line)] bg-[var(--bg-card)] ui-ink-sub hover:border-[var(--accent)]/60 hover:ui-ink"
@@ -927,29 +927,6 @@ export function EventsHub({ store }: EventsHubProps) {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {FILTER_TABS.map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilter(tab.id)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors ${
-                  active
-                    ? "border-[var(--accent)] bg-[var(--bg-inset-soft)] font-bold ui-ink"
-                    : "border-[var(--line)] bg-[var(--bg-card)] hover:border-[var(--accent)]/60"
-                }`}
-              >
-                <span className={active ? "ui-ink" : "ui-ink-muted"}>
-                  {tab.label}
-                </span>
-                <strong className="tabular-nums ui-ink">{counts[tab.id]}</strong>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       <section className="space-y-4" aria-label="이벤트 목록">
