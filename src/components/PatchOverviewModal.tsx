@@ -109,7 +109,7 @@ export function buildPatchOverviewSlide(
               className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-2.5 py-3.5 first:pt-0 last:pb-0"
             >
               <span className="text-xs sm:text-[0.8125rem] font-extrabold tabular-nums text-[var(--accent)]">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 ko-wrap">{line}</span>
             </li>
@@ -229,9 +229,9 @@ export function buildPatchOverviewSlide(
                       </div>
                     )}
                     {personaBadges.extraCount > 0 && (
-                      <p className="text-[11px] leading-snug ui-ink-muted ko-wrap sm:hidden">
+                      <span className="block text-[11px] leading-snug ui-ink-muted ko-wrap sm:hidden">
                         {personaBadges.summaryText}
-                      </p>
+                      </span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 pt-0.5">

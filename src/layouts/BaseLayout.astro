@@ -94,7 +94,8 @@ const websiteJsonLdJson = websiteJsonLd
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
-    <meta id="meta-theme-color" name="theme-color" content="#0E0E0E" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF4E0" />
+    <meta id="meta-theme-color" name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E0E" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -151,7 +152,7 @@ const websiteJsonLdJson = websiteJsonLd
       <!-- 상단 풀-와이드 반투명 독 (윤윤 허브 포맷) -->
       <header
         id="site-header"
-        class="ui-dock-top sticky top-0 z-30 w-full transition-transform duration-300 ease-out will-change-transform"
+        class="ui-dock-top sticky top-0 z-30 w-full transition-transform duration-300 ease-out"
       >
         <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
           <div class="site-brand-lockup flex items-center shrink-0 gap-2 sm:gap-3 min-w-0">

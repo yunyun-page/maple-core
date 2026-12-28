@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { SundayHub } from "@/components/SundayHub";
 import { eventRepository } from "@/lib/eventRepository";
 import { patchRepository } from "@/lib/repository";
+import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
 import {
   formatSundayDateTitle,
   formatSundayShortPeriod,
@@ -37,7 +38,7 @@ const ogImageAlt = featured
   description={description}
   patches={patches}
   currentPatchId={latest?.id}
-  updatedAt={latest?.updatedAt}
+  updatedAt={latest ? resolvePatchUpdatedAt(latest) : undefined}
   ogImage={ogImage}
   ogImageAlt={ogImageAlt}
 >

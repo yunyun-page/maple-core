@@ -211,6 +211,9 @@ export function PatchReaderDrawer({
     setActiveSectionId(sectionId);
     const root = scrollRef.current;
     if (!root) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const target = Array.from(
       root.querySelectorAll<HTMLElement>("[data-reader-section]"),
     ).find((el) => el.dataset.readerSection === sectionId);
@@ -220,7 +223,10 @@ export function PatchReaderDrawer({
         root.getBoundingClientRect().top +
         root.scrollTop -
         8;
-      root.scrollTo({ top, behavior: "smooth" });
+      root.scrollTo({
+        top,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
     }
   }, []);
 

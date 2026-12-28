@@ -772,7 +772,7 @@ export function ModalDialogShell({
               <div
                 role="status"
                 aria-live="polite"
-                className={`lg:hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-300 ${
+                className={`lg:hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-[opacity,transform] duration-200 ease-[var(--motion-ease)] ${
                   showSwipeHint
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 translate-y-2"
