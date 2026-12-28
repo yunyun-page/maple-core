@@ -2,18 +2,12 @@ import {
   ArrowRight,
   CheckSquare,
   FileText,
-  Search,
   Sparkles,
   Swords,
   Ticket,
-  X,
   Zap,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
-import {
-  formatCombatPowerKorean,
-  type CharacterLookupResult,
-} from "@/lib/characterWorkerApi";
+import { useEffect, useMemo, useState } from "react";
 import {
   computeEventStatusAndDday,
   sortEventsByUrgency,
@@ -29,23 +23,11 @@ import {
   revisionToneClass,
 } from "@/lib/labels";
 import { findSundayMapleEvent } from "@/lib/mapleClock";
-import { lifecycleToneClass } from "@/lib/patchCycle";
 import {
-  clearPlayerProfileState,
-  loadPlayerProfileState,
-  savePlayerProfileState,
-  type PlayerProfile,
-  type ProgressionTier,
-} from "@/lib/playerProfile";
-import {
-  filterPersonalizedPatchItems,
-  matchHomeHubJob,
   resolveLegacyHomeRedirect,
-  searchHomeHubJobs,
   type HomeHubData,
   type HomeHubEventSummary,
   type HomeHubJobCard,
-  type HomeHubJobLookupEntry,
   type HomeHubPatchItem,
 } from "@/lib/homeHubData";
 import {
@@ -55,14 +37,8 @@ import {
   useLiveNowMs,
 } from "./TimeGauges";
 
-export const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
-
 function formatDate(value: string): string {
   return value.slice(0, 10).replace(/-/g, ".");
-}
-
-function serverLabel(server: "live" | "test"): string {
-  return server === "live" ? "본섭" : "테섭";
 }
 
 /**
@@ -371,13 +347,6 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
 
 export function HomeHub({ data }: { data: HomeHubData }) {
   const nowMs = useLiveNowMs(data.referenceNowMs, 60_000);
-  const [mainJob, setMainJob] = useState("");
-  const [tier, setTier] = useState<ProgressionTier | null>(null);
-  const [jobQuery, setJobQuery] = useState("");
-  const [characterCard, setCharacterCard] =
-    useState<CharacterLookupResult | null>(null);
-  const [lookupLoading, setLookupLoading] = useState(false);
-  const [lookupError, setLookupError] = useState<string | null>(null);
 
   useEffect(() => {
     const target = resolveLegacyHomeRedirect(
@@ -389,151 +358,12 @@ export function HomeHub({ data }: { data: HomeHubData }) {
     }
   }, [data.latestPatch?.id]);
 
-  useEffect(() => {
-    const profileState = loadPlayerProfileState();
-    setMainJob(profileState.profile.mainJob);
-    setTier(profileState.profile.tier);
-    try {
-      const raw = window.localStorage.getItem(CHARACTER_CARD_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as CharacterLookupResult | null;
-        if (parsed && typeof parsed === "object" && "inferredTier" in parsed) {
-          setCharacterCard(parsed);
-        }
-      }
-    } catch {
-      // localStorage unavailable or malformed cache — skip silently.
-    }
-  }, []);
-
   const latestPatch = data.latestPatch;
   const jobsBriefing = data.jobs;
 
   const sundayEvent = useMemo(
     () => findSundayMapleEvent(data.events.items, nowMs),
     [data.events.items, nowMs],
-  );
-
-  const matchedMainJob = useMemo<HomeHubJobLookupEntry | null>(() => {
-    if (!mainJob.trim()) return null;
-    return matchHomeHubJob(data.jobLookup, mainJob);
-  }, [data.jobLookup, mainJob]);
-
-  const hasPersonalContext =
-    characterCard !== null || mainJob.trim().length > 0 || tier !== null;
-
-  const formattedCombatPower = characterCard
-    ? formatCombatPowerKorean(characterCard.combatPower)
-    : null;
-
-  const personalizedPatchItems = useMemo(() => {
-    if (!latestPatch || (!mainJob.trim() && !tier)) return [];
-    return filterPersonalizedPatchItems(
-      latestPatch.allItems ?? latestPatch.topItems,
-      { mainJob, tier, aliases: matchedMainJob?.aliases },
-      3,
-    );
-  }, [latestPatch, mainJob, tier, matchedMainJob]);
-
-  const handleCharacterLookupSubmit = async (
-    event: SyntheticEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault();
-    const trimmed = jobQuery.trim();
-    if (!trimmed) {
-      setLookupError("캐릭터 닉네임을 입력해 주세요.");
-      return;
-    }
-
-    setLookupLoading(true);
-    setLookupError(null);
-
-    try {
-      const response = await fetch(
-        `/api/character?name=${encodeURIComponent(trimmed)}`,
-        {
-          method: "GET",
-          headers: { Accept: "application/json" },
-        },
-      );
-      const payload = (await response.json().catch(() => null)) as
-        | (CharacterLookupResult & { error?: string; configured?: boolean })
-        | { error?: string; configured?: boolean }
-        | null;
-
-      if (!response.ok || !payload || !("inferredTier" in payload)) {
-        if (response.status === 503 && payload?.configured === false) {
-          setLookupError(
-            "캐릭터 자동 조회가 아직 설정되지 않았습니다. 잠시 후 다시 시도해 주세요.",
-          );
-        } else if (response.status === 503) {
-          setLookupError(
-            payload?.error ||
-              "메이플스토리 Open API 점검 중입니다. 잠시 후 다시 시도해 주세요.",
-          );
-        } else if (response.status === 404) {
-          setLookupError(
-            payload?.error ||
-              "캐릭터를 찾을 수 없습니다. 닉네임을 확인해 주세요.",
-          );
-        } else if (response.status === 429) {
-          setLookupError(
-            payload?.error || "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
-          );
-        } else {
-          setLookupError(
-            payload?.error ||
-              "캐릭터 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-          );
-        }
-        return;
-      }
-
-      const result = payload as CharacterLookupResult;
-      setCharacterCard(result);
-      try {
-        window.localStorage.setItem(
-          CHARACTER_CARD_STORAGE_KEY,
-          JSON.stringify(result),
-        );
-      } catch {
-        // localStorage unavailable — keep the in-memory card only.
-      }
-      const existing = loadPlayerProfileState();
-      const nextProfile: PlayerProfile = {
-        ...existing.profile,
-        mainJob: result.resolvedJobName,
-        tier: result.inferredTier,
-      };
-      savePlayerProfileState({ profile: nextProfile, enabled: true });
-      setMainJob(nextProfile.mainJob);
-      setTier(nextProfile.tier);
-    } catch {
-      setLookupError(
-        "네트워크 오류로 캐릭터 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-      );
-    } finally {
-      setLookupLoading(false);
-    }
-  };
-
-  const handleResetPersonal = () => {
-    setCharacterCard(null);
-    setMainJob("");
-    setTier(null);
-    setLookupError(null);
-    try {
-      window.localStorage.removeItem(CHARACTER_CARD_STORAGE_KEY);
-    } catch {
-      // localStorage unavailable — skip silently.
-    }
-    clearPlayerProfileState();
-  };
-
-  const jobResults = useMemo(
-    () =>
-      jobQuery.trim() ? searchHomeHubJobs(data.jobLookup, jobQuery, 6) : [],
-    [data.jobLookup, jobQuery],
   );
 
   const annotatedEvents = useMemo(
@@ -573,19 +403,9 @@ export function HomeHub({ data }: { data: HomeHubData }) {
         {(latestPatch || data.activeTestPatch) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {latestPatch && (
-              <>
-                <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold tabular-nums ui-ink">
-                  v{latestPatch.version} {serverLabel(latestPatch.server)}
-                </span>
-                <span
-                  className={`inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold ${lifecycleToneClass(latestPatch.lifecycle.status)}`}
-                >
-                  {latestPatch.lifecycle.badgeLabel}
-                </span>
-                <span className="text-[11px] tabular-nums ui-ink-muted">
-                  {latestPatch.lifecycle.periodLabel}
-                </span>
-              </>
+              <span className="text-[11px] tabular-nums ui-ink-muted">
+                {latestPatch.lifecycle.periodLabel}
+              </span>
             )}
             {data.activeTestPatch && (
               <a
@@ -644,249 +464,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
         />
       </section>
 
-      <section
-        aria-label="내 직업 및 빠른 검색"
-        className={`axios-article rounded-2xl ${
-          hasPersonalContext ? "p-4 sm:p-5" : "px-4 py-3"
-        }`}
-      >
-        <div
-          className={`flex flex-col ${
-            hasPersonalContext
-              ? "gap-4 lg:flex-row lg:items-start lg:justify-between"
-              : "gap-3 lg:flex-row lg:items-center lg:justify-between"
-          }`}
-        >
-          {hasPersonalContext ? (
-            <div className="flex min-w-0 items-start gap-3">
-              <HomeJobAvatar
-                name={
-                  matchedMainJob?.name ??
-                  characterCard?.resolvedJobName ??
-                  characterCard?.characterName ??
-                  ""
-                }
-                avatarUrl={
-                  characterCard?.characterImageUrl ??
-                  matchedMainJob?.avatarUrl ??
-                  ""
-                }
-              />
-              <div className="min-w-0 space-y-1.5">
-                {characterCard && (
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="ko-heading text-sm font-bold ui-ink">
-                      {characterCard.characterName}
-                    </span>
-                    <span className="text-xs ui-ink-sub">
-                      {characterCard.worldName} · Lv.{characterCard.characterLevel}
-                    </span>
-                    {formattedCombatPower && (
-                      <span className="text-xs ui-ink-muted">
-                        전투력 {formattedCombatPower}
-                      </span>
-                    )}
-                    <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--badge-highlight-ink)]">
-                      {PERSONA_GROUP_LABEL[characterCard.inferredTier]}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleResetPersonal}
-                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] font-medium ui-ink-muted transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
-                    >
-                      초기화
-                    </button>
-                  </div>
-                )}
-                {matchedMainJob ? (
-                  <>
-                    <a
-                      href={`/jobs/${matchedMainJob.slug}`}
-                      className="ko-heading block truncate text-sm font-bold ui-ink transition-colors hover:text-[var(--accent)]"
-                    >
-                      내 직업 · {matchedMainJob.name}
-                    </a>
-                    <p className="truncate text-xs ui-ink-sub">
-                      {matchedMainJob.branch} · {matchedMainJob.mainStat}
-                    </p>
-                    {matchedMainJob.totalCount > 0 ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {matchedMainJob.numericCount > 0 && (
-                          <span className="story-badge-num">
-                            수치 {matchedMainJob.numericCount}
-                          </span>
-                        )}
-                        {(matchedMainJob.numericUpCount ?? 0) > 0 && (
-                          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-positive)]">
-                            ▲ {matchedMainJob.numericUpCount}
-                          </span>
-                        )}
-                        {(matchedMainJob.numericDownCount ?? 0) > 0 && (
-                          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-negative)]">
-                            ▼ {matchedMainJob.numericDownCount}
-                          </span>
-                        )}
-                        {matchedMainJob.functionalCount > 0 && (
-                          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-positive)]">
-                            기능 {matchedMainJob.functionalCount}
-                          </span>
-                        )}
-                        {matchedMainJob.bugfixCount > 0 && (
-                          <span className="inline-flex items-center rounded-md border border-[var(--chip-border)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-semibold tabular-nums ui-ink-sub">
-                            수정 {matchedMainJob.bugfixCount}
-                          </span>
-                        )}
-                        {matchedMainJob.skillNames.slice(0, 2).map((skillName) => (
-                          <span
-                            key={skillName}
-                            className="inline-flex max-w-full items-center truncate rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-medium text-[var(--pill-ink)]"
-                          >
-                            {skillName}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-[11px] ui-ink-muted">
-                        최신 밸런스 패치 변경 없음
-                      </p>
-                    )}
-                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs font-bold">
-                      <a
-                        href={`/jobs/${matchedMainJob.slug}`}
-                        className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
-                      >
-                        직업 상세
-                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                      </a>
-                      <a
-                        href={`/patches?q=${encodeURIComponent(matchedMainJob.name)}`}
-                        className="inline-flex items-center gap-1 ui-ink-sub transition-colors hover:ui-ink"
-                      >
-                        패치 검색
-                        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                      </a>
-                    </div>
-                  </>
-                ) : (
-                  !characterCard && (
-                    <p className="text-xs ui-ink-sub">
-                      프로필에 등록된 주 직업이 없다면 빠른 검색으로 48직업을
-                      찾아보세요.
-                    </p>
-                  )
-                )}
-                {personalizedPatchItems.length > 0 && latestPatch && (
-                  <div className="space-y-1 border-t pt-1.5 ui-divider">
-                    <p className="text-[11px] font-semibold ui-ink-muted">
-                      내 맞춤 패치 항목
-                    </p>
-                    <ul className="space-y-0.5">
-                      {personalizedPatchItems.map((item) => (
-                        <li key={item.id}>
-                          <a
-                            href={`/patches/${latestPatch.id}?item=${encodeURIComponent(item.id)}`}
-                            className="block truncate text-xs font-medium text-[var(--accent)] hover:underline"
-                          >
-                            {item.title}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs ui-ink-sub">
-              프로필에 등록된 주 직업이 없다면 빠른 검색으로 48직업을
-              찾아보세요.
-            </p>
-          )}
-
-          <form
-            onSubmit={handleCharacterLookupSubmit}
-            className="w-full lg:max-w-md"
-          >
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
-                />
-                <input
-                  type="search"
-                  value={jobQuery}
-                  onChange={(event) => {
-                    setJobQuery(event.target.value);
-                    if (lookupError) setLookupError(null);
-                  }}
-                  placeholder="닉네임 또는 직업 검색 (예: 아델)"
-                  aria-label="직업 빠른 검색"
-                  enterKeyHint="search"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  className={`h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 ${
-                    jobQuery ? "pr-9" : "pr-3"
-                  } text-base sm:h-9 sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden`}
-                />
-                {jobQuery && (
-                  <button
-                    type="button"
-                    aria-label="검색어 지우기"
-                    onClick={() => setJobQuery("")}
-                    className="ui-hit-44 absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-[var(--ink-muted)] transition-colors hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <button
-                type="submit"
-                disabled={lookupLoading}
-                className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:h-9"
-              >
-                <span className="inline-grid [&>*]:col-start-1 [&>*]:row-start-1"><span className={lookupLoading ? "invisible" : undefined}>캐릭터 조회</span><span className={lookupLoading ? undefined : "invisible"} aria-hidden={!lookupLoading}>조회 중...</span></span>
-              </button>
-            </div>
-            {lookupError && (
-              <p
-                role="alert"
-                className="mt-2 text-[11px] font-medium text-[var(--tone-warning)]"
-              >
-                {lookupError}
-              </p>
-            )}
-            {jobQuery.trim() && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                {jobResults.length > 0 ? (
-                  jobResults.map((job) => (
-                    <a
-                      key={job.slug}
-                      href={`/jobs/${job.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--chip-border)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
-                    >
-                      <span>{job.name}</span>
-                      <span className="text-[11px] ui-ink-muted">
-                        {job.branch}
-                      </span>
-                      {job.totalCount > 0 && (
-                        <span className="rounded-full bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[var(--tone-warning)]">
-                          변경 {job.totalCount}
-                        </span>
-                      )}
-                    </a>
-                  ))
-                ) : (
-                  <p className="text-xs ui-ink-muted">
-                    일치하는 직업이 없습니다.
-                  </p>
-                )}
-              </div>
-            )}
-          </form>
-        </div>
-      </section>
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section
           aria-labelledby="home-patch-heading"
@@ -904,12 +481,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               최신 패치 핵심
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-              {latestPatch && (
-                <span className="hidden items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap ui-ink-sub sm:inline-flex">
-                  v{latestPatch.version} {serverLabel(latestPatch.server)} ·{" "}
-                  {formatDate(latestPatch.publishedAt)}
-                </span>
-              )}
               <a
                 href="/patches"
                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--accent)] hover:underline"
@@ -1046,11 +617,10 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                 aria-hidden="true"
                 className="h-4.5 w-4.5 text-[var(--accent)]"
               />
-              직업별 밸런스
+              직업 위키
             </h2>
             {jobsBriefing && (
               <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-ink)]">
-                v{jobsBriefing.version} {serverLabel(jobsBriefing.server)} ·{" "}
                 {jobsBriefing.changedJobCount}개 직업 변경
               </span>
             )}

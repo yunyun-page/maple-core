@@ -266,7 +266,7 @@ export function JobsHub({ data }: JobsHubProps) {
                     setSelectedPatchId(patch.patchId);
                     setCommonExpanded(false);
                   }}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
                     active
                       ? "border-transparent bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-sm"
                       : "border-[var(--line)] bg-[var(--bg-card)] ui-ink-sub hover:border-[var(--accent-vivid)] hover:ui-ink"
@@ -283,7 +283,7 @@ export function JobsHub({ data }: JobsHubProps) {
                     {formatDate(patch.publishedAt)}
                   </span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
                       active
                         ? "bg-black/15 text-[var(--pill-active-ink)]"
                         : "bg-[var(--pill-bg)] text-[var(--pill-ink)]"
@@ -516,10 +516,7 @@ export function JobsHub({ data }: JobsHubProps) {
           </section>
 
           {activePatch && (
-            <section
-              className="grid grid-cols-1 lg:grid-cols-2 gap-4"
-              aria-label="공통 변경 사항 및 패치 피드 이동"
-            >
+            <section aria-label="공통 변경 사항">
               <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] p-5 sm:p-6 space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1">
@@ -613,30 +610,6 @@ export function JobsHub({ data }: JobsHubProps) {
                 ) : null}
               </div>
 
-              <a
-                href={`/patches/${activePatch.patchId}`}
-                className="axios-article group flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6"
-              >
-                <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pill-bg)] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-ink)]">
-                    v{activePatch.version} · {serverLabel(activePatch.server)} ·{" "}
-                    {formatDate(activePatch.publishedAt)}
-                  </span>
-                  <h2 className="ko-heading text-base sm:text-lg font-bold tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
-                    전체 패치 피드 보기
-                  </h2>
-                  <p className="ko-wrap text-xs sm:text-sm leading-relaxed ui-ink-sub">
-                    {activePatch.title}의 콘텐츠·편의성·이벤트·오류 수정까지 전체 요약 피드에서 확인합니다.
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--accent)]">
-                  <span>패치 피드로 이동</span>
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                  />
-                </span>
-              </a>
             </section>
           )}
 
@@ -664,11 +637,11 @@ export function JobsHub({ data }: JobsHubProps) {
                     <a
                       key={job.slug}
                       href={`/jobs/${job.slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--chip-border)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--chip-border)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-medium ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
                     >
                       <span>{job.name}</span>
                       {minorCount > 0 && (
-                        <span className="rounded-full bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[var(--tone-warning)]">
+                        <span className="rounded-md bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-[var(--tone-warning)]">
                           마이너 {minorCount}
                         </span>
                       )}
