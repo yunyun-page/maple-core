@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,6 +17,9 @@ import {
   computeMapleClockSnapshot,
   type MapleClockSnapshot,
 } from "@/lib/mapleClock";
+
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export type TimeGaugeTone = "default" | "urgent" | "exchange" | "live";
 
@@ -232,39 +236,126 @@ export function InteractiveTimeGauge({
   formatScrubLabel,
 }: InteractiveTimeGaugeProps): JSX.Element {
   const trackRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLSpanElement>(null);
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const scrubPosRef = useRef<{
+    cursorX: number;
+    tooltipX: number;
+  } | null>(null);
+  const lastScrubTextRef = useRef<string | null>(null);
+  const isScrubbingRef = useRef(false);
+  const capturedPointerIdRef = useRef<number | null>(null);
   const inView = useRevealInView(trackRef);
-  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [scrubText, setScrubText] = useState<string | null>(null);
   const clamped = clampGaugePercent(percent);
   const exchangeStart = clampGaugePercent(eventPortionPct);
   const heightClass = size === "sm" ? "h-1.5" : "h-2";
   const showLeadingEdge = clamped > 0 && clamped < 100;
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const clearScrubState = () => {
+    isScrubbingRef.current = false;
+    lastScrubTextRef.current = null;
+    setIsScrubbing(false);
+    setScrubText(null);
+  };
+
+  const updateScrubFromPointer = (
+    target: HTMLDivElement,
+    clientX: number,
+  ) => {
     if (!formatScrubLabel) return;
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
     if (!rect || !(rect.width > 0)) return;
-    const ratio = clampUnitRatio((event.clientX - rect.left) / rect.width);
-    setScrubRatio(ratio);
+    const ratio = clampUnitRatio((clientX - rect.left) / rect.width);
+    const cursorX = ratio * rect.width;
+    const tooltipX =
+      Math.min(0.88, Math.max(0.12, ratio)) * rect.width;
+    scrubPosRef.current = { cursorX, tooltipX };
+
+    if (cursorRef.current) {
+      cursorRef.current.style.transform = `translate3d(${cursorX}px, 0, 0) translateX(-50%)`;
+    }
+    if (tooltipRef.current) {
+      tooltipRef.current.style.transform = `translate3d(${tooltipX}px, 0, 0) translateX(-50%)`;
+    }
+
+    const nextText = formatScrubLabel(ratio);
+    if (nextText !== lastScrubTextRef.current) {
+      lastScrubTextRef.current = nextText;
+      setScrubText(nextText);
+    }
+    if (!isScrubbingRef.current) {
+      isScrubbingRef.current = true;
+      setIsScrubbing(true);
+    }
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    updateScrubFromPointer(event.currentTarget, event.clientX);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      typeof event.pointerId === "number" &&
+      typeof event.currentTarget.setPointerCapture === "function"
+    ) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        capturedPointerIdRef.current = event.pointerId;
+      } catch {}
+    }
+    updateScrubFromPointer(event.currentTarget, event.clientX);
+  };
+
+  const releaseCapturedPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const pointerId = capturedPointerIdRef.current;
+    if (pointerId !== null) {
+      try {
+        if (event.currentTarget.hasPointerCapture?.(pointerId)) {
+          event.currentTarget.releasePointerCapture?.(pointerId);
+        }
+      } catch {}
+    }
+    capturedPointerIdRef.current = null;
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    releaseCapturedPointer(event);
+    if (event.type === "pointercancel" || event.pointerType !== "mouse") {
+      clearScrubState();
+    }
   };
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!formatScrubLabel) return;
     const relatedTarget = event.relatedTarget;
-    if (
+    const isInside =
       relatedTarget instanceof Node &&
-      event.currentTarget.contains(relatedTarget)
-    ) {
-      return;
-    }
-    setScrubRatio(null);
+      event.currentTarget.contains(relatedTarget);
+    if (isInside || capturedPointerIdRef.current !== null) return;
+    clearScrubState();
   };
 
-  const scrubText =
-    formatScrubLabel && scrubRatio !== null
-      ? formatScrubLabel(scrubRatio)
-      : null;
-  const tooltipLeftPct =
-    scrubRatio !== null ? Math.min(88, Math.max(12, scrubRatio * 100)) : 0;
+  useIsomorphicLayoutEffect(() => {
+    if (!isScrubbing) return;
+    const pos = scrubPosRef.current;
+    if (!pos) return;
+    if (cursorRef.current) {
+      cursorRef.current.style.transform = `translate3d(${pos.cursorX}px, 0, 0) translateX(-50%)`;
+    }
+    if (tooltipRef.current) {
+      tooltipRef.current.style.transform = `translate3d(${pos.tooltipX}px, 0, 0) translateX(-50%)`;
+    }
+  }, [isScrubbing]);
+
+  const cursorTransform = scrubPosRef.current
+    ? `translate3d(${scrubPosRef.current.cursorX}px, 0, 0) translateX(-50%)`
+    : undefined;
+  const tooltipTransform = scrubPosRef.current
+    ? `translate3d(${scrubPosRef.current.tooltipX}px, 0, 0) translateX(-50%)`
+    : undefined;
 
   return (
     <div
@@ -275,10 +366,15 @@ export function InteractiveTimeGauge({
       aria-valuemax={100}
       aria-label={ariaLabel}
       data-in-view={inView ? "true" : "false"}
+      onPointerDown={formatScrubLabel ? handlePointerDown : undefined}
       onPointerMove={formatScrubLabel ? handlePointerMove : undefined}
+      onPointerUp={formatScrubLabel ? handlePointerUp : undefined}
+      onPointerCancel={formatScrubLabel ? handlePointerUp : undefined}
       onPointerLeave={formatScrubLabel ? handlePointerEnd : undefined}
       onPointerOut={formatScrubLabel ? handlePointerEnd : undefined}
-      className={`time-gauge-track relative ${heightClass} ${className}`.trim()}
+      className={`time-gauge-track relative ${heightClass} ${
+        formatScrubLabel ? "touch-none" : ""
+      } ${className}`.trim()}
     >
       {hasExchangeExtension && (
         <span
@@ -297,52 +393,45 @@ export function InteractiveTimeGauge({
             transform: `scaleX(${clamped / 100})`,
           } as CSSProperties
         }
-      >
-        {clamped > 0 && (
+      />
+      {showBeacon &&
+        showLeadingEdge &&
+        (tone === "live" || tone === "urgent") && (
           <span
             aria-hidden="true"
-            className="time-gauge-shimmer"
-            data-tone={tone}
-          />
+            className="time-gauge-beacon-anchor"
+            style={{ left: `${clamped}%` }}
+          >
+            <span
+              className="time-gauge-beacon"
+              style={{ backgroundColor: GAUGE_BEACON_COLORS[tone] }}
+            />
+          </span>
         )}
-      </div>
-      {showBeacon && showLeadingEdge && (
-        <span
-          aria-hidden="true"
-          className="time-gauge-beacon-anchor"
-          style={{ left: `${clamped}%` }}
-        >
-          <span
-            className="time-gauge-beacon"
-            style={{ backgroundColor: GAUGE_BEACON_COLORS[tone] }}
-          />
-        </span>
-      )}
       {showLeadingEdge && (
         <span
           aria-hidden="true"
-          className="time-gauge-dot"
-          style={
-            {
-              left: `${clamped}%`,
-              "--gauge-pct": `${clamped}%`,
-            } as CSSProperties
-          }
-        />
+          className="time-gauge-dot-rail"
+          style={{ "--gauge-pct": `${clamped}%` } as CSSProperties}
+        >
+          <span className="time-gauge-dot" />
+        </span>
       )}
-      {formatScrubLabel && scrubRatio !== null && (
+      {formatScrubLabel && isScrubbing && (
         <>
           <span
+            ref={cursorRef}
             aria-hidden="true"
             data-scrub-cursor="true"
             className="time-gauge-scrub-cursor"
-            style={{ left: `${scrubRatio * 100}%` }}
+            style={{ transform: cursorTransform }}
           />
           <span
+            ref={tooltipRef}
             data-scrub-tooltip="true"
             role="status"
             className="time-gauge-scrub-tooltip"
-            style={{ left: `${tooltipLeftPct}%` }}
+            style={{ transform: tooltipTransform }}
           >
             {scrubText}
           </span>
@@ -416,9 +505,7 @@ export function EventTimelineGauge({
         ariaLabel={`${timeline.periodShortLabel} 이벤트 진행률`}
         hasExchangeExtension={timeline.hasExchangeExtension}
         eventPortionPct={timeline.eventPortionPct}
-        showBeacon={
-          timeline.phase === "urgent" || timeline.phase === "exchange_only"
-        }
+        showBeacon={timeline.phase === "urgent"}
         size={compact ? "sm" : "md"}
         formatScrubLabel={
           scrubRange
@@ -480,11 +567,6 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
                       ? "bg-[var(--bg-inset)] font-semibold text-[var(--accent)]"
                       : "font-medium ui-ink-muted"
                 }`}
-                style={
-                  isFilled
-                    ? ({ "--step-idx": String(idx) } as CSSProperties)
-                    : undefined
-                }
               >
                 {label}
               </span>
@@ -555,11 +637,6 @@ function SundayWeekStepBar({
                         }`
                       : "scale-x-0 bg-transparent"
                   }`}
-                  style={
-                    isFilled
-                      ? ({ "--step-idx": String(idx) } as CSSProperties)
-                      : undefined
-                  }
                 />
                 {isFridayNotice && (
                   <span

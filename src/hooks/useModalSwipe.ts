@@ -10,6 +10,7 @@ export const SWIPE_CONFIG = {
   FLICK_MIN_DISTANCE_PX: 64,
   FLICK_MIN_VELOCITY_PX_MS: 0.55,
   FLICK_HORIZONTAL_RATIO: 2.2,
+  STILL_THRESHOLD_MS: 50,
 } as const;
 
 export type SwipeAxis = "horizontal" | "vertical" | null;
@@ -24,6 +25,10 @@ export interface EvaluateSwipeParams {
   axis: SwipeAxis;
   hasPrev: boolean;
   hasNext: boolean;
+  /** Signed instantaneous velocity in px/ms (positive = right/prev, negative = left/next). */
+  velocityX?: number;
+  /** ms elapsed between the last move event and the release. */
+  lastMoveGapMs?: number;
 }
 
 export function evaluateSwipeGesture({
@@ -34,6 +39,8 @@ export function evaluateSwipeGesture({
   axis,
   hasPrev,
   hasNext,
+  velocityX,
+  lastMoveGapMs,
 }: EvaluateSwipeParams): SwipeDirection | null {
   if (axis !== "horizontal" || dx === 0) return null;
 
@@ -48,14 +55,46 @@ export function evaluateSwipeGesture({
     containerWidth * SWIPE_CONFIG.MIN_COMMIT_WIDTH_RATIO,
   );
 
+  let signedVelocity: number;
+  if (velocityX !== undefined) {
+    signedVelocity =
+      lastMoveGapMs !== undefined &&
+      lastMoveGapMs > SWIPE_CONFIG.STILL_THRESHOLD_MS
+        ? 0
+        : velocityX;
+  } else {
+    // Backwards-compatible fallback: average velocity over the whole gesture.
+    signedVelocity = elapsedMs > 0 ? dx / elapsedMs : 0;
+  }
+
+  // Opposite-direction flick cancels the commit even past the distance threshold.
+  if (
+    signedVelocity !== 0 &&
+    Math.sign(signedVelocity) !== Math.sign(dx) &&
+    Math.abs(signedVelocity) >= 0.2
+  ) {
+    return null;
+  }
+
   const isDistanceCommit = absX >= distanceThreshold;
-  const velocity = elapsedMs > 0 ? absX / elapsedMs : 0;
   const isFlickCommit =
     absX >= SWIPE_CONFIG.FLICK_MIN_DISTANCE_PX &&
-    velocity >= SWIPE_CONFIG.FLICK_MIN_VELOCITY_PX_MS &&
+    Math.abs(signedVelocity) >= SWIPE_CONFIG.FLICK_MIN_VELOCITY_PX_MS &&
+    Math.sign(signedVelocity) === Math.sign(dx) &&
     absX > absY * SWIPE_CONFIG.FLICK_HORIZONTAL_RATIO;
 
   return isDistanceCommit || isFlickCommit ? direction : null;
+}
+
+export function rubberband(
+  overshoot: number,
+  dim: number,
+  constant = 0.55,
+): number {
+  if (overshoot === 0 || dim <= 0) return 0;
+  return (
+    (overshoot * dim * constant) / (dim + constant * Math.abs(overshoot))
+  );
 }
 
 export function computeDampedDragX(
@@ -68,7 +107,68 @@ export function computeDampedDragX(
   if (canMoveInDirection) {
     return Math.max(-maxDistance, Math.min(maxDistance, dx));
   }
-  return Math.max(-56, Math.min(56, dx * 0.22));
+  return rubberband(dx, Math.max(1, maxDistance), 0.55);
+}
+
+export function readCurrentTranslateX(el: HTMLElement | null): number {
+  if (!el) return 0;
+
+  const parse = (value: string | null | undefined): number => {
+    if (!value || value === "none") return 0;
+
+    const matrix3dMatch = value.match(/^matrix3d\(([^)]+)\)$/);
+    if (matrix3dMatch) {
+      const parts = matrix3dMatch[1]
+        .split(",")
+        .map((part) => Number(part.trim()));
+      if (parts.length !== 16) return 0;
+      return Number.isFinite(parts[12]) ? parts[12] : 0;
+    }
+
+    const matrixMatch = value.match(/^matrix\(([^)]+)\)$/);
+    if (matrixMatch) {
+      const parts = matrixMatch[1]
+        .split(",")
+        .map((part) => Number(part.trim()));
+      if (parts.length !== 6) return 0;
+      return Number.isFinite(parts[4]) ? parts[4] : 0;
+    }
+
+    const translate3dMatch = value.match(
+      /^translate3d\(\s*(-?\d+(?:\.\d+)?)(?:px)?/,
+    );
+    if (translate3dMatch) {
+      const tx = Number(translate3dMatch[1]);
+      return Number.isFinite(tx) ? tx : 0;
+    }
+
+    const translateXMatch = value.match(
+      /^translateX\(\s*(-?\d+(?:\.\d+)?)(?:px)?\s*\)$/,
+    );
+    if (translateXMatch) {
+      const tx = Number(translateXMatch[1]);
+      return Number.isFinite(tx) ? tx : 0;
+    }
+
+    return 0;
+  };
+
+  let computed: string | null | undefined;
+  if (
+    typeof window !== "undefined" &&
+    typeof window.getComputedStyle === "function"
+  ) {
+    try {
+      computed = window.getComputedStyle(el).transform;
+    } catch {
+      computed = undefined;
+    }
+  }
+
+  if (computed) {
+    return parse(computed);
+  }
+  return parse(el.style?.transform);
 }
 
 export function isInteractiveSwipeTarget(
@@ -93,6 +193,7 @@ interface UseModalDeckSwipeOptions {
   trackRef: RefObject<HTMLElement | null>;
   isAnimatingRef: RefObject<boolean>;
   onDragStart?: () => void;
+  onInterruptAnimation?: () => void;
   onCommit: (action: SwipeCommitAction) => void;
 }
 
@@ -106,6 +207,10 @@ interface TouchTrackState {
   lastDy: number;
   stageWidth: number;
   slidingDir: SwipeDirection | null;
+  baseOffsetX: number;
+  lastMoveX: number;
+  lastMoveTime: number;
+  velocityX: number;
 }
 
 export interface AttachModalDeckSwipeParams {
@@ -116,6 +221,7 @@ export interface AttachModalDeckSwipeParams {
   navRef: RefObject<{ hasPrev: boolean; hasNext: boolean }>;
   callbacksRef: RefObject<{
     onDragStart?: () => void;
+    onInterruptAnimation?: () => void;
     onCommit: (action: SwipeCommitAction) => void;
   }>;
 }
@@ -141,6 +247,10 @@ export function attachModalDeckSwipe({
     lastDy: 0,
     stageWidth: 360,
     slidingDir: null,
+    baseOffsetX: 0,
+    lastMoveX: 0,
+    lastMoveTime: 0,
+    velocityX: 0,
   };
 
   // Horizontal swipe/drag settles on pointerup/touchend, after which the
@@ -164,7 +274,7 @@ export function attachModalDeckSwipe({
       suppressClickUntil = 0;
       return;
     }
-    if (isAnimatingRef.current || e.touches.length !== 1) {
+    if (e.touches.length !== 1) {
       state.active = false;
       state.slidingDir = null;
       return;
@@ -180,19 +290,37 @@ export function attachModalDeckSwipe({
       state.slidingDir = null;
       return;
     }
+
+    // Interrupt an in-flight slide animation instead of dropping the touch:
+    // freeze the track at its live position and continue the drag from there.
+    let liveX = 0;
+    if (isAnimatingRef.current) {
+      liveX = readCurrentTranslateX(trackRef.current);
+      callbacksRef.current.onInterruptAnimation?.();
+      const track = trackRef.current;
+      if (track) {
+        track.style.transition = "none";
+        track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+      }
+    }
+
     state.active = true;
     state.startX = touch.clientX;
     state.startY = touch.clientY;
     state.startTime = Date.now();
-    state.axis = null;
+    state.baseOffsetX = liveX;
+    state.axis = Math.abs(liveX) > 1 ? "horizontal" : null;
     state.lastDx = 0;
     state.lastDy = 0;
     state.stageWidth = getStageWidth();
     state.slidingDir = null;
+    state.lastMoveX = touch.clientX;
+    state.lastMoveTime = state.startTime;
+    state.velocityX = 0;
   };
 
   const onTouchMove = (e: TouchEvent) => {
-    if (!state.active || isAnimatingRef.current) return;
+    if (!state.active) return;
     if (e.touches.length !== 1) {
       const wasHorizontal = state.axis === "horizontal";
       state.active = false;
@@ -205,7 +333,16 @@ export function attachModalDeckSwipe({
     }
 
     const touch = e.touches[0];
-    const dx = touch.clientX - state.startX;
+    const now = Date.now();
+    const stepDx = touch.clientX - state.lastMoveX;
+    const dt = now - state.lastMoveTime;
+    if (stepDx !== 0) {
+      state.velocityX = stepDx / Math.max(dt, 8);
+      state.lastMoveX = touch.clientX;
+      state.lastMoveTime = now;
+    }
+
+    const dx = state.baseOffsetX + (touch.clientX - state.startX);
     const dy = touch.clientY - state.startY;
     state.lastDx = dx;
     state.lastDy = dy;
@@ -263,7 +400,9 @@ export function attachModalDeckSwipe({
     if (axis !== "horizontal") return;
     suppressNextClick();
 
-    const elapsedMs = Math.max(1, Date.now() - startTime);
+    const now = Date.now();
+    const elapsedMs = Math.max(1, now - startTime);
+    const lastMoveGapMs = Math.max(0, now - state.lastMoveTime);
     const { hasPrev: canPrev, hasNext: canNext } = navRef.current;
     const decision = evaluateSwipeGesture({
       dx: lastDx,
@@ -273,6 +412,8 @@ export function attachModalDeckSwipe({
       axis,
       hasPrev: canPrev,
       hasNext: canNext,
+      velocityX: state.velocityX,
+      lastMoveGapMs,
     });
 
     callbacksRef.current.onCommit(decision ?? "cancel");
@@ -300,6 +441,10 @@ export function attachModalDeckSwipe({
     lastDy: 0,
     stageWidth: 360,
     slidingDir: null,
+    baseOffsetX: 0,
+    lastMoveX: 0,
+    lastMoveTime: 0,
+    velocityX: 0,
   };
 
   const finishMouseDrag = () => {
@@ -311,7 +456,9 @@ export function attachModalDeckSwipe({
     if (axis !== "horizontal") return;
     suppressNextClick();
 
-    const elapsedMs = Math.max(1, Date.now() - startTime);
+    const now = Date.now();
+    const elapsedMs = Math.max(1, now - startTime);
+    const lastMoveGapMs = Math.max(0, now - mouseState.lastMoveTime);
     const { hasPrev: canPrev, hasNext: canNext } = navRef.current;
     const decision = evaluateSwipeGesture({
       dx: lastDx,
@@ -321,6 +468,8 @@ export function attachModalDeckSwipe({
       axis,
       hasPrev: canPrev,
       hasNext: canNext,
+      velocityX: mouseState.velocityX,
+      lastMoveGapMs,
     });
     callbacksRef.current.onCommit(decision ?? "cancel");
   };
@@ -329,7 +478,7 @@ export function attachModalDeckSwipe({
     if (mouseState.active) {
       finishMouseDrag();
     }
-    if (isAnimatingRef.current || e.button !== 0 || e.detail > 1) return;
+    if (e.button !== 0 || e.detail > 1) return;
     if (
       isInteractiveSwipeTarget(
         e.target,
@@ -339,15 +488,32 @@ export function attachModalDeckSwipe({
       suppressClickUntil = 0;
       return;
     }
+
+    // Interrupt an in-flight slide animation instead of dropping the mousedown.
+    let liveX = 0;
+    if (isAnimatingRef.current) {
+      liveX = readCurrentTranslateX(trackRef.current);
+      callbacksRef.current.onInterruptAnimation?.();
+      const track = trackRef.current;
+      if (track) {
+        track.style.transition = "none";
+        track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+      }
+    }
+
     mouseState.active = true;
     mouseState.startX = e.clientX;
     mouseState.startY = e.clientY;
     mouseState.startTime = Date.now();
-    mouseState.axis = null;
+    mouseState.baseOffsetX = liveX;
+    mouseState.axis = Math.abs(liveX) > 1 ? "horizontal" : null;
     mouseState.lastDx = 0;
     mouseState.lastDy = 0;
     mouseState.stageWidth = getStageWidth();
     mouseState.slidingDir = null;
+    mouseState.lastMoveX = e.clientX;
+    mouseState.lastMoveTime = mouseState.startTime;
+    mouseState.velocityX = 0;
   };
 
   const onMouseMove = (e: MouseEvent) => {
@@ -357,13 +523,17 @@ export function attachModalDeckSwipe({
       finishMouseDrag();
       return;
     }
-    if (isAnimatingRef.current) {
-      mouseState.active = false;
-      mouseState.axis = null;
-      mouseState.slidingDir = null;
-      return;
+
+    const now = Date.now();
+    const stepDx = e.clientX - mouseState.lastMoveX;
+    const dt = now - mouseState.lastMoveTime;
+    if (stepDx !== 0) {
+      mouseState.velocityX = stepDx / Math.max(dt, 8);
+      mouseState.lastMoveX = e.clientX;
+      mouseState.lastMoveTime = now;
     }
-    const dx = e.clientX - mouseState.startX;
+
+    const dx = mouseState.baseOffsetX + (e.clientX - mouseState.startX);
     const dy = e.clientY - mouseState.startY;
     mouseState.lastDx = dx;
     mouseState.lastDy = dy;
@@ -522,10 +692,11 @@ export function useModalDeckSwipe({
   trackRef,
   isAnimatingRef,
   onDragStart,
+  onInterruptAnimation,
   onCommit,
 }: UseModalDeckSwipeOptions) {
-  const callbacksRef = useRef({ onDragStart, onCommit });
-  callbacksRef.current = { onDragStart, onCommit };
+  const callbacksRef = useRef({ onDragStart, onInterruptAnimation, onCommit });
+  callbacksRef.current = { onDragStart, onInterruptAnimation, onCommit };
   const navRef = useRef({ hasPrev, hasNext });
   navRef.current = { hasPrev, hasNext };
 

@@ -132,12 +132,12 @@ function AdoptionChartCard({
                   className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-inset)]"
                 >
                   <div
-                    className={`h-full rounded-full transition-[width] duration-300 ${
+                    className={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-[var(--motion-ease)] ${
                       isTop
                         ? "bg-[var(--accent-vivid)]"
                         : "bg-[var(--accent)] opacity-80"
                     }`}
-                    style={{ width: `${clampedPct}%` }}
+                    style={{ transform: `scaleX(${clampedPct / 100})` }}
                   />
                 </div>
               </li>

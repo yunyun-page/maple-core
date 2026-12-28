@@ -71,12 +71,13 @@ export function PatchSearchInput({
           onChange={(e) => onChange(e.target.value)}
           onFocus={onFocus}
           onKeyDown={handleKeyDown}
+          enterKeyHint="search"
           placeholder="직업·상향/하향·스펙 검색"
           aria-label="패치 항목 검색"
           aria-keyshortcuts="Control+K Meta+K"
-          className={`h-9 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 ${
+          className={`h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 sm:h-9 ${
             hasQuery ? "pr-9" : "pr-9 sm:pr-16"
-          } text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden`}
+          } text-base sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden`}
         />
         {hasQuery ? (
           <button
