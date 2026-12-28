@@ -1,4 +1,4 @@
-import { LayoutGrid, PanelLeft, X } from "lucide-react";
+import { BookOpen, ChevronDown, ExternalLink, LayoutGrid, PanelLeft, SlidersHorizontal, X } from "lucide-react";
 import {
   Suspense,
   lazy,
@@ -77,14 +77,20 @@ import {
   type CategoryFilter,
 } from "./CategoryFilterStrip";
 import { PatchOverviewCard } from "./PatchOverviewCard";
+import { MinorPatchTimeline } from "./MinorPatchTimeline";
 import { PatchSearchInput } from "./PatchSearchInput";
 import { PersonaImpactFilterStrip } from "./PersonaImpactFilterStrip";
 import { PlayerProfileBar } from "./PlayerProfileBar";
 import type { ModalSlideData } from "./ModalDialogShell";
+import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
 import { RailScrollSlider } from "./RailScrollSlider";
 
 const LazyModalDialogShell = lazy(() =>
   import("./ModalDialogShell").then((m) => ({ default: m.ModalDialogShell })),
+);
+
+const LazyPatchReaderDrawer = lazy(() =>
+  import("./PatchReaderDrawer").then((m) => ({ default: m.PatchReaderDrawer })),
 );
 
 type DetailSlideBuilder =
@@ -125,6 +131,8 @@ type FeedItem = PatchFeedItem;
 interface AxiosPatchFeedProps {
   patch: PatchFeedSummary;
   detailDataUrl: string;
+  readerDataUrl?: string | null;
+  timeline?: MinorPatchTimelineView | null;
   lifecycle?: PatchLifecycleInfo;
   activeTestPatch?: PatchIndexEntry | null;
 }
@@ -172,9 +180,105 @@ export function isSearchShortcutEvent(
   return true;
 }
 
+function SourceNoticesMenu({
+  notices,
+}: {
+  notices: Array<{ title: string; url: string }>;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  if (notices.length === 0) return null;
+
+  if (notices.length === 1) {
+    const notice = notices[0]!;
+    return (
+      <a
+        href={notice.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors"
+        title={notice.title}
+      >
+        <span>공식 원문</span>
+        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+      </a>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors cursor-pointer"
+      >
+        <span>원문 링크 ({notices.length})</span>
+        <ChevronDown
+          className={`h-3 w-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--line)] bg-[var(--bg-card)] p-1.5 shadow-lg"
+        >
+          {notices.map((notice) => (
+            <a
+              role="menuitem"
+              key={notice.url}
+              href={notice.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium ui-ink-sub transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
+            >
+              <span className="min-w-0 flex-1 ko-wrap leading-snug">
+                {notice.title}
+              </span>
+              <ExternalLink
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                aria-hidden="true"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AxiosPatchFeed({
   patch,
   detailDataUrl,
+  readerDataUrl = null,
+  timeline = null,
   lifecycle,
   activeTestPatch,
 }: AxiosPatchFeedProps) {
@@ -195,9 +299,11 @@ export function AxiosPatchFeed({
   const hasSecondaryFilter = hasPersonaOrImpactFilter(personaImpactFilter);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [readerOpen, setReaderOpen] = useState(false);
   const [profileState, setProfileState] = useState<StoredPlayerProfileState>(
     DEFAULT_PLAYER_PROFILE_STATE,
   );
+  const [profilePanelOpen, setProfilePanelOpen] = useState(false);
   const [hasOpenedMobileModal, setHasOpenedMobileModal] = useState(false);
   const [fullPatch, setFullPatch] = useState<PatchSummary | null>(() =>
     getCachedFullPatch(detailDataUrl),
@@ -1342,23 +1448,25 @@ export function AxiosPatchFeed({
                 className="hidden sm:flex flex-wrap items-center justify-end gap-1.5"
                 inert={showSplitPane ? true : undefined}
               >
-                {(patch.sourceNotices?.length
-                  ? patch.sourceNotices
-                  : patch.sourceUrl
-                    ? [{ title: "공식 원문", url: patch.sourceUrl }]
-                    : []
-                ).map((notice) => (
-                  <a
-                    key={notice.url}
-                    href={notice.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors"
-                    title={notice.title}
+                {readerDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setReaderOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--accent)]/40 bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] text-xs font-semibold text-[var(--accent)] shrink-0 transition-colors cursor-pointer"
                   >
-                    {notice.title} ↗
-                  </a>
-                ))}
+                    <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>원문 읽기</span>
+                  </button>
+                )}
+                <SourceNoticesMenu
+                  notices={
+                    patch.sourceNotices?.length
+                      ? patch.sourceNotices
+                      : patch.sourceUrl
+                        ? [{ title: "공식 원문", url: patch.sourceUrl }]
+                        : []
+                  }
+                />
               </div>
             </div>
 
@@ -1381,6 +1489,34 @@ export function AxiosPatchFeed({
               onFocus={activateSearch}
               resultCount={hasQuery ? visibleItems.length : null}
               inputRef={searchInputRef}
+              trailingSlot={
+                <button
+                  type="button"
+                  aria-label="내 프로필 맞춤 정렬"
+                  title="내 프로필 맞춤 정렬"
+                  aria-expanded={profilePanelOpen}
+                  onClick={() => setProfilePanelOpen((prev) => !prev)}
+                  data-profile-active={
+                    hasActiveProfile(profileState.profile) &&
+                    profileState.enabled
+                      ? "true"
+                      : "false"
+                  }
+                  className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors ${
+                    hasActiveProfile(profileState.profile) &&
+                    profileState.enabled
+                      ? "bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
+                      : profilePanelOpen
+                        ? "bg-[var(--pill-bg)] text-[var(--accent)]"
+                        : "text-[var(--ink-muted)] hover:bg-[var(--pill-bg)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <SlidersHorizontal
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  />
+                </button>
+              }
             />
             <div
               className="hidden lg:inline-flex h-9 items-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset-soft)] p-0.5 shrink-0"
@@ -1438,6 +1574,9 @@ export function AxiosPatchFeed({
           onChangeProfile={handleProfileChange}
           onToggleEnabled={handleToggleProfileRanking}
           onReset={handleResetProfile}
+          open={profilePanelOpen}
+          onOpenChange={setProfilePanelOpen}
+          hideTrigger
         />
       </section>
 
@@ -1596,7 +1735,7 @@ export function AxiosPatchFeed({
         </div>
       ) : (
         <div className="view-surface-enter space-y-6">
-          {/* Main Feed: Top full-width Patch Overview + 1–3 col uniform story grid */}
+          {/* Main Feed: Top full-width Patch Overview + Minor Timeline + 1–3 col uniform story grid */}
           {category === "all" && !hasQuery && (
             <PatchOverviewCard
               patch={patch}
@@ -1612,6 +1751,17 @@ export function AxiosPatchFeed({
               }
               isFocused={overviewOpen || activeItemId === "__overview__"}
               onOpen={handleOpenOverview}
+              onOpenReader={readerDataUrl ? () => setReaderOpen(true) : undefined}
+            />
+          )}
+
+          {category === "all" && !hasQuery && timeline && timeline.entries.length > 0 && (
+            <MinorPatchTimeline
+              timeline={timeline}
+              onSelectTag={(tag) => {
+                activateSearch();
+                handleQueryChange(tag);
+              }}
             />
           )}
 
@@ -1678,6 +1828,17 @@ export function AxiosPatchFeed({
             onClose={handleCloseModal}
             onCommitPrev={handlePrev}
             onCommitNext={handleNext}
+          />
+        </Suspense>
+      )}
+      {readerOpen && readerDataUrl && (
+        <Suspense fallback={null}>
+          <LazyPatchReaderDrawer
+            open={readerOpen}
+            onClose={() => setReaderOpen(false)}
+            readerDataUrl={readerDataUrl}
+            patchTitle={patch.title}
+            sourceUrl={patch.sourceUrl}
           />
         </Suspense>
       )}

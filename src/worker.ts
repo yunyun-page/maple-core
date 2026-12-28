@@ -1,6 +1,11 @@
 import { CONTENT_SECURITY_POLICY } from "./lib/csp";
+import {
+  handleCharacterLookupRequest,
+  type CharacterApiEnv,
+} from "./lib/characterWorkerApi";
+import { handlePushApiRequest, type PushApiEnv } from "./lib/pushWorkerApi";
 
-interface Env {
+interface Env extends PushApiEnv, CharacterApiEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
   GITHUB_DISPATCH_TOKEN?: string;
 }
@@ -251,11 +256,63 @@ function jsonError(message: string, status: number): Response {
   );
 }
 
+const LEGACY_HOST = "maplepatch.yunyun.page";
+const LEGACY_SUNDAY_HOST = "sundaynotification.yunyun.page";
+const CANONICAL_HOST = "maplecore.yunyun.page";
+
 async function handleWorkerFetch(
   request: Request,
   env: Env,
 ): Promise<Response> {
   const url = new URL(request.url);
+
+  if (url.hostname.toLowerCase() === LEGACY_HOST) {
+    const target = `https://${CANONICAL_HOST}${url.pathname}${url.search}`;
+    return withSecurityHeaders(
+      new Response(null, {
+        status: 301,
+        headers: {
+          Location: target,
+          "Cache-Control": "public, max-age=3600",
+        },
+      }),
+    );
+  }
+
+  if (url.hostname.toLowerCase() === LEGACY_SUNDAY_HOST) {
+    const eventDetailMatch = /^\/events\/(\d+)\/?$/.exec(url.pathname);
+    let targetPath: string;
+    if (eventDetailMatch) {
+      targetPath = `/sunday/${eventDetailMatch[1]}`;
+    } else if (url.pathname === "/privacy" || url.pathname === "/privacy/") {
+      targetPath = "/privacy";
+    } else {
+      targetPath = "/sunday";
+    }
+    const target = `https://${CANONICAL_HOST}${targetPath}${url.search}`;
+    return withSecurityHeaders(
+      new Response(null, {
+        status: 301,
+        headers: {
+          Location: target,
+          "Cache-Control": "public, max-age=3600",
+        },
+      }),
+    );
+  }
+
+  if (
+    url.pathname.startsWith("/api/push/") ||
+    url.pathname === "/api/internal/push-dispatch"
+  ) {
+    const apiRes = await handlePushApiRequest(request, env);
+    return withSecurityHeaders(apiRes);
+  }
+
+  if (url.pathname === "/api/character") {
+    const apiRes = await handleCharacterLookupRequest(request, env);
+    return withSecurityHeaders(apiRes);
+  }
 
   if (url.pathname === "/version.json" && request.method === "GET") {
     const res = await env.ASSETS.fetch(request);

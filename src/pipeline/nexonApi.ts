@@ -146,6 +146,35 @@ export function extractNoticeIdFromUrl(url: string): number | null {
   }
 }
 
+export function extractGeneralNoticeIdFromUrl(url: string): number | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.toLowerCase() !== "maplestory.nexon.com") {
+      return null;
+    }
+    const match = parsed.pathname.match(/^\/news\/notice\/(?:all\/)?(\d+)\/?$/i);
+    if (!match) return null;
+    const id = Number(match[1]);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function extractAnyNoticeIdFromUrl(
+  url: string,
+): { category: "notice" | "notice-update"; noticeId: number } | null {
+  const updateId = extractNoticeIdFromUrl(url);
+  if (updateId !== null) {
+    return { category: "notice-update", noticeId: updateId };
+  }
+  const noticeId = extractGeneralNoticeIdFromUrl(url);
+  if (noticeId !== null) {
+    return { category: "notice", noticeId };
+  }
+  return null;
+}
+
 export function extractVersionFromTitle(title: string): string | null {
   const match = title.match(/(\d+\.\d+\.\d+)/);
   return match ? match[1] : null;

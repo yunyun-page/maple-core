@@ -1,0 +1,1765 @@
+{
+  "updatedAt": "2026-12-28T06:51:32.388Z",
+  "events": [
+    {
+      "noticeId": 1453,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "스페셜 썬데이 메이플",
+      "url": "https://maplestory.nexon.com/News/Event/1453",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843479934435957",
+      "publishedAt": "2026-12-24",
+      "eventStart": "2026-12-27T00:00+09:00",
+      "eventEnd": "2026-12-27T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "2026년 12월 27일 단 하루 진행되는 스페셜 썬데이 메이플 이벤트입니다.",
+        "어빌리티 명성치 할인, 주문의 흔적 할인, 스타포스 1+1 및 파괴 확률 감소, HEXA 스탯 강화 확률 증가 등 다양한 강화/육성 혜택을 제공합니다.",
+        "이벤트 기간 내 접속 시 이벤트 리스트를 통해 의문의 모몽 3개를 받아갈 수 있습니다."
+      ],
+      "tasks": [
+        "이벤트 기간 내 접속하여 이벤트 리스트에서 '스페셜 썬데이 메이플 선물을 드려요!' 클릭 후 의문의 모몽 3개 수령 (메이플ID당 1회)",
+        "몬스터파크 이용 및 사냥 시 강화/경험치 혜택 활용하기"
+      ],
+      "specRewards": [
+        "의문의 모몽 3개",
+        "어빌리티 재설정 명성치 비용 50% 할인",
+        "주문의 흔적 강화 비용 50% 할인",
+        "스타포스 10성 이하에서 강화 시 1+1",
+        "스타포스 21성 이하 강화 시 파괴 확률 30% 감소",
+        "몬스터파크 클리어 경험치 추가 250%"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "의문의 모몽 3개",
+        "어빌리티 재설정 명성치 비용 50% 할인",
+        "주문의 흔적 강화 비용 50% 할인",
+        "스타포스 10성 이하에서 강화 시 1+1",
+        "스타포스 21성 이하 강화 시 파괴 확률 30% 감소",
+        "몬스터파크 클리어 경험치 추가 250%"
+      ],
+      "requirements": [
+        "이벤트 기간 내 접속 (2026년 12월 27일 00:00 ~ 23:59)",
+        "제로 캐릭터는 스토리 퀘스트 챕터 2 완료 필요",
+        "의문의 모몽 선물은 메이플ID당 1회만 수령 가능"
+      ],
+      "contentHash": "v2:49b41ea1e6988bdf050b394f1e8c5332a2a3918e6563ccd16a12300698a3300f",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T16:51:44.319Z"
+    },
+    {
+      "noticeId": 1452,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "뉴네임 옥션",
+      "url": "https://maplestory.nexon.com/News/Event/1452",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246543710651322",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1223_board/FWTIJU42ISEZ7U9G.png"
+      ],
+      "publishedAt": "2026-12-23",
+      "eventStart": "2026-12-23T10:00+09:00",
+      "eventEnd": "2027-01-13T23:59+09:00",
+      "exchangeEnd": "2027-01-13T23:59:00+09:00",
+      "exchangeEvidence": "2026년 12월 23일(수) 오전 10시 ~ 2027년 1월 13일(수) 오후 11시 59분",
+      "summaryLines": [
+        "뉴네임 옥션을 통해 원하는 캐릭터 이름을 메이플포인트로 입찰하거나 판매할 수 있습니다.",
+        "판매 시 최소 입찰가 3만 메이플포인트로 시작하며 등록 보증금과 이름 변경료가 차감됩니다.",
+        "낙찰 시 판매 대금에서 판매 수수료 30%가 차감되며, 구매한 캐릭터 이름은 즉시 변경됩니다."
+      ],
+      "tasks": [
+        "마을의 NPC 미스터 뉴네임 또는 이벤트 리스트를 통해 뉴네임 옥션 입장",
+        "캐릭터 이름 판매 시 최소 입찰가와 등록 시간, 새로운 캐릭터 이름을 설정하여 등록",
+        "캐릭터 이름 구매 시 원하는 캐릭터 이름을 검색하여 입찰가 작성 후 참여"
+      ],
+      "costType": "meso_or_point",
+      "costSummary": "최소 입찰가 3만 메이플포인트 및 등록 보증금, 이름 변경료 15,000 메이플포인트 필요, 판매 시 수수료 30% 차감",
+      "requirements": [
+        "10레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 캐릭터 (구매 기준)",
+        "캐릭터 생성으로부터 3개월이 지나고 캐릭터 이름을 변경한 시점으로부터 7일이 지난 캐릭터 (판매 기준)",
+        "챌린저스 월드에서는 뉴네임 옥션 이용 불가"
+      ],
+      "contentHash": "v2:5c0525a49b05f94896a50c7fd4183f1d32e73ecb7ac2426b976eb1dc4cfa2752",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1449,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - 챌린저스 월드 시즌 5",
+      "url": "https://maplestory.nexon.com/News/Event/1449",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5125188872363312598",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/V52ZAVD2M1YYNM87.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_25C8A3B07DEEE6AB.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_EBA5D544281DA825.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_83685D972C774EE6.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_6EAEB461E35BE32E.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_34A3F7387E58B37A.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-18T04:00+09:00",
+      "exchangeEnd": "2027-03-18T04:00:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-03-18T04:00+09:00",
+      "summaryLines": [
+        "챌린저스 월드 시즌 5에서 주간 성장, 시즌, 보스, 레벨 미션을 수행하고 티어별 특별 보상을 획득하세요.",
+        "솔 에르다, 특수 스킬 반지, 각종 강화권 및 성장 비약 등 풍성한 스펙업 보상이 제공됩니다.",
+        "훈장, 가구, 심볼 페인팅 및 휘장로이드 등 다양한 치장 및 코디 보상도 함께 획득할 수 있습니다.",
+        "이벤트 기간 동안 미션을 진행하고 챌린저스 월드 리프를 통해 본 월드로 캐릭터를 이동할 수 있습니다."
+      ],
+      "tasks": [
+        "주간 성장 미션 수행",
+        "시즌 미션 달성",
+        "보스 미션 클리어",
+        "레벨 미션 달성",
+        "챌린저스 월드 티어 달성"
+      ],
+      "specRewards": [
+        "솔 에르다 및 솔 에르다 조각",
+        "챌린저스 3레벨/4레벨 특수 스킬 반지 선택권",
+        "카르마 레전드리 잠재능력 부여 스크롤 100%",
+        "200레벨 / 250레벨 달성의 비약",
+        "메멘토 방어구 스타포스 18성 강화권 (200제)",
+        "솔 야누스 스킬 강화권 (20레벨)"
+      ],
+      "cosmeticRewards": [
+        "챌린저스 휘장로이드 교환권",
+        "챌린저스 월드 훈장 및 칭호",
+        "챌린저스 가구 교환권",
+        "심볼 페인팅",
+        "페어리 하트"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "솔 에르다 및 솔 에르다 조각",
+        "챌린저스 3레벨/4레벨 특수 스킬 반지 선택권",
+        "카르마 레전드리 잠재능력 부여 스크롤 100%",
+        "200레벨 / 250레벨 달성의 비약",
+        "메멘토 방어구 스타포스 18성 강화권 (200제)",
+        "솔 야누스 스킬 강화권 (20레벨)"
+      ],
+      "requirements": [],
+      "contentHash": "v2:9ca03bdb6afbfb94826c7e0887b5abfaf2dfed6de91cfa9a9c0621029bdfcddc",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1448,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - 챌린저스 길드 아레나",
+      "url": "https://maplestory.nexon.com/News/Event/1448",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592069283513696",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_3.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_4.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_5.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-14T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "집결의 종은 매주 정산 후 수령 가능 개수가 쌓이며, 2027년 3월 17일(수) 오후 11시 59분까지 챌린저스 월드에서 이벤트 리스트 내 [주간 보상 받기]를 눌러 원하는 개수만큼 수령할 수 있습니다.",
+      "summaryLines": [
+        "챌린저스 월드에서 진행되는 길드 단위 경쟁 이벤트 챌린저스 길드 아레나입니다.",
+        "기사의 증명 펀치킹, 주간 대항전, 토너먼트, 승부 예측 등 다양한 콘텐츠가 진행됩니다.",
+        "콘텐츠 결과에 따라 주간 보상과 다양한 시즌 보상 및 치장 아이템을 획득할 수 있습니다."
+      ],
+      "tasks": [
+        "기사의 증명 펀치킹 및 주간 대항전 참여",
+        "토너먼트 승부 예측 참여",
+        "이벤트 리스트 내 [주간 보상 받기] 버튼을 통해 집결의 종 수령"
+      ],
+      "specRewards": [
+        "집결의 종",
+        "챌린저스의 예언자 칭호 교환권"
+      ],
+      "cosmeticRewards": [
+        "라디언트 로드 세트 상자",
+        "정복자 훈장 교환권",
+        "챌린저스 정복자의 의자",
+        "노블레스 길드 스킬 데미지 스킨",
+        "아이리스 컷인 이펙트 획득권",
+        "아이리스의 알현실 커스텀 배경 교환권"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "집결의 종",
+        "챌린저스의 예언자 칭호 교환권",
+        "라디언트 로드 세트 상자",
+        "정복자 훈장 교환권",
+        "챌린저스 정복자의 의자",
+        "노블레스 길드 스킬 데미지 스킨"
+      ],
+      "requirements": [
+        "챌린저스 월드 캐릭터"
+      ],
+      "contentHash": "v2:1fdeb385216d622ff141a5a6c221d3f16d723e3bd9e5b85c8816b75855c3d18c",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1447,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[시즌 보스] - 시즌 보스 힐데 격파 이벤트",
+      "url": "https://maplestory.nexon.com/News/Event/1447",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246586660324129",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/PO2FDDM36E2XCPBD.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_50E53442C27AD3F7.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_2325F1F3486BFA5D.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_A3A3B57CEE0161CA.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-18T02:00:00+09:00",
+      "exchangeEvidence": "보상 수령 기간 : 2026년 12월 17일(수) 점검 후 ~ 2027년 3월 18일(목) 오전 2시",
+      "summaryLines": [
+        "신규 시즌 보스 힐데를 노말, 하드, 익스트림 난이도 중 1회 이상 격파하여 보상을 획득할 수 있습니다.",
+        "이벤트 기간 내에 이벤트 리스트에서 사증 보스 힐데를 선택하고 참여하기 버튼을 눌러 진행할 수 있습니다.",
+        "난이도별 격파 보상으로는 단절의 집행자 및 결속의 계승자 의상 세트, 소울 상자, 각종 치장 및 이펙트 교환권이 지급됩니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 시즌 보스 사증 보스 힐데 선택 후 참여하기 버튼 클릭",
+        "1인 파티로 노말, 하드, 익스트림 난이도의 힐데 1회 이상 격파 성공"
+      ],
+      "specRewards": [
+        "위대한 힐데의 소울 상자"
+      ],
+      "cosmeticRewards": [
+        "단절의 집행자 성형/헤어 쿠폰 교환권",
+        "단절의 집행자 의상 세트 교환권",
+        "결속의 계승자 의상 세트 교환권",
+        "단절의 집행자 명찰/말풍선 반지 교환권",
+        "합동: 맞닿은 단절 피니시 어택 이펙트 교환권",
+        "백야의 관문 커스텀 배경 교환권"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "위대한 힐데의 소울 상자",
+        "단절의 집행자 성형/헤어 쿠폰 교환권",
+        "단절의 집행자 의상 세트 교환권",
+        "결속의 계승자 의상 세트 교환권",
+        "단절의 집행자 명찰/말풍선 반지 교환권",
+        "합동: 맞닿은 단절 피니시 어택 이펙트 교환권"
+      ],
+      "requirements": [
+        "챌린저스 월드 270레벨 이상의 캐릭터 또는 챌린저스 월드 270레벨 이상의 스토리 퀘스트 챕터 2를 모두 완료한 계정"
+      ],
+      "contentHash": "v2:12479bb7250d1fd8074d685b332ffd31acbdfbd7ea391a4f8075919948877571",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1446,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - 아이템 버닝 PLUS",
+      "url": "https://maplestory.nexon.com/News/Event/1446",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016150379070676",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/261217_MSHSR75BA9S2ATU2.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-05-26T23:59:00+09:00",
+      "exchangeEvidence": "2027년 5월 26일(수) 오후 11시 59분까지만 사용할 수 있는 기간제 아이템입니다.",
+      "summaryLines": [
+        "챌린저스 월드에서 진행되는 '아이템 버닝 PLUS' 이벤트로 직업에 맞는 전용 장비를 지급받고 성장시킬 수 있습니다.",
+        "레벨 달성 및 보스 처치 미션을 수행하여 도전자의 장비를 1단계부터 10단계까지 강화할 수 있습니다.",
+        "매주 레벨 범위 몬스터 2,000마리 처치 및 보스 격파 미션을 통해 '도전의 문장'을 획득하고 추가 보상을 얻을 수 있습니다.",
+        "메이플포인트를 사용하여 주간 사냥 미션 패스를 활성화할 경우 추가적인 혜택과 미션 완료를 이용할 수 있습니다."
+      ],
+      "tasks": [
+        "또 하나의 힘, 아케인포스 퀘스트 완료 후 이벤트 리스트에서 '아이템 버닝 PLUS' 클릭하여 참여",
+        "레벨 달성 미션 수행 (225레벨, 250레벨, 260레벨 ~ 280레벨)",
+        "보스 처치 미션 수행 (스우, 루시드, 윌, 데미안, 가디언 엔젤 슬라임, 진 힐라, 더스크, 칼로스 등 격파)",
+        "레벨 범위 몬스터 2,000마리 처치 (매주)",
+        "보스 1회 처치 미션 및 주간 보스 처치 미션 수행"
+      ],
+      "specRewards": [
+        "도전자의 장비 8종 (무기/모자/상의/하의/장갑/신발/숄더/어깨장식)",
+        "솔 에르다 조각 15개",
+        "스타포스 강화 및 에픽/유니크/레전드리 잠재능력 부여",
+        "주문의 흔적 강화 효과"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "기본 참여 무료, 주간 사냥 미션 패스 활성화 시 6,500 메이플포인트 필요",
+      "rewards": [
+        "도전자의 장비 8종 (무기/모자/상의/하의/장갑/신발/숄더/어깨장식)",
+        "솔 에르다 조각 15개",
+        "스타포스 강화 및 에픽/유니크/레전드리 잠재능력 부여",
+        "주문의 흔적 강화 효과"
+      ],
+      "requirements": [
+        "챌린저스, 챌린저스2, 챌린저스3, 챌린저스4 월드에서 생성된 200레벨 이상 캐릭터",
+        "스토리 퀘스트 챕터 2를 완료한 200레벨 이상 제로 캐릭터",
+        "메이플 ID 내 1개의 캐릭터만 참여 가능",
+        "2026년 12월 17일(목) 점검 후 생성된 캐릭터만 참여 가능"
+      ],
+      "contentHash": "v2:0f43e84e17571a426a60fe970df47f212487d6030abc9a0324e749e423cdeea0",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1445,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - HEXA 버닝",
+      "url": "https://maplestory.nexon.com/News/Event/1445",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958547751208263",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/BRKUN9W2G9U1WUHP.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "솔 에르다 광산 입장권은 2027년 3월 16일 (목) 오전 2시까지 사용 가능하며, 교환 불가 아이템입니다.",
+      "summaryLines": [
+        "챌린저스 월드에서 HEXA 버닝 캐릭터를 지정하여 HEXA 스킬 및 스탯 강화, 주간 보스 및 레벨 범위 몬스터 처치를 통해 솔 에르다와 솔 에르다 조각을 획득할 수 있습니다.",
+        "솔 에르다의 흔적을 모아 솔 에르다 광산 입장권으로 교환하여 추가 보상을 획득할 수 있습니다.",
+        "이벤트 기간은 2026년 12월 17일 점검 후부터 2027년 3월 17일 오후 11시 59분까지입니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 HEXA 버닝 캐릭터 지정 (명의당 1개 캐릭터)",
+        "HEXA 스킬에 솔 에르다 사용하기 (누적 최대 200개)",
+        "HEXA 스킬에 솔 에르다 조각 사용하기 (누적 최대 10,000개)",
+        "HEXA 스탯 코어 I, II, III, IV 20레벨 달성하기",
+        "매주 레벨 범위 몬스터 및 주간 보스를 처치하여 솔 에르다의 흔적 획득하기"
+      ],
+      "specRewards": [
+        "솔 에르다",
+        "솔 에르다 조각",
+        "솔 에르다 광산 입장권",
+        "희미한 솔 에르다의 기운"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "솔 에르다",
+        "솔 에르다 조각",
+        "솔 에르다 광산 입장권",
+        "희미한 솔 에르다의 기운"
+      ],
+      "requirements": [
+        "챌린저스 월드 내 '제6차 새로운 힘' 퀘스트를 완료한 260레벨 이상 캐릭터",
+        "명의 내 1개 캐릭터만 참여 가능"
+      ],
+      "contentHash": "v2:183f16deab6ca49ede690d7d7681282c5e14e43adfaf67ee9c62508b8e15008d",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1444,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - 챌린저스 패스",
+      "url": "https://maplestory.nexon.com/News/Event/1444",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476825373083420",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "챌린저스 월드에서 진행되는 챌린저스 패스 이벤트입니다.",
+        "미션을 달성하여 레벨을 올리고 각종 육성 및 스펙업 보상을 획득할 수 있습니다.",
+        "기본 무료 보상 외에도 프리미엄 패스 구매 시 추가 보상을 수령할 수 있습니다."
+      ],
+      "tasks": [
+        "챌린저스 월드 미션 수행을 통한 패스 경험치 획득 및 보상 수령"
+      ],
+      "specRewards": [
+        "솔 에르다/솔 에르다 조각 선택권",
+        "선택 심볼 교환권",
+        "경험치 4배 쿠폰 (30분)",
+        "상급 EXP 교환권",
+        "카르마 블랙 큐브 / 카르마 화이트 에디셔널 큐브",
+        "카르마 검은 환생의 불꽃"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "무료 참여 가능 (챌린저스 프리미엄 패스 구매 시 캐시 또는 메이플포인트 유료 구매 필요)",
+      "rewards": [
+        "솔 에르다/솔 에르다 조각 선택권",
+        "선택 심볼 교환권",
+        "경험치 4배 쿠폰 (30분)",
+        "상급 EXP 교환권",
+        "카르마 블랙 큐브 / 카르마 화이트 에디셔널 큐브",
+        "카르마 검은 환생의 불꽃"
+      ],
+      "requirements": [
+        "챌린저스 월드 캐릭터"
+      ],
+      "contentHash": "v2:0fbce32b238f0c971b109c05a2ef6fbb0887ab5ff56c74b25a7f480597d0dacd",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T22:25:03.937Z"
+    },
+    {
+      "noticeId": 1443,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "하이퍼 버닝 MAX & 하이퍼 블링크",
+      "url": "https://maplestory.nexon.com/News/Event/1443",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620785709802849487",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/VT0HLXS24VYW0BHR.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-03-17T23:59+09:00",
+      "summaryLines": [
+        "하이퍼 버닝 MAX 이벤트 기간 동안 지정된 캐릭터는 1+2 레벨업 혜택과 레벨 달성 보상을 획득할 수 있습니다.",
+        "하이퍼 블링크 콘텐츠를 통해 다양한 레벨별 미션과 성장 보상을 추가로 얻을 수 있습니다.",
+        "아케인심볼, 어센틱심볼, 이벤트 링, 각종 장비 및 코디 아이템 등 풍성한 보상이 제공됩니다."
+      ],
+      "tasks": [
+        "하이퍼 버닝 MAX 캐릭터 설정 및 지정",
+        "이벤트 기간 내 목표 레벨 달성 및 보상 수령",
+        "하이퍼 블링크 참여 조건 달성 및 미션 수행"
+      ],
+      "specRewards": [
+        "기간제 15성 루타비스 세트 상자",
+        "아케인심볼 (소멸의 여로, 츄츄 아일랜드, 레헬른, 아르카나, 모라스, 에스페라 등)",
+        "어센틱심볼: 세르니움",
+        "경험의 코어 젬스톤",
+        "이터널 플레임 링 교환권",
+        "레전드리 서큘레이터"
+      ],
+      "cosmeticRewards": [
+        "찬란한 모자(펫)",
+        "슈피겔만의 모자 의자",
+        "슈피겔만의 찬란한 모자 이펙트",
+        "하이퍼 버닝 의상 교환권",
+        "HYPER BURNING MAX 훈장"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "기간제 15성 루타비스 세트 상자",
+        "아케인심볼 (소멸의 여로, 츄츄 아일랜드, 레헬른, 아르카나, 모라스, 에스페라 등)",
+        "어센틱심볼: 세르니움",
+        "경험의 코어 젬스톤",
+        "이터널 플레임 링 교환권",
+        "레전드리 서큘레이터"
+      ],
+      "requirements": [],
+      "contentHash": "v2:27ccdecbbed7973b26e791c6ffb69b38a981a67660e52fa2821c2a05f15a8e52",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1441,
+      "sourceBoard": "event",
+      "eventCategory": "cashshop",
+      "title": "루나 쁘띠 링크",
+      "url": "https://maplestory.nexon.com/News/Event/1441",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016184738808602",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/AK7UF36VM80URMPC.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "2027년 3월 1정(수) 오후 11시 59분",
+      "summaryLines": [
+        "루나 쁘띠 펫과 펫장비, 루나 파워업 스킬을 동일한 그룹의 챌린저스 월드와 연동하여 사용할 수 있습니다.",
+        "루나 파워업 스킬을 보유한 원본 월드 캐릭터로 접속해 이벤트 리스트에서 링크하기를 진행하세요.",
+        "챌린저스 월드 캐릭터로 접속 후 펫 슬롯에서 월드 링크 슬롯을 선택하여 링크를 활성화할 수 있습니다."
+      ],
+      "tasks": [
+        "루나 파워업 스킬을 획득한 원본 월드 캐릭터로 접속",
+        "이벤트 리스트 - 캐시탭에서 루나 쁘띠 링크 클릭 후 링크하기 버튼 누르기",
+        "동일한 그룹의 챌린저스 월드 내 캐릭터로 접속",
+        "펫 슬롯에서 월드 링크 슬롯 선택하기"
+      ],
+      "cosmeticRewards": [
+        "루나 쁘띠 펫 및 펫장비",
+        "루나 쁘띠 스킬"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "루나 쁘띠 펫 및 펫장비",
+        "루나 쁘띠 스킬"
+      ],
+      "requirements": [
+        "루나 파워업 스킬을 보유한 기존 월드의 모든 캐릭터",
+        "루나 파워업 스킬을 보유한 월드와 같은 그룹의 챌린저스 월드 캐릭터",
+        "같은 그룹의 챌린저스 월드에 캐릭터가 없는 계정은 링크 불가"
+      ],
+      "contentHash": "v2:4c93fc14f688caf9b0dd97e09d539de4b44883e2b014ca63ba34281430bfd62f",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1440,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[챌린저스 월드] - 챌린저스 아티팩트",
+      "url": "https://maplestory.nexon.com/News/Event/1440",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4764901005252887234",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/1217_Y1ZIMAGG9PSUE2VC.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "2026년 12월 17일(목) 점정 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "챌린저스 월드에서 주간 미션을 완료하여 '도전자의 공훈'을 획득하고 아티팩트를 성장시킬 수 있습니다.",
+        "아티팩트를 강화하면 주스탯, 공격력/마력, 버프 지속시간 등 다양한 능력치가 상승합니다.",
+        "메소샵을 이용하거나 선택형 아티팩트 패스를 구매하여 추가 재화를 얻을 수 있습니다."
+      ],
+      "tasks": [
+        "심볼 일일 퀘스트, 몬스터파크, 주간 보스 클리어 등 주간 미션 완료",
+        "레벨 범위 몬스터 처치 미션 완료",
+        "아티팩트 패널에서 도전자의 공훈을 사용하여 아티팩트 강화",
+        "메소샵에서 1,000만 메소당 도전자의 공훈 1개 구매 (주간 최대 10개)",
+        "아티팩트 패스 이용 시 1회당 1,000 메이플포인트 소모하여 도전자의 공훈 획득"
+      ],
+      "specRewards": [
+        "주스탯 및 부스탯 증가",
+        "공격력 및 마력 증가",
+        "주스탯% 및 버프 지속시간 증가",
+        "재사용 대기시간 미적용 효과"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "기본 무료, 메소 사용 가능 및 아티팩트 패스 이용 시 1회당 1,000 메이플포인트 소모",
+      "rewards": [
+        "주스탯 및 부스탯 증가",
+        "공격력 및 마력 증가",
+        "주스탯% 및 버프 지속시간 증가",
+        "재사용 대기시간 미적용 효과"
+      ],
+      "requirements": [
+        "챌린저스 월드 생성 캐릭터",
+        "또 하나의 힘, 아케인포스 퀘스트 완료 또는 레벨 200 이상 캐릭터",
+        "스토리 퀘스트 챕터 2 완료",
+        "명의 내 1개 메이플ID만 참여 가능"
+      ],
+      "contentHash": "v2:d2a7baebf9cb683ca58f1e4b08b69289976d0d577235a86bfb8bcc0a8fd56c9d",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1439,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[사냥 이벤트] - D.Va의 긴급 구조 신호",
+      "url": "https://maplestory.nexon.com/News/Event/1439",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246474991174749",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/2F3D1132F9FB2841.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-02-17T23:59:00+09:00",
+      "exchangeEvidence": "보상은 2027년 2월 17일(수) 오후 11시 59분 전까지만 수령(메이플ID당 1회)할 수 있으며",
+      "summaryLines": [
+        "레벨 범위 몬스터를 처치해 충전되는 'D.Va 메카 가동!' 스킬을 활용해 사냥 경험치와 다양한 치장 보상을 획득할 수 있는 인게임 이벤트입니다.",
+        "매일 일정 횟수 충전되는 스킬을 사용하고 누적 발송 횟수에 따라 헤어, 성형, 코디 교환권을 보상으로 받을 수 있습니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 'D.Va의 긴급 구조 신호' 선택 및 참여하기",
+        "레벨 범위 몬스터 500마리 처치하여 'D.Va 메카 가동!' 스킬 활성화 (매일)",
+        "충전된 'D.Va 메카 가동!' 스킬 및 '자폭' 스킬 사용하기"
+      ],
+      "cosmeticRewards": [
+        "D.Va 헤드셋 교환권",
+        "D.Va 메카 슈트 교환권",
+        "D.Va 메카 장갑 교환권",
+        "D.Va 메카 슈즈 교환권",
+        "D.Va 헤어 쿠폰",
+        "D.Va 성형 쿠폰"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "D.Va 헤드셋 교환권",
+        "D.Va 메카 슈트 교환권",
+        "D.Va 메카 장갑 교환권",
+        "D.Va 메카 슈즈 교환권",
+        "D.Va 헤어 쿠폰",
+        "D.Va 성형 쿠폰"
+      ],
+      "requirements": [
+        "10레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터"
+      ],
+      "contentHash": "v2:b877399472bb4eb4a2b6a75d970f3469795e6486d7239bbce15e385d2e9e1234",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1438,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[리마스터 이벤트] - D.Va와 함께 MEKA 출격!",
+      "url": "https://maplestory.nexon.com/News/Event/1438",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958479031731811",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/HSMVV97ADOXW3LTZ.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": "2027-02-17T23:59:00+09:00",
+      "exchangeEvidence": "이벤트가 종료되기 전인 2027년 2월 17일(수) 오후 11시 59분까지 꼭 버튼을 눌러 수령 가능한 보상을 모두 받아주세요.",
+      "summaryLines": [
+        "레벨 범위 몬스터 1,000마리를 처치하고 일일 출석을 완료하여 D.Va 및 오버워치 콜라보 보상을 획득하는 이벤트입니다.",
+        "미처 완료하지 못한 출석 기록은 3,000 메이플포인트를 소모하는 MEKA PASS를 통해 완료할 수 있습니다.",
+        "모든 보상은 메이플ID당 1회, 101레벨 이상의 캐릭터로 수령 가능합니다."
+      ],
+      "tasks": [
+        "레벨 범위 몬스터 1,000마리 처치 후 [참여하기] 버튼 클릭 (매일 1회)",
+        "미완료 일차 발생 시 MEKA PASS 1회 사용 (3,000 메이플포인트 소모)"
+      ],
+      "specRewards": [
+        "게임을 하면 이겨야지! 칭호 교환권",
+        "MEKA 훈장 교환권"
+      ],
+      "cosmeticRewards": [
+        "D.Va 메카닉 스킨 교환권",
+        "트랜지션냥 펫 패키지",
+        "사랑을 담아서 D.Va! 의자",
+        "메카닉 체키로이드 교환권",
+        "D.Va 데미지 스킨 (유닛)",
+        "메카 출격 준비! 라이딩 (영구) 교환권"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "기본 무료 (미완료 일차 MEKA PASS 사용 시 1회당 3,000 메이플포인트)",
+      "rewards": [
+        "게임을 하면 이겨야지! 칭호 교환권",
+        "MEKA 훈장 교환권",
+        "D.Va 메카닉 스킨 교환권",
+        "트랜지션냥 펫 패키지",
+        "사랑을 담아서 D.Va! 의자",
+        "메카닉 체키로이드 교환권"
+      ],
+      "requirements": [
+        "모든 메카닉 캐릭터",
+        "101레벨 이상 캐릭터 (제로는 스토리 퀘스트 Chapter 2 완료)",
+        "메이플ID당 1회 수령 가능"
+      ],
+      "contentHash": "v2:b33a7c674ac95bf58ad75f41253d8a61d44dfb096235b190a55974ce7d84dc78",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1437,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[육성 지원 이벤트] - 워밍업 챌린지",
+      "url": "https://maplestory.nexon.com/News/Event/1437",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131385699566400",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/4G7SUA02SHA4847B.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "이벤트 종료일(2027년 3월 17일(수) 오후 11시 59분) 전까지 수령 가능한 보상을 모두 수령해주세요.",
+      "summaryLines": [
+        "2026년 12월 17일 점검 이후 신규 생성한 캐릭터로 다양한 미션을 달성하여 보상을 획득할 수 있습니다.",
+        "캐릭터 최초 생성, 5차 전직, 250레벨 달성, 6차 전직, 벨룸(카오스) 1인 격파, 루시드(이지) 1인 격파 미션으로 구성되어 있습니다.",
+        "경험치 4배 쿠폰, 아케인심볼, 솔 에르다/조각 선택권, 각종 강화 스크롤 및 코디 아이템을 보상으로 제공합니다."
+      ],
+      "tasks": [
+        "캐릭터 최초 생성 완료",
+        "5차 전직 완료",
+        "250레벨 달성",
+        "6차 전직 완료",
+        "벨룸(카오스) 및 루시드(이지) 1인 격파"
+      ],
+      "specRewards": [
+        "경험치 4배 쿠폰 (30분)",
+        "경험의 코어 젬스톤",
+        "선택 아케인심볼 교환권 및 선택 심볼 교환권",
+        "이벤트 링 3종 선택권 및 전용 강화 아이템",
+        "솔 에르다 / 솔 에르다 조각 선택권",
+        "유니크 엠블렘/보조무기 상자 및 각종 카르마 잠재능력/환생의 불꽃"
+      ],
+      "cosmeticRewards": [
+        "달콤한 정령(30일) 상자",
+        "은빛 일러스트 의뢰 티켓",
+        "난생 처음 세트 (코디)",
+        "우리의 단풍나무 의자"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "경험치 4배 쿠폰 (30분)",
+        "경험의 코어 젬스톤",
+        "선택 아케인심볼 교환권 및 선택 심볼 교환권",
+        "이벤트 링 3종 선택권 및 전용 강화 아이템",
+        "솔 에르다 / 솔 에르다 조각 선택권",
+        "유니크 엠블렘/보조무기 상자 및 각종 카르마 잠재능력/환생의 불꽃"
+      ],
+      "requirements": [
+        "2026년 12월 17일(목) 점검 후 생성된 캐릭터로만 참여 가능",
+        "메이플ID당 1회 참여 가능"
+      ],
+      "contentHash": "v2:b38210532a31a7baeb4a57a02f71f5a4839b82bb35ec7ff29c6d2024e5f47dc4",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1434,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[협동 이벤트] - 아르크스 스노우 러시",
+      "url": "https://maplestory.nexon.com/News/Event/1434",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304129158644821",
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": "2027-02-17T23:59:00+09:00",
+      "exchangeEvidence": "이벤트가 종료되는 2027년 2월 17일(수) 오후 11시 59분까지 수령 가능한 보상을 모두 받아주세요.",
+      "summaryLines": [
+        "레벨 범위 몬스터를 처치하여 증기 블래스터를 충전하고 깃발을 사용해 지도의 눈을 녹이는 협동 이벤트입니다.",
+        "주간 미션을 완료하고 획득한 튜닝키트와 열쇠로 러스티의 증기 엔진 버프 효과를 활성화하고 금고와 상자 보상을 받을 수 있습니다.",
+        "9,900 메이플포인트를 사용해 튜닝키트 플러스를 구매하면 주차별 러스티의 증기 엔진 버프 효과를 추가로 활성화할 수 있습니다."
+      ],
+      "tasks": [
+        "레벨 범위 몬스터 2,000마리 처치하여 증기 블래스터 1개 충전 및 사용",
+        "지도의 눈을 녹이기 위해 획득한 깃발 사용",
+        "레벨 범위 몬스터를 처치하여 주간 여원 미션 달성 (최대 30,000마리)",
+        "러스티의 튜닝키트를 사용해 러스티의 증기 엔진 버프 단계 활성화",
+        "(선택) 9,900 메이플포인트로 튜닝키트 플러스 구매 후 버프 추가 활성화"
+      ],
+      "specRewards": [
+        "얼어붙은 폭실리언 결정",
+        "혹한의 폭실리언 결정",
+        "러스티의 증기 엔진 버프 (심볼 추가 지급, 에픽 던전 경험치+, 솔 에르다 획득량+)"
+      ],
+      "cosmeticRewards": [
+        "러스티의 황금 삽 교환권",
+        "러스티의 다이아 삽 교환권"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "무료 (선택: 러스티의 튜닝키트 플러스 9,900 메이플포인트)",
+      "rewards": [
+        "얼어붙은 폭실리언 결정",
+        "혹한의 폭실리언 결정",
+        "러스티의 증기 엔진 버프 (심볼 추가 지급, 에픽 던전 경험치+, 솔 에르다 획득량+)",
+        "러스티의 황금 삽 교환권",
+        "러스티의 다이아 삽 교환권"
+      ],
+      "requirements": [
+        "101레벨 이상 캐릭터 또는 스토리 퀘스트 Chapter 2를 완료한 제로 캐릭터",
+        "'사막에 눈이 내리면' 이벤트 참여 캐릭터",
+        "Yellow 메이플ID 참여 불가"
+      ],
+      "contentHash": "v2:4618500095cbcda62fd39cba3c235ac9018b0b953eaaa70cfefb5414bb1c4733",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-27T22:25:03.937Z"
+    },
+    {
+      "noticeId": 1433,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[이벤트 샵] - 교역 주화 상점& 아르크스의 보안관",
+      "url": "https://maplestory.nexon.com/News/Event/1433",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476906977461406",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/DPXJMYYVBQ1ZIKWJ.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": "2027-02-17T23:59:00+09:00",
+      "exchangeEvidence": "이벤트 기간: 2026-12-17T09:00+09:00 ~ 2027-02-17T23:59+09:00",
+      "summaryLines": [
+        "교역 주화와 보안관 뱃지를 모아 다양한 상점에서 아이템을 교환할 수 있는 이벤트입니다.",
+        "교역 콘텐츠 및 보스 처치 등 미션을 통해 주화와 뱃지를 획득할 수 있습니다.",
+        "상점을 통해 솔 에르다, 큐브, 심볼 등 스펙업 아이템과 코디 및 치장 아이템을 획득할 수 있습니다."
+      ],
+      "tasks": [
+        "교역 콘텐츠 진행을 통해 교역 주화 획득",
+        "지정된 보스 격파를 통해 보안관 뱃지 획득",
+        "상점에서 교역 주화 및 보안관 뱃지를 사용하여 아이템 구매"
+      ],
+      "specRewards": [
+        "솔 에르다",
+        "카르마 블랙 큐브",
+        "카르마 화이트 에디셔널 큐브",
+        "카르마 유니크 잠재능력 부여스크롤 100%",
+        "익스트림 성장의 비약",
+        "경험치 4배 쿠폰 (30분)"
+      ],
+      "cosmeticRewards": [
+        "어센던트 펄스 링",
+        "뽀송 꽃잎 스킨 안드로이드 변경권",
+        "오로라 보석 라이딩 (영구) 교환권",
+        "눈 내리는 스노우볼 의자",
+        "산타 핑크빈 채팅 이모티콘",
+        "하트 눈사람 퍼코트 교환권"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "솔 에르다",
+        "카르마 블랙 큐브",
+        "카르마 화이트 에디셔널 큐브",
+        "카르마 유니크 잠재능력 부여스크롤 100%",
+        "익스트림 성장의 비약",
+        "경험치 4배 쿠폰 (30분)"
+      ],
+      "requirements": [],
+      "contentHash": "v2:496397badda4d3bf7e1327d2aa38d22d0e0e4097a6099bcbd2dc2b7a467cb940",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1432,
+      "sourceBoard": "event",
+      "eventCategory": "cashshop",
+      "title": "닉네임 익스프레스",
+      "url": "https://maplestory.nexon.com/News/Event/1432",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843419804893945",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/VD6XBTXW2AGOFAOD.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "이벤트가 종료되기 전인 2027년 1월 20일(수) 오후 11시 59분까지 꼭 추출한 이름을 적용해 주세요.",
+      "summaryLines": [
+        "보유한 캐릭터의 이름을 다른 캐릭터로 이동시킬 수 있는 닉네임 익스프레스 이벤트가 진행됩니다.",
+        "이름 추출 시 30,000 메이플포인트가 사용되며, 일반 월드와 챌린저스 월드 간 이동이 지원됩니다.",
+        "이벤트 종료 전까지 추출한 이름을 적용해야 하며, 미적용된 이름은 모두 삭제됩니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 '닉네임 익스프레스' 또는 '챌린저스 닉네임 익스프레스' 이벤트 클릭",
+        "이름 추출을 원하는 캐릭터로 접속하여 '이름을 추출한다' 진행 (30,000 메이플포인트 소모)",
+        "이름 적용을 원하는 캐릭터로 접속하여 '추출한 이름을 적용한다' 진행"
+      ],
+      "costType": "paid",
+      "costSummary": "이름 추출 시 30,000 메이플포인트 사용",
+      "requirements": [
+        "10레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "닉네임 익스프레스와 챌린저스 닉네임 익스프레스는 동시에 이용 불가"
+      ],
+      "contentHash": "v2:9dc4ed1936b7437cae4939acf8d892284a72597f4c4be33e887c5f1297b09a4d",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1442,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "버닝 BEYOND MAX",
+      "url": "https://maplestory.nexon.com/News/Event/1442",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016176148874156",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/J60C7PWGIP8UZTKP.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-18T02:00:00+09:00",
+      "exchangeEvidence": "솔 에르다 조각과 솔 에르다 등은 2027년 3월 18일(목) 오전 2시 전까지 사용이 가능합니다.",
+      "summaryLines": [
+        "260레벨부터 282레벨까지의 캐릭터를 '버닝 BEYOND MAX' 캐릭터로 지정하여 성장을 지원받을 수 있습니다.",
+        "버닝 BEYOND MAX 캐릭터는 284레벨 달성 시까지 1레벨 달성 시마다 +1레벨의 추가 레벨을 획득하는 버프가 상시 적용됩니다.",
+        "달성 레벨에 따라 솔 에르다, 어센틱 심볼, 하이퍼 성장의 비약 (284) 등의 스펙업 보상을 획득할 수 있습니다.",
+        "버닝 플레임 윙즈, 선글라스 교환권 및 칭호 교환권 등의 코디 치장 보상도 함께 지급됩니다."
+      ],
+      "tasks": [
+        "260레벨 ~ 282레벨 캐릭터 중 1개를 버닝 BEYOND MAX 캐릭터로 지정",
+        "이벤트 기간 동안 캐릭터 레벨을 높여 261레벨부터 284레벨까지 구간별 달성 보상 수령"
+      ],
+      "specRewards": [
+        "솔 에르다",
+        "솔 에르다 조각",
+        "어센틱심볼 : 아르크스 5레벨",
+        "어센틱심볼 : 오디움 5레벨",
+        "선택 어센틱심볼 교환권",
+        "하이퍼 성장의 비약 (284)"
+      ],
+      "cosmeticRewards": [
+        "버닝 플레임 윙즈 교환권",
+        "버닝 플레임 선글라스 교환권",
+        "Burning Beyond Max 칭호 교환권"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "솔 에르다",
+        "솔 에르다 조각",
+        "어센틱심볼 : 아르크스 5레벨",
+        "어센틱심볼 : 오디움 5레벨",
+        "선택 어센틱심볼 교환권",
+        "하이퍼 성장의 비약 (284)"
+      ],
+      "requirements": [
+        "260레벨 ~ 282레벨의 캐릭터",
+        "메이플 ID 내 1개의 캐릭터만 참여 가능"
+      ],
+      "contentHash": "v2:3dcad9c3a432aa0cbd651d4aa014c68dfdda8b59b30b4a8abc85593910be9e72",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1436,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[출석 이벤트] - 화이트 아르크스",
+      "url": "https://maplestory.nexon.com/News/Event/1436",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476838257984745",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/Y25J8S2YC1SBN2JO.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": "2027-02-17T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-02-17T23:59+09:00",
+      "summaryLines": [
+        "화이트 아르크스 출석 이벤트와 기후 관측 일지 콘텐츠를 통해 매일 미션을 수행하고 보상을 획득할 수 있습니다.",
+        "기본 출석 보상 외에도 관측 패스와 수집 패스를 통해 추가적인 혜택과 아이템을 얻을 수 있습니다.",
+        "솔 에르다와 심볼, 성장의 비약 등 풍성한 스펙업 보상과 코디 아이템이 준비되어 있습니다."
+      ],
+      "tasks": [
+        "매일 출석 체크 및 일일 기후 관측 진행",
+        "선인장 및 대추야자 드링크를 사용하여 활성화 및 강화"
+      ],
+      "specRewards": [
+        "솔 에르다 / 솔 에르다 조각 선택권",
+        "선택 심볼 교환권",
+        "성장의 비약 (200~269)",
+        "성장의 비약 (200~279)",
+        "카르마 17성 스타포스 강화권 (160제)",
+        "경험의 코어 젬스톤"
+      ],
+      "cosmeticRewards": [
+        "뽀송 홍조/꽃잎 스킨 교환권",
+        "스노우 스위퍼 라이딩(영구) 교환권",
+        "화이트 아르크스 데미지 스킨 (유닛)",
+        "화이트 아르크스 커스텀 배경 교환권",
+        "포근한 아르크스 세트 교환권",
+        "캐릭터 선택창 테마 교환권 - 화이트 아르크스"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "기본 무료 참여, 관측 패스 및 수집 패스 등 선택형 유료 패스 구매 가능 (상세 가격 공지 확인)",
+      "rewards": [
+        "솔 에르다 / 솔 에르다 조각 선택권",
+        "선택 심볼 교환권",
+        "성장의 비약 (200~269)",
+        "성장의 비약 (200~279)",
+        "카르마 17성 스타포스 강화권 (160제)",
+        "경험의 코어 젬스톤"
+      ],
+      "requirements": [],
+      "contentHash": "v2:d51c854d150672c8f63f1974aa70a9c2fdcf04b203e76f09f398b94b0a7bb522",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1435,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "[접속 이벤트] - 사막의 함박눈",
+      "url": "https://maplestory.nexon.com/News/Event/1435",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476906977461405",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MZRBEO8UXW733RMA.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-02-17T23:59+09:00",
+      "exchangeEnd": "2027-02-18T02:00:00+09:00",
+      "exchangeEvidence": "2027년 2월 18일(목) 오전 2시까지 사용 가능합니다.",
+      "summaryLines": [
+        "사막의 함박눈 이벤트맵에 입장하여 일정 시간마다 경험치와 솔 에르다 관련 보상을 자동으로 획득할 수 있습니다.",
+        "획득한 솔 에르다의 눈꽃과 솔 에르다 조각의 눈꽃을 모아 희미한 솔 에르다의 기운 및 솔 에르다 조각으로 교환할 수 있습니다.",
+        "눈꽃 획득 효과는 매주 5시간까지 이용 가능하며 매주 목요일 오전 0시에 초기화됩니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 사막에 눈이 내리면 선택 후 참여하기 버튼 클릭",
+        "이벤트맵 눈 내린 사막의 도시에 입장하여 대기",
+        "사막의 함박눈 UI를 통해 솔 에르다의 눈꽃 및 솔 에르다 조각의 눈꽃을 아이템으로 교환"
+      ],
+      "specRewards": [
+        "레벨에 따른 일정량의 경험치",
+        "솔 에르다의 눈꽃 / 희미한 솔 에르다의 기운",
+        "솔 에르다 조각의 눈꽃 / 솔 에르다 조각 교환권"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "레벨에 따른 일정량의 경험치",
+        "솔 에르다의 눈꽃 / 희미한 솔 에르다의 기운",
+        "솔 에르다 조각의 눈꽃 / 솔 에르다 조각 교환권"
+      ],
+      "requirements": [
+        "사막에 눈이 내리면 이벤트에 참여한 101레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "솔 에르다 및 솔 에르다 조각 교환은 260레벨 이상의 6차 새로운 힘 퀘스트를 완료한 캐릭터만 가능"
+      ],
+      "contentHash": "v2:b5534a12622630ae98d6261a3760fc516795f47d4ba6a43196b349a7f735b979",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 671,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 블루 아카이브 굿즈 컬렉션 Vol.2",
+      "url": "https://maplestory.nexon.com/News/CashShop/671",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5125189155831153227",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_3.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-01-20T23:59+09:00",
+      "summaryLines": [
+        "블루 아카이브 굿즈 컬렉션 Vol.2 캐시 아이템 판매가 시작됩니다.",
+        "다양한 캐릭터의 액션 헤어 쿠폰, 명찰 및 말풍선 반지, 안드로이드, 소울 스킨 등을 획득할 수 있습니다.",
+        "판매 기간은 2026년 12월 17일부터 2027년 1월 20일까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 블루 아카이브 굿즈 컬렉션 Vol.2 상품 구매"
+      ],
+      "cosmeticRewards": [
+        "블루 아카이브 캐릭터 액션 헤어 쿠폰",
+        "나기사 및 이부키 컷인 이펙트 획득권",
+        "안드로이드 및 소울 스킨",
+        "데미지 스킨 및 의자/모자 교환권",
+        "말풍선 반지 및 명찰 교환권"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "블루 아카이브 캐릭터 액션 헤어 쿠폰",
+        "나기사 및 이부키 컷인 이펙트 획득권",
+        "안드로이드 및 소울 스킨",
+        "데미지 스킨 및 의자/모자 교환권",
+        "말풍선 반지 및 명찰 교환권"
+      ],
+      "requirements": [],
+      "contentHash": "v2:40d9de4f449187e292b3fd8db20794f5ff893301b4e86f08763666eeaa3da096",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 670,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 블루 아카이브 코디 컬렉션 Vol.2",
+      "url": "https://maplestory.nexon.com/News/CashShop/670",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620785757047489743",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/261217_7AJOIAL2GTQB2M7I.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간: 2026년 12월 17일(수) 점검 후 ~ 2027년 1월 20일(화) 오후 11시 59분",
+      "summaryLines": [
+        "블루 아카이브 코디 컬렉션 Vol.2 아이템이 캐시샵에 업데이트되었습니다.",
+        "컬렉션 상자를 사용해 프라나, 히나, 아리스 등 다양한 캐릭터 세트와 헤어, 성형 쿠폰을 획득할 수 있습니다.",
+        "누적 사용 횟수에 따라 일루전 링 : 미니 프라나와 명찰·말풍선 반지 교환권을 추가로 획득할 수 있습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 블루 아카이브 코디 컬렉션 Vol.2 상품 구매",
+        "블루 아카이브 코디 컬렉션 Vol.2 10회 사용",
+        "블루 아카이브 코디 컬렉션 Vol.2 15회 사용"
+      ],
+      "cosmeticRewards": [
+        "프라나 세트 코디 (헤어, 성형, 모자, 옷, 구두, 우산, 헤일로)",
+        "히나 세트 코디 (헤어, 성형, 옷, 부츠, 코트, 무기, 장갑, 헤일로)",
+        "아리스 세트 코디 (헤어, 성형, 머리띠, 옷, 운동화, 무기, 헤일로)",
+        "일루전 링 : 미니 프라나",
+        "프라나 명찰 & 말풍선 반지",
+        "기타 블루 아카이브 캐릭터 세트 (히후미, 코하루, 아즈사, 호시노, 시로코, 키사키, 유우카)"
+      ],
+      "costType": "paid",
+      "costSummary": "블루 아카이브 코디 컬렉션 Vol.2 1개 9,900 캐시 / 10개 99,000 캐시",
+      "rewards": [
+        "프라나 세트 코디 (헤어, 성형, 모자, 옷, 구두, 우산, 헤일로)",
+        "히나 세트 코디 (헤어, 성형, 옷, 부츠, 코트, 무기, 장갑, 헤일로)",
+        "아리스 세트 코디 (헤어, 성형, 머리띠, 옷, 운동화, 무기, 헤일로)",
+        "일루전 링 : 미니 프라나",
+        "프라나 명찰 & 말풍선 반지",
+        "기타 블루 아카이브 캐릭터 세트 (히후미, 코하루, 아즈사, 호시노, 시로코, 키사키, 유우카)"
+      ],
+      "requirements": [],
+      "contentHash": "v2:fc3629f2810815b038c3aff0c4a182e09404a9ecd630e1e55f9e99fc82695ead",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 669,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 스페셜 루나 크리스탈",
+      "url": "https://maplestory.nexon.com/News/CashShop/669",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4764900816274327577",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/ZDR30WB6GWFSWP13.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 1월 20일(수) 오후 11시 59분",
+      "summaryLines": [
+        "스페셜 루나 크리스탈을 사용하여 블루 아카이브 세트인 쁘띠 아로나, 쁘띠 프라나, 쁘띠 소라 펫을 획득할 수 있습니다.",
+        "캐시샵에서 전용 펫 장비와 스페셜 루나 크리스탈을 넥슨캐시로 구매할 수 있습니다.",
+        "블루 아카이브 펫 3종을 모두 장착하고 이벤트에 참여하면 특별한 의자 보상을 획득할 수 있습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 스페셜 루나 크리스탈 구매",
+        "스페셜 루나 크리스탈을 사용하여 루나 쁘띠 펫 획득",
+        "쁘띠 블루 아카이브 세트 3종을 장착 후 이벤트 리스트에서 참여하기 버튼 클릭"
+      ],
+      "cosmeticRewards": [
+        "쁘띠 아로나",
+        "쁘띠 프라나",
+        "쁘띠 소라",
+        "쁘띠 아로나의 우산",
+        "쁘띠 프라나의 우산",
+        "쁘띠 소라의 날개"
+      ],
+      "costType": "paid",
+      "costSummary": "스페셜 루나 크리스탈 3,900캐시, 펫장비 각 15,900캐시 (넥슨캐시로만 구매 가능, 메이플포인트 사용 불가)",
+      "rewards": [
+        "쁘띠 아로나",
+        "쁘띠 프라나",
+        "쁘띠 소라",
+        "쁘띠 아로나의 우산",
+        "쁘띠 프라나의 우산",
+        "쁘띠 소라의 날개"
+      ],
+      "requirements": [
+        "메이플ID당 월드별 1회 참여 가능"
+      ],
+      "contentHash": "v2:7aa6334c7a36e501143e9afb3528ae2ff5ed840a5e36244a3f2b65f6fd390da1",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 668,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 제네시스 패스& 제네시스 패스 PLUS",
+      "url": "https://maplestory.nexon.com/News/CashShop/668",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5413419467558355562",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/UCAAZKEPZ6Q0FTGE.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-16T23:59+09:00",
+      "exchangeEnd": "2027-03-16T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-03-16T23:59+09:00",
+      "summaryLines": [
+        "제네시스 패스 및 제네시스 패스 PLUS 상품이 캐시샵에 업데이트되었습니다.",
+        "이벤트 기간은 2026년 12월 17일부터 2027년 3월 16일까지입니다.",
+        "제네시스 패스 PLUS UI를 통해 대적자 코인 상점을 이용할 수 있습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 제네시스 패스 또는 제네시스 패스 PLUS 구매",
+        "제네시스 패스 PLUS UI의 상점 열기 버튼을 클릭하여 대적자 코인 상점 이용"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "requirements": [],
+      "contentHash": "v2:968f3d45d771abbeaf0401a154ad0ac7561490bcf2993d9f070f673cf5b8b83e",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 667,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 몬스터파크 핸즈 이용권",
+      "url": "https://maplestory.nexon.com/News/CashShop/667",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592150887891628",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/99ZXDMO53UMSHCAV.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-16T23:59+09:00",
+      "exchangeEnd": "2027-03-18T23:59:00+09:00",
+      "exchangeEvidence": "사용 기한 : 2027년 3월 17일(수) 오후 11시 59분 이전까지, 보상 수령 기한 : 2027년 3월 18일(목) 점검 전까지",
+      "summaryLines": [
+        "캐시샵에서 9,900 캐시로 몬스터파크 핸즈 이용권을 구매할 수 있습니다.",
+        "모바일 앱 '메이플스즈+'와 연동하여 몬스터파크 핸즈 콘텐츠를 이용하고 경험치 및 아이템을 획득할 수 있습니다.",
+        "이용 시간은 2027년 3월 16일(화)까지 충전 및 사용이 가능하며 보상 수령은 3월 18일 점검 전까지 가능합니다."
+      ],
+      "tasks": [
+        "캐시샵에서 몬스터파크 핸즈 이용권 구매",
+        "모바일 앱 메이플스즈+ 연동 후 몬스터파크 핸즈 이용 시간 충전",
+        "메이플스즈+ 앱 내에서 필드 사냥 진행 및 보상 수령하기"
+      ],
+      "specRewards": [
+        "솔 에르다 조각",
+        "솔 에르다 기운 / 희미한 솔 에르다 기운",
+        "선택 아케인심볼 교환권",
+        "각 지역의 어센틱심볼 교환권",
+        "각 지역의 어센틱코어",
+        "코어 젬스톤"
+      ],
+      "costType": "paid",
+      "costSummary": "9,900 캐시",
+      "rewards": [
+        "솔 에르다 조각",
+        "솔 에르다 기운 / 희미한 솔 에르다 기운",
+        "선택 아케인심볼 교환권",
+        "각 지역의 어센틱심볼 교환권",
+        "각 지역의 어센틱코어",
+        "코어 젬스톤"
+      ],
+      "requirements": [
+        "넥슨캐시로만 구매 가능 (메이플포인트, 마일리지 사용 불가)",
+        "메이플ID당 주간 4개 구매 가능",
+        "5차 전직 완료 및 레벨 200 이상 캐릭터로 구매 및 이용 가능",
+        "시즌이 종료된 챌린저스 월드의 캐릭터는 필드 투입 불가"
+      ],
+      "contentHash": "v2:290f7ab7cba92d70e430d13457e6ed804ac17bdf43b8e537759f2fdbf1d8842b",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 666,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 마족&데몬&레지스탕스",
+      "url": "https://maplestory.nexon.com/News/CashShop/666",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304481345962459",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/J8MLHW4NXKUQFOSM.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "마족, 데몬, 레지스탕스 직업군 콘셉트의 신규 코디 패키지 아이템이 캐시샵에 업데이트되었습니다.",
+        "레테, 데몬 슬레이어, 데몬 어벤져, 블래스터, 배틀메이지, 와일드헌터, 제논, 메카닉 패키지가 판매됩니다.",
+        "판매 기간은 2026년 12월 17일 점검 후부터 2027년 3월 17일 오후 11시 59분까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 원하는 마족, 데몬, 레지스탕스 패키지 상품 구매"
+      ],
+      "cosmeticRewards": [
+        "마족 레테 패키지 (남/여)",
+        "데몬 슬레이어 패키지 (남/여)",
+        "데몬 어벤져 패키지 (남/여)",
+        "레지스탕스 블래스터 패키지 (남/여)",
+        "레지스탕스 배틀메이지 패키지 (남/여)",
+        "레지스탕스 와일드헌터·제논·메카닉 패키지 등"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "마족 레테 패키지 (남/여)",
+        "데몬 슬레이어 패키지 (남/여)",
+        "데몬 어벤져 패키지 (남/여)",
+        "레지스탕스 블래스터 패키지 (남/여)",
+        "레지스탕스 배틀메이지 패키지 (남/여)",
+        "레지스탕스 와일드헌터·제논·메카닉 패키지 등"
+      ],
+      "requirements": [],
+      "contentHash": "v2:c8c73945510dc3e50ee826a90f3da851dc46a37a84d6993c3e07530714060f8f",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 665,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 키네시스&제로&아니마",
+      "url": "https://maplestory.nexon.com/News/CashShop/665",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592339866452376",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/HI8RRJ2GZ0WMK0RU.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "판매기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "키네시스, 제로, 아니마(렌, 라라, 호영) 테마의 신규 코디 패키지가 캐시샵에 출시되었습니다.",
+        "각 패키지는 남녀 성별에 따라 구분되어 판매되며 의상, 모자, 무기 등의 코디 아이템으로 구성되어 있습니다.",
+        "판매 기간은 2026년 12월 17일 점검 후부터 2027년 3월 17일 오후 11시 59분까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 전 직업 일러스트 컬렉션 패키지 구매하기"
+      ],
+      "cosmeticRewards": [
+        "프렌즈 월드 키네시스 교복 및 신발, ESP 리미터 코디 세트",
+        "초월자 제로 슈트 및 슈즈, 라즐리/라피스 무기 코디 세트",
+        "아니마 렌 귀, 백운포, 백혜, 장검 코디 세트",
+        "아니마 라라 뿔, 비단옷, 당혜, 지팡이 코디 세트",
+        "아니마 호영 귀, 도사복, 신발, 흑운선, 망토 코디 세트"
+      ],
+      "costType": "paid",
+      "costSummary": "프렌즈 월드·초월자 패키지 각 9,900캐시, 아니마 렌/라라 패키지 각 12,900캐시, 아니마 호영 패키지 각 15,900캐시",
+      "rewards": [
+        "프렌즈 월드 키네시스 교복 및 신발, ESP 리미터 코디 세트",
+        "초월자 제로 슈트 및 슈즈, 라즐리/라피스 무기 코디 세트",
+        "아니마 렌 귀, 백운포, 백혜, 장검 코디 세트",
+        "아니마 라라 뿔, 비단옷, 당혜, 지팡이 코디 세트",
+        "아니마 호영 귀, 도사복, 신발, 흑운선, 망토 코디 세트"
+      ],
+      "requirements": [],
+      "contentHash": "v2:91e4ad15c7820de4a7be09f9138a02ba8cf7dc46c71c8226cf3c713f46a81b38",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 664,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 :  노바 & 레프",
+      "url": "https://maplestory.nexon.com/News/CashShop/664",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304395446616523",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/UQ4W9QPB1JNOKBG2.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "노바와 레프 직업군의 일러스트 컨셉을 담은 신규 캐시 패키지가 출시되었습니다.",
+        "카이저, 카인, 카데나, 엔젤릭버스터, 아델, 일리움, 칼리, 아크의 패키지 아이템을 만나볼 수 있습니다.",
+        "판매 기간은 2026년 12월 17일 점검 후부터 2027년 3월 17일 오후 11시 59분까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 노바 & 레프 일러스트 컬렉션 패키지 구매하기"
+      ],
+      "cosmeticRewards": [
+        "노바 카이저 패키지",
+        "노바 카인 패키지",
+        "노바 카데나 패키지",
+        "노바 엔젤릭버스터 패키지",
+        "레프 아델 패키지",
+        "레프 일리움 패키지"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "노바 카이저 패키지",
+        "노바 카인 패키지",
+        "노바 카데나 패키지",
+        "노바 엔젤릭버스터 패키지",
+        "레프 아델 패키지",
+        "레프 일리움 패키지"
+      ],
+      "requirements": [],
+      "contentHash": "v2:52504067e53b55e0945a601e2bce85b22addb25e4df2917cceb309e483f36c28",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 663,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 시그너스 & 영웅",
+      "url": "https://maplestory.nexon.com/News/CashShop/663",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131527433486923",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/3FS8B6I0G37ZT4G4.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "전 직업 일러스트 컬렉션 시그너스 및 영웅 콘셉트의 신규 캐시 패키지가 출시되었습니다.",
+        "미하일, 오즈, 이리나, 이카르트, 호크아이, 나인하트, 시그너스 등 시그너스 기사단 패키지를 구매할 수 있습니다.",
+        "아란, 은월, 루미너스, 에반, 메르세데스, 팬텀 등 영웅 캐릭터 콘셉트의 패키지가 함께 판매됩니다."
+      ],
+      "tasks": [
+        "캐시샵에서 원하는 시그너스 및 영웅 패키지 상품 구매"
+      ],
+      "cosmeticRewards": [
+        "시그너스 기사단 패키지 (미하일, 오즈, 이리나, 이카르트, 호크아이, 나인하트, 시그너스)",
+        "영웅 패키지 (아란, 은월, 루미너스, 에반, 메르세데스, 팬텀)"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "시그너스 기사단 패키지 (미하일, 오즈, 이리나, 이카르트, 호크아이, 나인하트, 시그너스)",
+        "영웅 패키지 (아란, 은월, 루미너스, 에반, 메르세데스, 팬텀)"
+      ],
+      "requirements": [],
+      "contentHash": "v2:9ffb5665cc8e903356b2993cb11ceac904f1b407aa108be4df89700cdd2875e6",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 661,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 헤어 쿠폰",
+      "url": "https://maplestory.nexon.com/News/CashShop/661",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016124609266817",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/O36G5TC5T5DUSPCI.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-03-17T23:59+09:00",
+      "summaryLines": [
+        "캐시샵에서 전 직업 일러스트 컬렉션 헤어 쿠폰을 새롭게 선보입니다.",
+        "각 직업별 일러스트 컨셉에 맞춘 다양한 헤어 스타일을 선택하여 변경할 수 있습니다.",
+        "해당 쿠폰은 캐시샵을 통해 기간 한정으로 구매할 수 있습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 전 직업 일러스트 컬렉션 헤어 쿠폰 구매",
+        "쿠폰을 사용하여 원하는 직업 및 캐릭터 헤어 스타일 적용"
+      ],
+      "cosmeticRewards": [
+        "전 직업 일러스트 컬렉션 헤어 (마족, 키네시스, 알파/베타, 카이저, 카데나, 카인, 아델, 일리움, 칼리, 아크, 히어로 등 전 직업 및 기사단장 헤어)"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "전 직업 일러스트 컬렉션 헤어 (마족, 키네시스, 알파/베타, 카이저, 카데나, 카인, 아델, 일리움, 칼리, 아크, 히어로 등 전 직업 및 기사단장 헤어)"
+      ],
+      "requirements": [],
+      "contentHash": "v2:64c9512c0e100548997996cb86a3bf6e58d308135da8387e9e4bb5f35b5c5aa1",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 660,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 헤어 & 성형 쿠폰",
+      "url": "https://maplestory.nexon.com/News/CashShop/660",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131312685122678",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/5VVCCPMDUDNMCAF5.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "진행/판매 기간: 2026-12-17T09:00+09:00 ~ 2027-03-17T23:59+09:00",
+      "summaryLines": [
+        "캐시샵에서 전 직업 헤어 쿠폰과 성형 쿠폰을 구매하여 다양한 스타일로 캐릭터를 변경할 수 있습니다.",
+        "판매 기간은 2026년 12월 17일부터 2027년 3월 17일까지입니다.",
+        "다양한 남녀 헤어 및 성형 아이템이 새롭게 추가 및 갱신되었습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 전 직업 헤어 쿠폰 또는 전 직업 성형 쿠폰 구매",
+        "쿠폰을 사용하여 원하는 헤어 또는 성형으로 변경"
+      ],
+      "cosmeticRewards": [
+        "전 직업 헤어 쿠폰 대상 헤어 목록",
+        "전 직업 성형 쿠폰 대상 얼굴 목록"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "전 직업 헤어 쿠폰 대상 헤어 목록",
+        "전 직업 성형 쿠폰 대상 얼굴 목록"
+      ],
+      "requirements": [],
+      "contentHash": "v2:f4fe0ca39f13db094896e4f7bfbc888d139947a939ad40a4cb6b699be5127965",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 659,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 메이플스토리 보스 컬렉션",
+      "url": "https://maplestory.nexon.com/News/CashShop/659",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4981073907625755191",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_1.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_2.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_3.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_4.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "메이플스토리 보스 컬렉션 캐시 아이템 판매가 시작됩니다.",
+        "매그너스, 아카이럼, 데미안, 윌, 진 힐라, 검은 마법사 등 보스를 테마로 한 다양한 의상 패키지와 헤어 및 성형 쿠폰을 만나볼 수 있습니다.",
+        "판매 기간은 2026년 12월 17일부터 2027년 3월 17일까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 보스 컬렉션 헤어/성형 쿠폰 및 의상 패키지 구매하기"
+      ],
+      "cosmeticRewards": [
+        "보스 헤어 및 성형 쿠폰 (벨로나, 유피테르, 찬란한 흉성, 매그너스, 데미안, 윌 등)",
+        "벨로나 및 유피테르 의상 패키지",
+        "찬란한 흉성 및 최초의 대적자 의상 패키지",
+        "매그너스, 아카이럼, 데미안, 윌, 진 힐라, 검은 마법사 테마 패키지",
+        "세렌, 카링, 림보 및 빅풋 테마 패키지"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "보스 헤어 및 성형 쿠폰 (벨로나, 유피테르, 찬란한 흉성, 매그너스, 데미안, 윌 등)",
+        "벨로나 및 유피테르 의상 패키지",
+        "찬란한 흉성 및 최초의 대적자 의상 패키지",
+        "매그너스, 아카이럼, 데미안, 윌, 진 힐라, 검은 마법사 테마 패키지",
+        "세렌, 카링, 림보 및 빅풋 테마 패키지"
+      ],
+      "requirements": [],
+      "contentHash": "v2:c4c31534fed8dd472240272454e7540c869ff4aa988f4082a7826a9812a4e02d",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 658,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 위습의 원더베리 &  루나 크리스탈",
+      "url": "https://maplestory.nexon.com/News/CashShop/658",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304030374397676",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MYCV7TCLACGTTFEM.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MYCV7TCLACGTTFEM12.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": null,
+      "eventEnd": null,
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "위습의 원더베리와 루나 크리스탈 캐시아이템이 업데이트되어 판매됩니다.",
+        "위습의 원더베리는 5,400 캐시, 루나 크리스탈은 3,900 캐시에 구매할 수 있습니다.",
+        "로얄 파티 애니멀즈 세트 및 쁘띠 스텔라 세트 펫과 관련 장비를 만나볼 수 있습니다.",
+        "루나 쁘띠 9기 수집 이벤트와 스텔라 캐슬 보상이 함께 진행됩니다."
+      ],
+      "tasks": [
+        "캐시샵에서 위습의 원더베리 또는 루나 크리스탈 상품 구매",
+        "루나 쁘띠 9기 수집 이벤트 참여 및 조건 달성"
+      ],
+      "cosmeticRewards": [
+        "로얄 파티 애니멀즈 세트 (조키, 재키, 퀴니)",
+        "우리는 붕어빵 세트 (붕어빵단팥이, 붕어빵크림이, 붕어빵탄이)",
+        "쁘띠 스텔라 세트 (시엘, 엘로디, 쁘띠 스텔라)",
+        "루나 파티 애니멀즈 및 쁘띠 스텔라 펫장비",
+        "스텔라 캐슬 의자 및 치장 아이템"
+      ],
+      "costType": "paid",
+      "costSummary": "위습의 원더베리 5,400 캐시, 루나 크리스탈 3,900 캐시",
+      "rewards": [
+        "로얄 파티 애니멀즈 세트 (조키, 재키, 퀴니)",
+        "우리는 붕어빵 세트 (붕어빵단팥이, 붕어빵크림이, 붕어빵탄이)",
+        "쁘띠 스텔라 세트 (시엘, 엘로디, 쁘띠 스텔라)",
+        "루나 파티 애니멀즈 및 쁘띠 스텔라 펫장비",
+        "스텔라 캐슬 의자 및 치장 아이템"
+      ],
+      "requirements": [],
+      "contentHash": "v2:cfa2344c326f21e47d1d94db3308230788f911b80c99cb8eb7f9efdd0e9b0828",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 657,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 로얄스타일 & 마스터피스",
+      "url": "https://maplestory.nexon.com/News/CashShop/657",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5341361864930492985",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/E0B7XW09CERT8XL5.png",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_3.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_4.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_5.gif"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": null,
+      "eventEnd": null,
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "메이플 로얄 스타일과 프리미엄 마스터피스 20기 상품이 업데이트되었습니다.",
+        "홀리데이 눈꽃 축제 세트와 마스터 어밴든 세트 등 다양한 신규 코디 아이템을 만나볼 수 있습니다.",
+        "마스터피스 20기 수집 및 헤어 이벤트를 통해 특별한 보상을 획득할 수 있습니다."
+      ],
+      "tasks": [
+        "캐시샵에서 메이플 로얄 스타일 및 프리미엄 마스터피스 구매",
+        "마스터피스 20기 의상 및 헤어/성형 수집 이벤트 참여"
+      ],
+      "cosmeticRewards": [
+        "홀리데이 눈꽃 축제 세트 코디 아이템",
+        "마스터 어밴든 세트 코디 아이템",
+        "마스터 어밴든 헤어 및 성형 쿠폰",
+        "밤의 로이 및 밤의 레아 헤어 쿠폰"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "홀리데이 눈꽃 축제 세트 코디 아이템",
+        "마스터 어밴든 세트 코디 아이템",
+        "마스터 어밴든 헤어 및 성형 쿠폰",
+        "밤의 로이 및 밤의 레아 헤어 쿠폰"
+      ],
+      "requirements": [],
+      "contentHash": "v2:f80e50d37d0f607b2e845e2361c21cd6bc3e99bc0d8b89f29e52670f05a932f1",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 662,
+      "sourceBoard": "cashshop",
+      "eventCategory": "cashshop",
+      "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 모험가",
+      "url": "https://maplestory.nexon.com/News/CashShop/662",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620786113529774543",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/EI65F5RCYXJXXNLF.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-03-17T23:59+09:00",
+      "exchangeEnd": "2027-03-17T23:59:00+09:00",
+      "exchangeEvidence": "판매 기간 : 2026년 12월 17일(목) 점검 후 ~ 2027년 3월 17일(수) 오후 11시 59분",
+      "summaryLines": [
+        "전 직업 일러스트 컬렉션 모험가 컨셉의 신규 캐시 패키지가 판매됩니다.",
+        "히어로, 팔라딘, 다크나이트, 불독, 썬콜, 비숍, 보우마스터, 신궁, 패스파인더, 나이트로드, 듀얼블레이드, 섀도어, 캐논슈터, 바이퍼, 캡틴 직업군의 패키지가 포함됩니다.",
+        "판매 기간은 2026년 12월 17일 점검 후부터 2027년 3월 17일 오후 11시 59분까지입니다."
+      ],
+      "tasks": [
+        "캐시샵에서 원하는 직업군의 모험가 패키지 상품 구매"
+      ],
+      "cosmeticRewards": [
+        "모험가 전사·마법사·궁수·도적·해적 직업군 코디 패키지 세트"
+      ],
+      "costType": "paid",
+      "costSummary": "캐시 또는 메이플포인트 유료 구매 필요 (상세 가격 공지 참고)",
+      "rewards": [
+        "모험가 전사·마법사·궁수·도적·해적 직업군 코디 패키지 세트"
+      ],
+      "requirements": [],
+      "contentHash": "v2:c1337dd72a332ec352e82bea5304468d8527b92603883e17a7d01fcaa0af3a40",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1431,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "뷰티 익스프레스",
+      "url": "https://maplestory.nexon.com/News/Event/1431",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4981073667107587681",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/4WGL5WHQXYXKSSGE.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "2026년 12월 17일(목) 점검 후 ~ 2027년 1월 20일(수) 오후 11시 59분",
+      "summaryLines": [
+        "기존 캐릭터의 헤어, 성형, 피부, 마네킹 정보를 신규 생성된 동일 직업 캐릭터로 이동시키는 이벤트입니다.",
+        "뷰티 추출 시 30,000 메이플포인트가 소모되며 챌린저스 월드 이용 시 소모되지 않습니다.",
+        "이벤트 기간 내에 추출한 뷰티 정보를 대상 캐릭터에 반드시 적용해야 합니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 '뷰티 익스프레스' 클릭하여 참여",
+        "뷰티를 추출할 캐릭터로 접속해 '뷰티 정보를 추출한다' 진행",
+        "2026년 12월 17일 점검 후 생성된 캐릭터로 접속해 '추출한 뷰티 정보 적용' 진행"
+      ],
+      "cosmeticRewards": [
+        "헤어 정보",
+        "성형 정보",
+        "피부 정보",
+        "마네킹 정보"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "뷰티 추출 시 30,000 메이플포인트 소모 (챌린저스 뷰티 익스프레스는 무료)",
+      "rewards": [
+        "헤어 정보",
+        "성형 정보",
+        "피부 정보",
+        "마네킹 정보"
+      ],
+      "requirements": [
+        "뷰티 추출 대상: 2026년 12월 17일 점검 이전 생성된 4차 전직 완료한 101레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "추출 뷰티 적용 가능 대상: 2026년 12월 17일 점검 후 생성된 101레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "초보자 직업군 및 4차 전직이 완료되지 않은 캐릭터 참여 불가"
+      ],
+      "contentHash": "v2:25b720d5374bebe8bd9d55bbc4823b9c5f64cec233cd95c4227b43f1bac72311",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    }
+  ]
+}
