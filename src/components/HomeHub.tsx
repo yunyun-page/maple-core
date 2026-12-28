@@ -235,7 +235,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
   return (
     <a
       href={isSundayMaple ? `/sunday/${summary.noticeId}` : "/events"}
-      className="axios-article group block rounded-xl p-3.5"
+      className="axios-article group block rounded-xl p-3"
     >
       <div className="flex flex-wrap items-center gap-1.5">
         <span
@@ -261,10 +261,10 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
           </span>
         )}
       </div>
-      <h3 className="ko-heading mt-2 line-clamp-2 text-sm font-bold leading-snug tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
+      <h3 className="ko-heading mt-1.5 line-clamp-2 text-sm font-bold leading-snug tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
         {summary.title}
       </h3>
-      <EventTimelineGauge event={summary} nowMs={nowMs} compact className="mt-2" />
+      <EventTimelineGauge event={summary} nowMs={nowMs} compact className="mt-1.5" />
       {summary.primaryTask && (
         <p className="mt-1.5 flex items-start gap-1.5 text-xs ui-ink-sub">
           <CheckSquare
@@ -278,7 +278,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
         </p>
       )}
       {rewardChips.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
           <span className="inline-flex items-center gap-0.5 rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pill-ink)]">
             {hasSpecRewards ? (
               <>
@@ -314,7 +314,7 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
   return (
     <a
       href={`/jobs/${job.slug}`}
-      className="axios-article group flex flex-col gap-2.5 rounded-2xl p-4"
+      className="axios-article group flex h-full flex-col gap-2.5 rounded-2xl p-4"
     >
       <div className="flex items-start gap-3">
         <HomeJobAvatar name={job.name} avatarUrl={job.avatarUrl} />
@@ -609,11 +609,11 @@ export function HomeHub({ data }: { data: HomeHubData }) {
       .sort(
         (a, b) => (order.get(a.event) ?? 0) - (order.get(b.event) ?? 0),
       )
-      .slice(0, 5);
+      .slice(0, 3);
   }, [annotatedEvents, nowMs]);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-5 sm:space-y-6">
       <section aria-label="오늘의 브리핑" className="space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-[11px] font-bold tracking-tight text-[var(--pill-ink)]">
@@ -634,52 +634,53 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               </span>
             </>
           )}
+          {data.activeTestPatch && (
+            <a
+              href={`/patches/${data.activeTestPatch.id}`}
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
+            >
+              테섭 v{data.activeTestPatch.version} 진행 중
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </a>
+          )}
         </div>
 
-        <h1 className="ko-heading text-2xl sm:text-3xl font-bold tracking-[-0.02em] ui-ink">
-          {latestPatch
-            ? latestPatch.title
-            : "메이플스토리 패치·직업·이벤트 한눈에"}
-        </h1>
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
+          <h1 className="ko-heading min-w-0 text-2xl sm:text-3xl font-bold tracking-[-0.02em] ui-ink">
+            {latestPatch
+              ? latestPatch.title
+              : "메이플스토리 패치·직업·이벤트 한눈에"}
+          </h1>
 
-        {data.activeTestPatch && (
-          <a
-            href={`/patches/${data.activeTestPatch.id}`}
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
-          >
-            테섭 v{data.activeTestPatch.version} 진행 중
-            <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </a>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {latestPatch && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-              <span className="ui-ink-muted">패치 항목</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
+            {latestPatch && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
+                <span className="ui-ink-muted">패치 항목</span>
+                <strong className="tabular-nums ui-ink">
+                  {latestPatch.itemCount}
+                </strong>
+              </span>
+            )}
+            {jobsBriefing && (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
+                <span className="ui-ink-muted">변경 직업</span>
+                <strong className="tabular-nums ui-ink">
+                  {jobsBriefing.changedJobCount}
+                </strong>
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
+              <span className="ui-ink-muted">진행 이벤트</span>
               <strong className="tabular-nums ui-ink">
-                {latestPatch.itemCount}
+                {data.events.activeCount}
               </strong>
             </span>
-          )}
-          {jobsBriefing && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-              <span className="ui-ink-muted">변경 직업</span>
-              <strong className="tabular-nums ui-ink">
-                {jobsBriefing.changedJobCount}
-              </strong>
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-            <span className="ui-ink-muted">진행 이벤트</span>
-            <strong className="tabular-nums ui-ink">
-              {data.events.activeCount}
-            </strong>
-          </span>
-          {data.events.urgentCount > 0 && (
-            <span className="inline-flex items-center rounded-lg border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1.5 font-bold tabular-nums text-[var(--badge-highlight-ink)]">
-              마감 임박 {data.events.urgentCount}건
-            </span>
-          )}
+            {data.events.urgentCount > 0 && (
+              <span className="inline-flex items-center rounded-lg border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-1 font-bold tabular-nums text-[var(--badge-highlight-ink)]">
+                마감 임박 {data.events.urgentCount}건
+              </span>
+            )}
+          </div>
         </div>
 
         <MapleResetClockStrip
@@ -935,9 +936,9 @@ export function HomeHub({ data }: { data: HomeHubData }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section
           aria-labelledby="home-patch-heading"
-          className="lg:col-span-7 space-y-4"
+          className="lg:col-span-7 space-y-3.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider">
+          <div className="flex min-h-[2.25rem] flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider lg:flex-nowrap">
             <h2
               id="home-patch-heading"
               className="ko-heading inline-flex items-center gap-2 text-lg font-bold tracking-[-0.02em] ui-ink"
@@ -950,14 +951,14 @@ export function HomeHub({ data }: { data: HomeHubData }) {
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {latestPatch && (
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1 text-[11px] font-semibold tabular-nums ui-ink-sub">
+                <span className="hidden items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap ui-ink-sub sm:inline-flex">
                   v{latestPatch.version} {serverLabel(latestPatch.server)} ·{" "}
                   {formatDate(latestPatch.publishedAt)}
                 </span>
               )}
               <a
                 href="/patches"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--accent)] hover:underline"
               >
                 전체 패치 보기
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1031,30 +1032,30 @@ export function HomeHub({ data }: { data: HomeHubData }) {
 
         <section
           aria-labelledby="home-events-heading"
-          className="lg:col-span-5 space-y-3"
+          className="lg:col-span-5 space-y-3.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider">
+          <div className="flex min-h-[2.25rem] flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider lg:flex-nowrap">
             <h2
               id="home-events-heading"
-              className="ko-heading inline-flex flex-wrap items-center gap-2 text-lg font-bold tracking-[-0.02em] ui-ink"
+              className="ko-heading inline-flex flex-wrap items-center gap-2 whitespace-nowrap text-lg font-bold tracking-[-0.02em] ui-ink"
             >
               <Ticket
                 aria-hidden="true"
                 className="h-4.5 w-4.5 text-[var(--accent)]"
               />
               지금 챙길 이벤트
-              <span className="rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--pill-ink)]">
+              <span className="shrink-0 rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--pill-ink)]">
                 {data.events.activeCount}
               </span>
               {data.events.urgentCount > 0 && (
-                <span className="rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--badge-highlight-ink)]">
+                <span className="shrink-0 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--badge-highlight-ink)]">
                   마감 임박 {data.events.urgentCount}건
                 </span>
               )}
             </h2>
             <a
               href="/events"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:underline"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-bold text-[var(--accent)] hover:underline"
             >
               이벤트 전체 보기
               <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
@@ -1062,7 +1063,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
           </div>
 
           {visibleEvents.length > 0 ? (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {visibleEvents.map(({ summary, info }) => (
                 <HomeEventCard
                   key={summary.key}
@@ -1099,6 +1100,15 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                 {jobsBriefing.changedJobCount}개 직업 변경
               </span>
             )}
+            {jobsBriefing && jobsBriefing.commonChangeCount > 0 && (
+              <a
+                href="/jobs"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
+              >
+                공통 스킬 변경 {jobsBriefing.commonChangeCount}건
+                <ArrowRight aria-hidden="true" className="h-3 w-3 text-[var(--accent)]" />
+              </a>
+            )}
           </div>
           <a
             href="/jobs"
@@ -1110,28 +1120,11 @@ export function HomeHub({ data }: { data: HomeHubData }) {
         </div>
 
         {jobsBriefing ? (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-              {jobsBriefing.topChangedJobs.map((job) => (
-                <HomeJobBalanceCard key={job.slug} job={job} />
-              ))}
-            </div>
-
-            {jobsBriefing.commonChangeCount > 0 && (
-              <a
-                href="/jobs"
-                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-4 py-3 text-xs font-semibold ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
-              >
-                <span>
-                  공통 스킬 변경 {jobsBriefing.commonChangeCount}건 함께 보기
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
-                />
-              </a>
-            )}
-          </>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {jobsBriefing.topChangedJobs.map((job) => (
+              <HomeJobBalanceCard key={job.slug} job={job} />
+            ))}
+          </div>
         ) : (
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
             집계된 직업 밸런스 데이터가 없습니다.
