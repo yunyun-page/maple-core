@@ -418,7 +418,6 @@ describe("JobSetupStatsSection component", () => {
     expect(container.textContent).toContain("상위 랭커 세팅 통계");
     expect(container.textContent).toContain("주간 집계 대기");
     expect(container.textContent).toContain("서비스 단계 APP");
-    expect(container.textContent).toContain("Data based on NEXON Open API");
   });
 
   it("renders adoption bar charts, KPI summary, and deltaPct pills when stats are present", () => {
@@ -458,7 +457,6 @@ describe("JobSetupStatsSection component", () => {
     expect(container.textContent).toContain("5위");
     expect(container.textContent).toContain("100명");
     expect(container.textContent).toContain("2026.04.16");
-    expect(container.textContent).toContain("Data based on NEXON Open API");
     expect(container.textContent).toContain("링크 스킬 채택률 TOP");
     expect(container.textContent).toContain("어빌리티 옵션 채택률 TOP");
     expect(container.textContent).toContain("하이퍼 패시브 채택률 TOP");

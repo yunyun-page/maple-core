@@ -7,7 +7,6 @@ import {
 } from "@/lib/labels";
 import type { PatchFeedSummary } from "@/lib/feedSummary";
 import type { PatchLifecycleInfo } from "@/lib/patchCycle";
-import { lifecycleToneClass } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 import { PersonaImpactStrip } from "./PersonaImpactStrip";
 
@@ -35,7 +34,6 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
     () => aggregatePatchPersonaImpacts(patch.items),
     [patch.items],
   );
-  const statusToneClass = lifecycleToneClass(lifecycle?.status ?? null);
   return (
     <article
       data-focused={isFocused ? "true" : "false"}
@@ -48,12 +46,6 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
           </span>
           {lifecycle && (
             <span className="inline-flex items-center gap-1.5 text-xs tabular-nums">
-              <span className={`font-bold ${statusToneClass}`}>
-                {lifecycle.badgeLabel}
-              </span>
-              <span className="ui-ink-muted" aria-hidden="true">
-                ·
-              </span>
               <span className="ui-ink-sub font-medium">{lifecycle.periodLabel}</span>
             </span>
           )}

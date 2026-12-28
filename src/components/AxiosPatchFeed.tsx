@@ -1597,7 +1597,7 @@ export function AxiosPatchFeed({
                   ref={(el) => registerSlimElement("__overview__", el)}
                   aria-current={overviewOpen || undefined}
                   onClick={() => goToSlide(0)}
-                  className={`group relative flex h-[66px] w-full shrink-0 cursor-pointer flex-col justify-between overflow-hidden rounded-none pl-3 pr-4 py-2.5 text-left rail-pinned-header ${
+                  className={`group relative flex h-[68px] w-full shrink-0 cursor-pointer flex-col justify-between overflow-hidden rounded-none pl-3 pr-4 py-2.5 text-left rail-pinned-header ${
                     overviewOpen ? "rail-card-active" : ""
                   }`}
                 >

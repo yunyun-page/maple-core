@@ -267,8 +267,6 @@ describe("filterSundayArchive", () => {
 
 // --- SundayHub component -------------------------------------------------------
 
-const OPEN_PUSH_MODAL_EVENT = "maple-core:open-push-modal";
-
 function setInputValue(input: HTMLInputElement, value: string) {
   const nativeSetter = Object.getOwnPropertyDescriptor(
     window.HTMLInputElement.prototype,
@@ -376,7 +374,7 @@ describe("SundayHub component", () => {
     expect(archiveLink?.textContent).toContain("12월 20일(일) 썬데이 메이플");
 
     expect(findButtonByText(container, "공유")).not.toBeNull();
-    expect(findButtonByText(container, "알림 설정")).not.toBeNull();
+    expect(findButtonByText(container, "알림 설정")).toBeNull();
   });
 
   it('mode="index" shows the 예정 badge before the Sunday event starts', () => {
@@ -409,7 +407,7 @@ describe("SundayHub component", () => {
     });
 
     expect(container.textContent).toContain("금요일 오전 10시");
-    expect(findButtonByText(container, "알림 설정")).not.toBeNull();
+    expect(findButtonByText(container, "알림 설정")).toBeNull();
     expect(container.querySelector('a[href="/sunday/1400"]')).not.toBeNull();
   });
 
@@ -505,28 +503,14 @@ describe("SundayHub component", () => {
     );
   });
 
-  it("notification button dispatches OPEN_PUSH_MODAL_EVENT", () => {
-    const onOpenPushModal = vi.fn();
-    window.addEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
+  it("does not render a duplicate in-page notification settings button", () => {
+    act(() => {
+      root.render(
+        <SundayHub mode="index" events={[featuredSunday()]} referenceNowMs={DURING_MS} />,
+      );
+    });
 
-    try {
-      act(() => {
-        root.render(
-          <SundayHub mode="index" events={[featuredSunday()]} referenceNowMs={DURING_MS} />,
-        );
-      });
-
-      const notifyButton = findButtonByText(container, "알림 설정");
-      expect(notifyButton).not.toBeNull();
-
-      act(() => {
-        notifyButton!.click();
-      });
-
-      expect(onOpenPushModal).toHaveBeenCalledTimes(1);
-    } finally {
-      window.removeEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
-    }
+    expect(findButtonByText(container, "알림 설정")).toBeNull();
   });
 
   it('mode="detail" renders the focused notice with poster/benefits and a back link to /sunday', () => {
