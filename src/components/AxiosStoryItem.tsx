@@ -164,6 +164,7 @@ export const AxiosStoryItem = memo(function AxiosStoryItem({
           </span>
         </span>
         <span
+          title={item.title}
           className={`mt-1.5 block w-full truncate text-[0.9375rem] leading-[1.35] tracking-[-0.02em] ${
             isFocused
               ? "ui-ink font-bold"

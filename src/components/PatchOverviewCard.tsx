@@ -101,7 +101,7 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
               className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-2.5 py-2.5"
             >
               <span className="text-[0.8125rem] font-extrabold tabular-nums text-[var(--accent)]">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 ko-wrap">{line}</span>
             </li>

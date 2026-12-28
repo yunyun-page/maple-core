@@ -251,7 +251,7 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
 
       <div className="flex flex-1 flex-col gap-3.5 p-5 sm:p-6">
         <div className="space-y-2">
-          <h2 className="ko-heading text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
+          <h2 title={event.title} className="ko-heading line-clamp-2 text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
             {event.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ui-ink-sub">
