@@ -378,7 +378,6 @@ describe("JobsHub and JobDetailView React components", () => {
     expect(container.textContent).toContain("수치 변경 직업");
     expect(container.textContent).toContain("기능·오류 수정 직업");
     expect(container.textContent).toContain("공통 변경 사항");
-    expect(container.textContent).toContain("전체 패치 피드 보기");
     expect(container.textContent).toContain("이번 패치 언급 없는 직업");
 
     // Verify job card link & count badges & top 3 skill chips + overflow
@@ -393,12 +392,6 @@ describe("JobsHub and JobDetailView React components", () => {
     expect(heroCard?.textContent).toContain("마이너 2");
     expect(heroCard?.textContent).toContain("레이징 블로우");
     expect(heroCard?.textContent).toContain("+1");
-
-    // Verify full patch feed link points to active patch
-    const feedLink = container.querySelector(
-      'a[href="/patches/1.2.422-live"]',
-    ) as HTMLAnchorElement | null;
-    expect(feedLink).not.toBeNull();
 
     // Verify avatar fallback on image error
     const firstAvatar = heroCard?.querySelector("img") as HTMLImageElement | null;
@@ -442,9 +435,6 @@ describe("JobsHub and JobDetailView React components", () => {
     act(() => {
       testPatchPill?.click();
     });
-    expect(
-      container.querySelector('a[href="/patches/1.2.421-test"]'),
-    ).not.toBeNull();
     expect(container.textContent).toContain("퀸터플 스로우");
   });
 

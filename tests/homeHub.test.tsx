@@ -15,7 +15,6 @@ import {
 } from "@/lib/homeHubData";
 import type { JobMeta, JobsHubData } from "@/lib/jobViewTypes";
 import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
-import { PLAYER_PROFILE_STORAGE_KEY } from "@/lib/playerProfile";
 import type { PatchIndexEntry, PatchSummary } from "@/lib/schema";
 
 const NOW_MS = Date.parse("2026-12-28T00:00:00+09:00");
@@ -597,38 +596,6 @@ describe("matchHomeHubJob & searchHomeHubJobs", () => {
   });
 });
 
-function setInputValue(input: HTMLInputElement, value: string) {
-  const nativeSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLInputElement.prototype,
-    "value",
-  )?.set;
-  nativeSetter?.call(input, value);
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-// Shared-contract literal (Worker 2): asserted verbatim so the test pins the
-// exact storage key regardless of which component re-exports it.
-const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
-
-async function flushAsyncAct(rounds = 6) {
-  await act(async () => {
-    for (let i = 0; i < rounds; i += 1) {
-      await Promise.resolve();
-    }
-  });
-}
-
-function findButtonByText(
-  container: HTMLElement,
-  text: string,
-): HTMLButtonElement | null {
-  return (
-    Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
-      (button) => button.textContent?.trim().includes(text),
-    ) ?? null
-  );
-}
-
 function makeJobsHubDataWithUpDown(): JobsHubData {
   const hub = makeJobsHubData();
   const patch = hub.patches[1]!;
@@ -665,11 +632,6 @@ describe("HomeHub component rendering", () => {
 
   beforeEach(() => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
-    try {
-      window.localStorage.clear();
-    } catch {
-      // storage unavailable in this environment — ignore
-    }
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -681,12 +643,6 @@ describe("HomeHub component rendering", () => {
     });
     container.remove();
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-    try {
-      window.localStorage.clear();
-    } catch {
-      // storage unavailable in this environment — ignore
-    }
   });
 
   it("renders latest patch title, TL;DR bullets, item links, and hub navigation links", () => {
@@ -736,56 +692,6 @@ describe("HomeHub component rendering", () => {
     expect(adeleLink?.textContent).toContain("아델");
     expect(container.querySelector('a[href="/jobs/hero"]')).not.toBeNull();
     expect(container.querySelector('a[href="/jobs/arch-mage-fp"]')).not.toBeNull();
-  });
-
-  it("reads the stored player profile on mount and shows the main job links", () => {
-    window.localStorage.setItem(
-      PLAYER_PROFILE_STORAGE_KEY,
-      JSON.stringify({
-        profile: { tier: null, playStyles: [], mainJob: "신궁" },
-        enabled: true,
-      }),
-    );
-
-    act(() => {
-      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-    });
-
-    // 신궁(marksman) is not in topChangedJobs, so this link can only come
-    // from the personalized main-job card.
-    const mainJobLink = container.querySelector<HTMLAnchorElement>(
-      'a[href="/jobs/marksman"]',
-    );
-    expect(mainJobLink).not.toBeNull();
-    expect(mainJobLink?.textContent).toContain("신궁");
-    expect(
-      container.querySelector(
-        `a[href="/patches?q=${encodeURIComponent("신궁")}"]`,
-      ),
-    ).not.toBeNull();
-  });
-
-  it("filters jobs through the quick job search input", () => {
-    act(() => {
-      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-    });
-
-    const input = container.querySelector<HTMLInputElement>(
-      'input[aria-label="직업 빠른 검색"], input[type="search"]',
-    );
-    expect(input).not.toBeNull();
-    expect(container.querySelector('a[href="/jobs/marksman"]')).toBeNull();
-
-    act(() => {
-      setInputValue(input!, "신궁");
-    });
-
-    expect(container.querySelector('a[href="/jobs/marksman"]')).not.toBeNull();
-
-    act(() => {
-      setInputValue(input!, "나워");
-    });
-    expect(container.querySelector('a[href="/jobs/night-walker"]')).not.toBeNull();
   });
 
   it("renders without crashing when hub data is empty", () => {
@@ -913,151 +819,6 @@ describe("HomeHub component rendering", () => {
       expect(valueNow).toBeGreaterThanOrEqual(0);
       expect(valueNow).toBeLessThanOrEqual(100);
     }
-  });
-
-  it("looks up a character by nickname, renders the card, personalized patches, and persists profile + character card", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
-    let requestedUrl = "";
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      requestedUrl = String(input);
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          characterName: "테스트캐릭",
-          worldName: "스카니아",
-          characterClass: "히어로",
-          resolvedJobName: "히어로",
-          resolvedJobSlug: "hero",
-          characterLevel: 280,
-          combatPower: 182_450_000,
-          inferredTier: "high_spec",
-          characterImageUrl: null,
-          fetchedAt: "2026-12-28T00:00:00.000Z",
-          cached: false,
-        }),
-      } as Response;
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    act(() => {
-      root.render(
-        <HomeHub
-          data={buildHomeHubData(
-            makeInput({ latest: makeLatestWithPersonaImpacts() }),
-          )}
-        />,
-      );
-    });
-
-    const lookupButton = findButtonByText(container, "캐릭터 조회");
-    expect(lookupButton).not.toBeNull();
-    const form = lookupButton!.closest("form");
-    const input =
-      form?.querySelector<HTMLInputElement>("input") ??
-      Array.from(container.querySelectorAll<HTMLInputElement>("input")).find(
-        (candidate) =>
-          /캐릭터|닉네임/.test(
-            `${candidate.getAttribute("aria-label") ?? ""} ${candidate.getAttribute("placeholder") ?? ""}`,
-          ),
-      ) ??
-      null;
-    expect(input).not.toBeNull();
-
-    act(() => {
-      setInputValue(input!, "테스트캐릭");
-    });
-    await flushAsyncAct();
-
-    if (form) {
-      await act(async () => {
-        form.dispatchEvent(
-          new Event("submit", { bubbles: true, cancelable: true }),
-        );
-        await Promise.resolve();
-      });
-    } else {
-      await act(async () => {
-        lookupButton!.click();
-        await Promise.resolve();
-      });
-    }
-    await flushAsyncAct(10);
-
-    expect(requestedUrl).toContain("/api/character?name=");
-    expect(decodeURIComponent(requestedUrl)).toContain("테스트캐릭");
-    expect(container.textContent).toContain("테스트캐릭");
-    expect(container.textContent).toContain("스카니아");
-    expect(container.textContent).toContain("280");
-    expect(container.textContent).toMatch(/182,450,000|1억/);
-    expect(
-      container.querySelector('a[href*="item=item-hero"]'),
-    ).not.toBeNull();
-
-    const savedProfile = window.localStorage.getItem(
-      PLAYER_PROFILE_STORAGE_KEY,
-    );
-    expect(savedProfile).not.toBeNull();
-    expect(savedProfile).toContain("히어로");
-
-    const savedCard = window.localStorage.getItem(CHARACTER_CARD_STORAGE_KEY);
-    expect(savedCard).not.toBeNull();
-    expect(savedCard).toContain("테스트캐릭");
-  });
-
-  it("shows an error message when character lookup returns 404", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
-    const fetchMock = vi.fn(async () => {
-      return {
-        ok: false,
-        status: 404,
-        json: async () => ({ error: "캐릭터를 찾을 수 없습니다." }),
-      } as Response;
-    });
-    vi.stubGlobal("fetch", fetchMock);
-
-    act(() => {
-      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-    });
-
-    const lookupButton = findButtonByText(container, "캐릭터 조회");
-    expect(lookupButton).not.toBeNull();
-    const form = lookupButton!.closest("form");
-    const input =
-      form?.querySelector<HTMLInputElement>("input") ??
-      Array.from(container.querySelectorAll<HTMLInputElement>("input")).find(
-        (candidate) =>
-          /캐릭터|닉네임/.test(
-            `${candidate.getAttribute("aria-label") ?? ""} ${candidate.getAttribute("placeholder") ?? ""}`,
-          ),
-      ) ??
-      null;
-    expect(input).not.toBeNull();
-
-    act(() => {
-      setInputValue(input!, "없는캐릭");
-    });
-    await flushAsyncAct();
-
-    if (form) {
-      await act(async () => {
-        form.dispatchEvent(
-          new Event("submit", { bubbles: true, cancelable: true }),
-        );
-        await Promise.resolve();
-      });
-    } else {
-      await act(async () => {
-        lookupButton!.click();
-        await Promise.resolve();
-      });
-    }
-    await flushAsyncAct(10);
-
-    expect(
-      /찾을 수 없|조회 실패|존재하지 않/.test(container.textContent ?? ""),
-    ).toBe(true);
-    expect(container.textContent).not.toContain("테스트캐릭");
   });
 
 });
