@@ -1146,19 +1146,45 @@ body::-webkit-scrollbar,
 
 .time-gauge-track {
   position: relative;
-  overflow: hidden;
   border-radius: 9999px;
   background: var(--bg-inset);
+  transition:
+    box-shadow var(--motion-duration-fast) ease,
+    background-color var(--motion-duration-fast) ease;
+}
+
+.time-gauge-card:hover .time-gauge-track,
+.time-gauge-card:focus-within .time-gauge-track,
+.group:hover .time-gauge-track {
+  box-shadow: 0 0 0 1px var(--accent-glow), 0 0 10px -2px var(--accent-glow);
 }
 
 .time-gauge-fill {
   position: relative;
   z-index: 1;
+  overflow: hidden;
   transform-origin: left center;
   transition:
     transform 0.55s var(--motion-ease),
     filter var(--motion-duration-fast) ease;
   will-change: transform;
+}
+
+[data-in-view="false"] .time-gauge-fill {
+  transform: scaleX(0) !important;
+}
+
+[data-in-view="true"] .time-gauge-fill {
+  animation: gauge-fill-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gauge-fill-rise {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(var(--gauge-scale, 0));
+  }
 }
 
 .time-gauge-fill[data-tone="default"] {
@@ -1183,6 +1209,44 @@ body::-webkit-scrollbar,
   filter: brightness(1.06);
 }
 
+.time-gauge-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.52) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.time-gauge-card:hover .time-gauge-fill::after,
+.time-gauge-card:focus-within .time-gauge-fill::after,
+.group:hover .time-gauge-fill::after {
+  animation: gauge-hover-sweep 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gauge-hover-sweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
 .time-gauge-exchange-segment {
   position: absolute;
   top: 0;
@@ -1190,6 +1254,7 @@ body::-webkit-scrollbar,
   bottom: 0;
   z-index: 0;
   border-left: 1px dashed var(--badge-highlight-border);
+  border-radius: 0 9999px 9999px 0;
   background: var(--badge-highlight-bg);
   pointer-events: none;
 }
@@ -1221,24 +1286,52 @@ body::-webkit-scrollbar,
   position: absolute;
   top: 50%;
   z-index: 2;
-  width: 2.5px;
-  height: 100%;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
-  background: rgba(255, 251, 243, 0.92);
+  border: 1.5px solid var(--accent-vivid);
+  background: #fffbf3;
   box-shadow:
-    0 0 0 1px rgba(36, 26, 12, 0.22),
-    0 0 6px var(--accent-glow);
+    0 0 0 2px var(--accent-glow),
+    0 0 10px 2px var(--accent-glow);
   transform: translate(-50%, -50%);
   transition:
-    left 0.55s var(--motion-ease),
-    transform var(--motion-duration-fast) var(--motion-ease);
+    transform var(--motion-duration-fast) var(--motion-ease),
+    box-shadow var(--motion-duration-fast) ease,
+    opacity var(--motion-duration-fast) ease;
   pointer-events: none;
+}
+
+[data-in-view="false"] .time-gauge-dot {
+  left: 0% !important;
+  opacity: 0;
+}
+
+[data-in-view="true"] .time-gauge-dot {
+  animation: gauge-dot-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gauge-dot-rise {
+  from {
+    left: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    left: var(--gauge-pct, 0%);
+    opacity: 1;
+  }
 }
 
 .time-gauge-card:hover .time-gauge-dot,
 .time-gauge-card:focus-within .time-gauge-dot,
 .group:hover .time-gauge-dot {
   transform: translate(-50%, -50%) scale(1.35);
+  box-shadow:
+    0 0 0 3px var(--accent-glow),
+    0 0 14px 4px var(--accent-glow);
 }
 
 .time-gauge-beacon-anchor {
@@ -1277,6 +1370,87 @@ body::-webkit-scrollbar,
 
 .time-gauge-ring-progress {
   transition: stroke-dashoffset 0.55s var(--motion-ease);
+}
+
+.time-gauge-ring-progress[data-in-view="false"],
+[data-in-view="false"] .time-gauge-ring-progress {
+  stroke-dashoffset: var(--ring-circumference) !important;
+}
+
+.time-gauge-ring-progress[data-in-view="true"],
+[data-in-view="true"] .time-gauge-ring-progress {
+  animation: gauge-ring-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gauge-ring-rise {
+  from {
+    stroke-dashoffset: var(--ring-circumference);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset);
+  }
+}
+
+.time-gauge-day-cell {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease),
+    color var(--motion-duration-fast) ease;
+}
+
+[data-in-view="false"] .time-gauge-step {
+  opacity: 0;
+}
+
+[data-in-view="true"] .time-gauge-step {
+  animation: gauge-step-pop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--step-idx, 0) * 55ms);
+}
+
+@keyframes gauge-step-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.time-gauge-scrub-cursor {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  z-index: 4;
+  width: 2px;
+  border-radius: 9999px;
+  background: var(--accent-vivid);
+  box-shadow: 0 0 6px var(--accent-glow);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.time-gauge-scrub-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  padding: 2px 7px;
+  border: 1px solid var(--badge-highlight-border);
+  border-radius: 9999px;
+  background: var(--bg-card);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px var(--accent-glow);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .time-gauge-progress-label {
@@ -1325,9 +1499,17 @@ body::-webkit-scrollbar,
   }
   .time-gauge-shimmer {
     display: none;
+    animation: none !important;
+  }
+  .time-gauge-fill,
+  .time-gauge-dot,
+  .time-gauge-ring-progress,
+  .time-gauge-step,
+  .time-gauge-fill::after,
+  .time-gauge-beacon {
+    animation: none !important;
   }
   .time-gauge-beacon {
-    animation: none;
     opacity: 0.45;
   }
 }

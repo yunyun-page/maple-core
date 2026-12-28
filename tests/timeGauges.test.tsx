@@ -62,6 +62,74 @@ function progressbars(container: HTMLElement): Element[] {
   return Array.from(container.querySelectorAll('[role="progressbar"]'));
 }
 
+/** Parses the numeric factor out of the `--gauge-scale` CSS custom property. */
+function parseGaugeScale(el: Element | null): number | null {
+  if (!el) return null;
+  const style = (el as HTMLElement).style;
+  const direct = style.getPropertyValue("--gauge-scale").trim();
+  const directMatch = /^([\d.]+)$/.exec(direct);
+  if (directMatch) return Number(directMatch[1]);
+  const match = /--gauge-scale\s*:\s*([\d.]+)/.exec(style.cssText ?? "");
+  return match ? Number(match[1]) : null;
+}
+
+/** Mocks a 200px-wide track rect so pointer scrub ratios are deterministic. */
+function mockGaugeRect(el: Element): void {
+  const rect = {
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    width: 200,
+    height: 8,
+    right: 200,
+    bottom: 8,
+    toJSON: () => ({}),
+  } as unknown as DOMRect;
+  (el as HTMLElement).getBoundingClientRect = () => rect;
+}
+
+function dispatchPointer(el: Element, type: string, clientX = 0): void {
+  act(() => {
+    el.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, cancelable: true, clientX }),
+    );
+  });
+}
+
+/**
+ * Fires a pointer scrub at `clientX` over a gauge bar (200px-wide mock rect).
+ * Falls back to dispatching on the fill child if the bar itself does not
+ * surface a scrub tooltip (handlers may live on either element).
+ */
+function firePointerScrub(
+  container: HTMLElement,
+  bar: Element,
+  clientX: number,
+): void {
+  mockGaugeRect(bar);
+  const fill = bar.querySelector(".time-gauge-fill");
+  if (fill) mockGaugeRect(fill);
+  dispatchPointer(bar, "pointermove", clientX);
+  dispatchPointer(bar, "pointerover", clientX);
+  if (!container.querySelector('[data-scrub-tooltip="true"]') && fill) {
+    dispatchPointer(fill, "pointermove", clientX);
+    dispatchPointer(fill, "pointerover", clientX);
+  }
+}
+
+/** Fires the pointer-leave variants so scrub state clears regardless of handler shape. */
+function firePointerLeave(bar: Element): void {
+  const targets = [bar, bar.querySelector(".time-gauge-fill")].filter(
+    (el): el is Element => el !== null,
+  );
+  for (const target of targets) {
+    for (const type of ["pointerleave", "pointerout", "mouseleave", "mouseout"]) {
+      dispatchPointer(target, type, 0);
+    }
+  }
+}
+
 describe("TimeGauges", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -168,6 +236,112 @@ describe("TimeGauges", () => {
       });
       expect(container.querySelector('[data-exchange-segment="true"]')).toBeNull();
     });
+
+    it('sets data-in-view="true" and --gauge-scale for the fill-up entrance animation', () => {
+      // No IntersectionObserver available in this case: defaults to "true".
+      vi.stubGlobal("IntersectionObserver", undefined);
+      act(() => {
+        root.render(<InteractiveTimeGauge percent={42} ariaLabel="입장 애니메이션 게이지" />);
+      });
+
+      const bar = container.querySelector('[role="progressbar"]');
+      expect(bar).not.toBeNull();
+      expect(bar!.getAttribute("data-in-view")).toBe("true");
+
+      const fill = container.querySelector(".time-gauge-fill");
+      expect(fill).not.toBeNull();
+      expect(parseScaleX(fill)).toBeCloseTo(0.42, 5);
+      const gaugeScale = parseGaugeScale(fill);
+      expect(gaugeScale).not.toBeNull();
+      expect(gaugeScale!).toBeCloseTo(0.42, 5);
+    });
+
+    it('starts data-in-view="false" with IntersectionObserver and flips to "true" when intersecting', () => {
+      const instances: MockIntersectionObserver[] = [];
+
+      class MockIntersectionObserver {
+        target: Element | null = null;
+
+        constructor(private readonly callback: IntersectionObserverCallback) {
+          instances.push(this);
+        }
+
+        observe(target: Element): void {
+          this.target = target;
+        }
+
+        unobserve(_target: Element): void {
+          this.target = null;
+        }
+
+        disconnect(): void {
+          this.target = null;
+        }
+
+        takeRecords(): IntersectionObserverEntry[] {
+          return [];
+        }
+
+        trigger(isIntersecting: boolean): void {
+          const entry = {
+            isIntersecting,
+            intersectionRatio: isIntersecting ? 1 : 0,
+            target: this.target,
+          } as IntersectionObserverEntry;
+          this.callback([entry], this as unknown as IntersectionObserver);
+        }
+      }
+
+      vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+
+      act(() => {
+        root.render(<InteractiveTimeGauge percent={42} ariaLabel="뷰포트 게이지" />);
+      });
+
+      const bar = container.querySelector('[role="progressbar"]');
+      expect(bar).not.toBeNull();
+      expect(bar!.getAttribute("data-in-view")).toBe("false");
+      expect(instances.length).toBeGreaterThanOrEqual(1);
+
+      act(() => {
+        instances[0]!.trigger(true);
+      });
+      expect(bar!.getAttribute("data-in-view")).toBe("true");
+    });
+
+    it("renders scrub cursor/tooltip on pointermove with formatScrubLabel and clears on pointerleave", () => {
+      vi.stubGlobal("IntersectionObserver", undefined);
+      const formatScrubLabel = vi.fn(
+        (ratio: number): string => `scrub ${Math.round(ratio * 100)}%`,
+      );
+      act(() => {
+        root.render(
+          <InteractiveTimeGauge
+            percent={20}
+            ariaLabel="스크럽 게이지"
+            formatScrubLabel={formatScrubLabel}
+          />,
+        );
+      });
+
+      const bar = container.querySelector('[role="progressbar"]');
+      expect(bar).not.toBeNull();
+      expect(container.querySelector('[data-scrub-cursor="true"]')).toBeNull();
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+
+      // 100px into a 200px-wide bar => ratio 0.5.
+      firePointerScrub(container, bar!, 100);
+
+      expect(formatScrubLabel).toHaveBeenCalledWith(0.5);
+      expect(container.querySelector('[data-scrub-cursor="true"]')).not.toBeNull();
+      const tooltip = container.querySelector('[data-scrub-tooltip="true"]');
+      expect(tooltip).not.toBeNull();
+      expect(tooltip!.textContent).toContain("scrub 50%");
+
+      firePointerLeave(bar!);
+      expect(container.querySelector('[data-scrub-cursor="true"]')).toBeNull();
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+    });
   });
 
   describe("EventTimelineGauge", () => {
@@ -241,6 +415,62 @@ describe("TimeGauges", () => {
       expect(container.querySelector('[role="progressbar"]')).toBeNull();
       expect(container.textContent).not.toMatch(/\d+% 경과/);
       expect(container.textContent?.trim().length).toBeGreaterThan(0);
+    });
+
+    it("scrub tooltip shows the midpoint date at 50% and 보상 교환 inside the exchange tail", () => {
+      vi.stubGlobal("IntersectionObserver", undefined);
+      const event = makeGaugeEvent({
+        title: "스크럽 이벤트",
+        eventStart: "2026-12-01T09:00:00+09:00",
+        eventEnd: "2026-12-21T09:00:00+09:00",
+        exchangeEnd: null,
+      });
+      act(() => {
+        root.render(
+          <EventTimelineGauge
+            event={event}
+            nowMs={Date.parse("2026-12-11T09:00:00+09:00")}
+          />,
+        );
+      });
+
+      let bar = progressbars(container)[0]!;
+      expect(bar).toBeDefined();
+      // Midpoint of 12.01 09:00 ~ 12.21 09:00 is 12.11.
+      firePointerScrub(container, bar, 100);
+      let tooltip = container.querySelector('[data-scrub-tooltip="true"]');
+      expect(tooltip).not.toBeNull();
+      expect(tooltip!.textContent).toContain("12.11");
+      expect(tooltip!.textContent).toContain("50%");
+      expect(tooltip!.textContent).not.toContain("보상 교환");
+      firePointerLeave(bar);
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+
+      // Exchange tail: event portion ends 12.11, exchange runs to 12.21.
+      const exchangeEvent = makeGaugeEvent({
+        title: "교환 연장 이벤트",
+        eventStart: "2026-12-01T09:00:00+09:00",
+        eventEnd: "2026-12-11T09:00:00+09:00",
+        exchangeEnd: "2026-12-21T09:00:00+09:00",
+      });
+      act(() => {
+        root.render(
+          <EventTimelineGauge
+            event={exchangeEvent}
+            nowMs={Date.parse("2026-12-06T09:00:00+09:00")}
+          />,
+        );
+      });
+
+      bar = progressbars(container)[0]!;
+      // 180px / 200px = 0.9, inside the exchange-only tail (past 50%).
+      firePointerScrub(container, bar, 180);
+      tooltip = container.querySelector('[data-scrub-tooltip="true"]');
+      expect(tooltip).not.toBeNull();
+      expect(tooltip!.textContent).toContain("보상 교환");
+      expect(tooltip!.textContent).toMatch(/\d{2}\.\d{2}/);
+      firePointerLeave(bar);
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
     });
   });
 
@@ -329,6 +559,77 @@ describe("TimeGauges", () => {
       expect(progressbars(container).length).toBeGreaterThanOrEqual(2);
       expect(container.textContent).toMatch(/다음 썬데이/);
       expect(container.textContent).toMatch(/주간/);
+    });
+
+    it("scrub previews show weekly/day KST times and hovering Friday exposes the 10:00 notice hint", () => {
+      vi.stubGlobal("IntersectionObserver", undefined);
+      act(() => {
+        root.render(<MapleResetClockStrip nowMs={MONDAY_NOON_KST} variant="home" />);
+      });
+
+      const barByLabel = (label: string): Element | null =>
+        container.querySelector(
+          `[role="progressbar"][aria-label="${label}"]`,
+        );
+
+      // Weekly reset gauge: midpoint of the Thu-start week is a day label + time + 50%.
+      const weeklyBar = barByLabel("주간 초기화 진행률");
+      expect(weeklyBar).not.toBeNull();
+      firePointerScrub(container, weeklyBar!, 100);
+      let tooltip = container.querySelector('[data-scrub-tooltip="true"]');
+      expect(tooltip).not.toBeNull();
+      expect(tooltip!.textContent).toMatch(/[목금토일월화수]/);
+      expect(tooltip!.textContent).toMatch(/\d{1,2}:\d{2}/);
+      expect(tooltip!.textContent).toContain("50%");
+      firePointerLeave(weeklyBar!);
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+
+      // Daily reset gauge: midpoint of the KST day is 12:00 KST at 50%.
+      const dailyBar = barByLabel("일일 초기화 진행률");
+      expect(dailyBar).not.toBeNull();
+      firePointerScrub(container, dailyBar!, 100);
+      tooltip = container.querySelector('[data-scrub-tooltip="true"]');
+      expect(tooltip).not.toBeNull();
+      expect(tooltip!.textContent).toContain("12:00");
+      expect(tooltip!.textContent).toContain("KST");
+      expect(tooltip!.textContent).toContain("50%");
+      firePointerLeave(dailyBar!);
+      expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+
+      // Friday cell in the Sunday week step bar exposes the Friday 10:00 notice hint.
+      const sundayBar = container.querySelector(
+        '[aria-label="썬데이 메이플 주간 진행률"]',
+      );
+      expect(sundayBar).not.toBeNull();
+      const fridayLabel = Array.from(sundayBar!.querySelectorAll("*")).find(
+        (el) => el.childElementCount === 0 && el.textContent?.trim() === "금",
+      );
+      expect(fridayLabel).toBeDefined();
+      const fridayCell = fridayLabel!.parentElement ?? fridayLabel!;
+      for (const target of [fridayLabel!, fridayCell]) {
+        for (const type of [
+          "pointerover",
+          "pointerenter",
+          "mouseover",
+          "mouseenter",
+          "focusin",
+          "focus",
+        ]) {
+          dispatchPointer(target, type, 0);
+        }
+      }
+      act(() => {
+        (fridayCell as HTMLElement).focus?.();
+        (fridayLabel! as HTMLElement).focus?.();
+      });
+
+      const hintEl = container.querySelector('[data-day-hint="true"]');
+      const hintText =
+        hintEl?.textContent?.trim() ||
+        Array.from(sundayBar!.querySelectorAll("[title]"))
+          .map((el) => el.getAttribute("title") ?? "")
+          .join(" ");
+      expect(hintText).toMatch(/10:00|10시|공지/);
     });
   });
 
