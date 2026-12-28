@@ -248,7 +248,7 @@ function HomeEventCard({ summary, info, nowMs }: HomeEventCardProps) {
       )}
       {rewardChips.length > 0 && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--pill-ink)]">
+          <span className="inline-flex items-center gap-0.5 rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--pill-ink)]">
             {hasSpecRewards ? (
               <>
                 <Zap aria-hidden="true" className="h-2.5 w-2.5" />

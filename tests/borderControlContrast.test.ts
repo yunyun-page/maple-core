@@ -85,7 +85,7 @@ const globalCss = readFileSync(
 describe("Semantic --border-control token and WCAG 2.2 SC 1.4.11 contrast", () => {
   it("defines opaque --border-control meeting >= 3:1 across all adjacent light-mode surfaces", () => {
     const light = extractBlockTokens(globalCss, ":root");
-    expect(light["--border-control"]).toBe("#856A64");
+    expect(light["--border-control"]).toBe("#5E6B7E");
 
     const border = parseHex(light["--border-control"]);
     const canvas = parseHex(light["--bg-canvas"]);
@@ -104,7 +104,7 @@ describe("Semantic --border-control token and WCAG 2.2 SC 1.4.11 contrast", () =
 
   it("defines opaque --border-control meeting >= 3:1 across all adjacent dark-mode surfaces", () => {
     const dark = extractBlockTokens(globalCss, ":root.dark");
-    expect(dark["--border-control"]).toBe("#76726D");
+    expect(dark["--border-control"]).toBe("#6B7A8F");
 
     const border = parseHex(dark["--border-control"]);
     const canvas = parseHex(dark["--bg-canvas"]);

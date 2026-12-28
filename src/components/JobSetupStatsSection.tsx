@@ -103,7 +103,7 @@ function AdoptionChartCard({
                     {delta && (
                       <span
                         data-delta-direction={delta.direction}
-                        className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                        className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-0.2 text-[11px] font-bold tabular-nums ${
                           delta.direction === "up"
                             ? "border-[var(--line)] bg-[var(--bg-inset-soft)] text-[var(--tone-positive)]"
                             : "border-[var(--line)] bg-[var(--bg-inset-soft)] text-[var(--tone-negative)]"
