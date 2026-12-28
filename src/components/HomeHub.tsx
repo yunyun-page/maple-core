@@ -691,9 +691,17 @@ export function HomeHub({ data }: { data: HomeHubData }) {
 
       <section
         aria-label="내 직업 및 빠른 검색"
-        className="axios-article rounded-2xl p-4 sm:p-5"
+        className={`axios-article rounded-2xl ${
+          hasPersonalContext ? "p-4 sm:p-5" : "px-4 py-3"
+        }`}
       >
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div
+          className={`flex flex-col ${
+            hasPersonalContext
+              ? "gap-4 lg:flex-row lg:items-start lg:justify-between"
+              : "gap-3 lg:flex-row lg:items-center lg:justify-between"
+          }`}
+        >
           {hasPersonalContext ? (
             <div className="flex min-w-0 items-start gap-3">
               <HomeJobAvatar
@@ -807,7 +815,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                 ) : (
                   !characterCard && (
                     <p className="text-xs ui-ink-sub">
-                      프로필에 등록된 주 직업이 없으면 아래 빠른 검색으로 48직업을
+                      프로필에 등록된 주 직업이 없다면 빠른 검색으로 48직업을
                       찾아보세요.
                     </p>
                   )
@@ -834,17 +842,17 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               </div>
             </div>
           ) : (
-            <p className="flex min-h-[3.25rem] items-center text-xs ui-ink-sub">
-              프로필에 등록된 주 직업이 없으면 아래 빠른 검색으로 48직업을
+            <p className="text-xs ui-ink-sub">
+              프로필에 등록된 주 직업이 없다면 빠른 검색으로 48직업을
               찾아보세요.
             </p>
           )}
 
           <form
             onSubmit={handleCharacterLookupSubmit}
-            className="w-full lg:max-w-sm"
+            className="w-full lg:max-w-md"
           >
-            <div className="flex items-start gap-2">
+            <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Search
                   aria-hidden="true"
@@ -857,12 +865,14 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                     setJobQuery(event.target.value);
                     if (lookupError) setLookupError(null);
                   }}
-                  placeholder="캐릭터 닉네임 또는 48직업 검색 (예: 아델, 비숍)..."
+                  placeholder="닉네임 또는 직업 검색 (예: 아델)"
                   aria-label="직업 빠른 검색"
                   enterKeyHint="search"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  className="h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-base sm:h-9 sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
+                  className={`h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 ${
+                    jobQuery ? "pr-9" : "pr-3"
+                  } text-base sm:h-9 sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden`}
                 />
                 {jobQuery && (
                   <button
