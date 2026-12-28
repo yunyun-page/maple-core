@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
+  readCurrentTranslateX,
   useModalDeckSwipe,
   type SwipeCommitAction,
 } from "@/hooks/useModalSwipe";
@@ -135,6 +136,7 @@ export function ModalDialogShell({
   const ringRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isAnimatingRef = useRef(false);
+  const activeSlideDirectionRef = useRef<"prev" | "next" | null>(null);
   const animTimerRef = useRef<number | null>(null);
   const cancelHideTimerRef = useRef<number | null>(null);
   const transitionCleanupRef = useRef<(() => void) | null>(null);
@@ -205,6 +207,12 @@ export function ModalDialogShell({
     }
   }, []);
 
+  const interruptAnimation = useCallback(() => {
+    clearPendingAnimation();
+    isAnimatingRef.current = false;
+    activeSlideDirectionRef.current = null;
+  }, [clearPendingAnimation]);
+
   const snapTrackHome = useCallback(() => {
     const track = trackRef.current;
     if (track) {
@@ -247,8 +255,17 @@ export function ModalDialogShell({
 
       if (action === "cancel") {
         pendingNavFocusRef.current = null;
-        clearPendingAnimation();
-        isAnimatingRef.current = false;
+        if (isAnimatingRef.current) {
+          // Interrupt the in-flight slide and glide home from the live position.
+          const liveX = readCurrentTranslateX(track);
+          interruptAnimation();
+          track.style.transition = "none";
+          track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+          void track.offsetWidth;
+        } else {
+          clearPendingAnimation();
+          isAnimatingRef.current = false;
+        }
         track.style.transition = prefersReducedMotion
           ? "none"
           : `transform ${CANCEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
@@ -257,7 +274,46 @@ export function ModalDialogShell({
         return;
       }
 
-      if (isAnimatingRef.current) return;
+      if (isAnimatingRef.current) {
+        // Retarget the in-flight slide instead of dropping the input.
+        const liveX = readCurrentTranslateX(track);
+        const inFlightDir = activeSlideDirectionRef.current;
+        interruptAnimation();
+        track.style.transition = "none";
+        track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+        void track.offsetWidth;
+
+        if (inFlightDir && action === inFlightDir) {
+          // Rapid repeat of the in-flight direction: commit it immediately.
+          const committedFromKey = currentSlideKeyRef.current;
+          const latest = commitCallbacksRef.current;
+          if (action === "prev") latest.onCommitPrev?.();
+          else latest.onCommitNext?.();
+          // Self-healing guard: snap home if the commit did not change the slide.
+          window.requestAnimationFrame(() => {
+            if (
+              !isAnimatingRef.current &&
+              currentSlideKeyRef.current === committedFromKey
+            ) {
+              snapTrackHome();
+            }
+          });
+          return;
+        }
+
+        if (inFlightDir && Math.abs(liveX) >= 16) {
+          // Reversing mid-slide: return home cleanly from the live position.
+          pendingNavFocusRef.current = null;
+          track.style.transition = prefersReducedMotion
+            ? "none"
+            : `transform ${CANCEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          track.style.transform = "translate3d(0, 0, 0)";
+          scheduleCancelHide();
+          return;
+        }
+        // Otherwise fall through and retarget directly to `action` from liveX.
+      }
+
       if ((action === "prev" && !canPrev) || (action === "next" && !canNext)) {
         pendingNavFocusRef.current = null;
         clearPendingAnimation();
@@ -283,6 +339,7 @@ export function ModalDialogShell({
       // Force layout flush so the adjacent cards in the target direction are painted before the slide starts
       void track.offsetWidth;
       isAnimatingRef.current = true;
+      activeSlideDirectionRef.current = action;
 
       const stageWidth = stage.clientWidth || 360;
       const targetX =
@@ -297,6 +354,7 @@ export function ModalDialogShell({
         finished = true;
         clearPendingAnimation();
         isAnimatingRef.current = false;
+        activeSlideDirectionRef.current = null;
         const latest = commitCallbacksRef.current;
         if (action === "prev") latest.onCommitPrev?.();
         else latest.onCommitNext?.();
@@ -326,14 +384,13 @@ export function ModalDialogShell({
       track.style.transition = `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
       track.style.transform = `translate3d(${targetX}px, 0, 0)`;
     },
-    [clearPendingAnimation, setTrackSliding, snapTrackHome],
+    [clearPendingAnimation, interruptAnimation, setTrackSliding, snapTrackHome],
   );
 
   navStateRef.current = { hasPrev, hasNext, animateTo };
 
   const handleNavClick = useCallback(
     (direction: "prev" | "next") => {
-      if (isAnimatingRef.current) return;
       if (direction === "prev" && !hasPrev) return;
       if (direction === "next" && !hasNext) return;
       pendingNavFocusRef.current = direction;
@@ -347,6 +404,7 @@ export function ModalDialogShell({
     clearPendingAnimation();
     cancelModalScrollUpdate(scrollRafRef);
     isAnimatingRef.current = false;
+    activeSlideDirectionRef.current = null;
     if (trackRef.current) {
       trackRef.current.style.transition = "none";
       trackRef.current.style.transform = "translate3d(0, 0, 0)";
@@ -421,6 +479,7 @@ export function ModalDialogShell({
     gestureTargetRef: overlayRef,
     trackRef,
     isAnimatingRef,
+    onInterruptAnimation: interruptAnimation,
     onDragStart: () => {
       pendingNavFocusRef.current = null;
       if (cancelHideTimerRef.current !== null) {
@@ -738,7 +797,7 @@ export function ModalDialogShell({
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm px-3 sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-10"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-10"
     >
       {/* Fixed-height 3-slot Deck Stage (unclipped so adjacent cards glide across backdrop during transitions) */}
       <div

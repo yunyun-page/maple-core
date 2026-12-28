@@ -280,10 +280,12 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
             alt={`${formatSundayDateTitle(event.eventStart, event.title)} 공식 포스터 ${index + 1}`}
             loading={index === 0 ? "eager" : "lazy"}
             decoding="async"
+            width={800}
+            height={1130}
             onError={() =>
               setFailedImages((previous) => new Set(previous).add(image))
             }
-            className="rounded-xl border border-[var(--line)] w-full h-auto"
+            className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset)] w-full h-auto"
           />
         ))}
       </div>
@@ -395,8 +397,9 @@ function ArchiveSection({
             value={archiveQuery}
             onChange={(event) => onArchiveQueryChange(event.target.value)}
             aria-label="지난 썬데이 검색"
+            enterKeyHint="search"
             placeholder="혜택 키워드 검색 (예: 스타포스, 어빌리티, 몬스터파크)..."
-            className="h-9 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
+            className="h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-base sm:h-9 sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
           />
           {archiveQuery && (
             <button

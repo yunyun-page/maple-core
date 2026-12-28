@@ -538,11 +538,14 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
 
         <div className="flex-1 overflow-y-auto overscroll-contain space-y-5 p-5 sm:p-6">
           {event.thumbnailUrl && (
-            <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-inset)]">
+            <div className="aspect-[16/9] max-h-64 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-inset)]">
               <img
                 src={event.thumbnailUrl}
                 alt={event.title}
-                className="w-full max-h-64 object-cover"
+                width={800}
+                height={450}
+                decoding="async"
+                className="h-full w-full object-cover"
               />
             </div>
           )}
@@ -988,7 +991,8 @@ export function EventsHub({ store }: EventsHubProps) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="이벤트·할 일·스펙/코디 보상·비용 검색"
               aria-label="이벤트 검색"
-              className="h-9 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
+              enterKeyHint="search"
+              className="h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-surface)] pl-9 pr-9 text-base sm:h-9 sm:text-sm ui-ink outline-none placeholder:text-[var(--ink-muted)] transition-colors focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
               <button

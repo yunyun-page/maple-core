@@ -313,7 +313,9 @@ export function PlayerProfileBar({
                   placeholder="캐릭터 닉네임 입력"
                   maxLength={24}
                   disabled={lookupLoading}
-                  className="h-8 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] pl-2.5 pr-7 text-xs ui-ink outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] disabled:opacity-60"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  className="h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] pl-2.5 pr-7 text-base sm:h-8 sm:text-xs ui-ink outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)] disabled:opacity-60"
                 />
                 {nickname && !lookupLoading && (
                   <button
@@ -461,7 +463,9 @@ export function PlayerProfileBar({
                   onKeyDown={handleJobKeyDown}
                   placeholder="예: 보마, 메카닉, 윈브"
                   maxLength={60}
-                  className="h-8 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] pl-2.5 pr-7 text-xs ui-ink outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)]"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  className="h-10 w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] pl-2.5 pr-7 text-base sm:h-8 sm:text-xs ui-ink outline-none placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:shadow-[0_0_0_2px_var(--accent-glow)]"
                 />
                 {profile.mainJob && (
                   <button

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, Loader2, RotateCcw, X } from "lucide-react";
 import type { PatchReaderDocumentView } from "@/lib/patchAuxData";
+import { AccessibleScrollPane } from "./AccessibleScrollPane";
 
 export interface PatchReaderDrawerProps {
   open: boolean;
@@ -67,6 +68,7 @@ export function PatchReaderDrawer({
   sourceUrl,
 }: PatchReaderDrawerProps) {
   const titleId = useId();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -126,6 +128,17 @@ export function PatchReaderDrawer({
         ? document.activeElement
         : null;
 
+    const overlay = overlayRef.current;
+    const backgroundEls = overlay
+      ? Array.from(document.body.children).filter(
+          (el) =>
+            el !== overlay &&
+            !el.contains(overlay) &&
+            !el.hasAttribute("inert"),
+        )
+      : [];
+    backgroundEls.forEach((el) => el.setAttribute("inert", ""));
+
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -137,6 +150,41 @@ export function PatchReaderDrawer({
       if (e.key === "Escape") {
         e.preventDefault();
         onCloseRef.current();
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const root = overlayRef.current;
+        if (!root) return;
+        const focusable = Array.from(
+          root.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (el) =>
+            el instanceof HTMLElement &&
+            !el.closest("[inert]") &&
+            !el.closest('[aria-hidden="true"]') &&
+            window.getComputedStyle(el).visibility !== "hidden" &&
+            (el.offsetParent !== null || el === document.activeElement),
+        );
+        if (focusable.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const lastEl = focusable[focusable.length - 1];
+        if (!root.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? lastEl : first).focus();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && document.activeElement === lastEl) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -145,6 +193,9 @@ export function PatchReaderDrawer({
       window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      // Remove inert from background elements BEFORE restoring focus,
+      // otherwise focusing a previously-inert trigger would fail.
+      backgroundEls.forEach((el) => el.removeAttribute("inert"));
       const last = lastFocusedRef.current;
       if (last && document.contains(last)) {
         try {
@@ -177,13 +228,14 @@ export function PatchReaderDrawer({
 
   return createPortal(
     <div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/60 dark:bg-black/75 backdrop-blur-sm p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bg-canvas)]/60 dark:bg-black/75 backdrop-blur-sm px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-6"
     >
       <div className="relative flex w-full max-w-4xl h-full max-h-[92vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] shadow-2xl">
         <div className="sticky top-0 z-10 shrink-0 border-b border-[var(--line)] bg-[var(--dock-bg)] backdrop-blur-md px-4 sm:px-7 pt-4 pb-3 space-y-3">
@@ -248,8 +300,9 @@ export function PatchReaderDrawer({
           )}
         </div>
 
-        <div
+        <AccessibleScrollPane
           ref={scrollRef}
+          labelledBy={titleId}
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-8 py-6"
         >
           {(status === "loading" || status === "idle") && (
@@ -313,7 +366,7 @@ export function PatchReaderDrawer({
               )}
             </article>
           )}
-        </div>
+        </AccessibleScrollPane>
       </div>
     </div>,
     document.body,

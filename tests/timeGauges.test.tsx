@@ -89,11 +89,25 @@ function mockGaugeRect(el: Element): void {
   (el as HTMLElement).getBoundingClientRect = () => rect;
 }
 
-function dispatchPointer(el: Element, type: string, clientX = 0): void {
+function dispatchPointer(
+  el: Element,
+  type: string,
+  clientX = 0,
+  pointer?: { pointerId: number; pointerType?: string },
+): void {
   act(() => {
-    el.dispatchEvent(
-      new MouseEvent(type, { bubbles: true, cancelable: true, clientX }),
-    );
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX,
+    });
+    if (pointer) {
+      Object.defineProperties(event, {
+        pointerId: { value: pointer.pointerId },
+        pointerType: { value: pointer.pointerType ?? "mouse" },
+      });
+    }
+    el.dispatchEvent(event);
   });
 }
 
@@ -190,29 +204,40 @@ describe("TimeGauges", () => {
       expect(parseScaleX(container.querySelector("[data-tone]"))).toBeCloseTo(0, 5);
     });
 
-    it("renders .time-gauge-shimmer for all tones with matching data-tone and omits it at 0%", () => {
+    it("omits shimmer and only renders beacons for live/urgent tones", () => {
       const tones = ["default", "urgent", "exchange", "live"] as const;
       for (const tone of tones) {
         act(() => {
           root.render(
-            <InteractiveTimeGauge percent={50} ariaLabel={`${tone} 게이지`} tone={tone} />,
+            <InteractiveTimeGauge
+              percent={50}
+              ariaLabel={`${tone} 게이지`}
+              tone={tone}
+              showBeacon
+            />,
           );
         });
         expect(container.querySelector(".time-gauge-fill")!.getAttribute("data-tone")).toBe(tone);
-        const shimmer = container.querySelector(".time-gauge-shimmer");
-        expect(shimmer).not.toBeNull();
-        expect(shimmer!.getAttribute("data-tone")).toBe(tone);
-        expect(shimmer!.getAttribute("aria-hidden")).toBe("true");
+        expect(container.querySelector(".time-gauge-shimmer")).toBeNull();
+        const beacon = container.querySelector(".time-gauge-beacon-anchor");
+        if (tone === "live" || tone === "urgent") {
+          expect(beacon).not.toBeNull();
+        } else {
+          expect(beacon).toBeNull();
+        }
       }
 
-      for (const tone of tones) {
-        act(() => {
-          root.render(
-            <InteractiveTimeGauge percent={0} ariaLabel={`${tone} 빈 게이지`} tone={tone} />,
-          );
-        });
-        expect(container.querySelector(".time-gauge-shimmer")).toBeNull();
-      }
+      act(() => {
+        root.render(
+          <InteractiveTimeGauge
+            percent={50}
+            ariaLabel="비컨 비활성 게이지"
+            tone="live"
+            showBeacon={false}
+          />,
+        );
+      });
+      expect(container.querySelector(".time-gauge-beacon-anchor")).toBeNull();
     });
 
     it('renders [data-exchange-segment="true"] only when hasExchangeExtension is true', () => {
@@ -346,6 +371,64 @@ describe("TimeGauges", () => {
       firePointerLeave(bar!);
       expect(container.querySelector('[data-scrub-cursor="true"]')).toBeNull();
       expect(container.querySelector('[data-scrub-tooltip="true"]')).toBeNull();
+    });
+
+    it("updates scrub transforms directly and manages pointer capture", () => {
+      vi.stubGlobal("IntersectionObserver", undefined);
+      const formatScrubLabel = vi.fn((): string => "same scrub label");
+      act(() => {
+        root.render(
+          <InteractiveTimeGauge
+            percent={20}
+            ariaLabel="DOM 스크럽 게이지"
+            formatScrubLabel={formatScrubLabel}
+          />,
+        );
+      });
+
+      const bar = container.querySelector<HTMLElement>('[role="progressbar"]');
+      expect(bar).not.toBeNull();
+      expect(bar!.classList.contains("touch-none")).toBe(true);
+      mockGaugeRect(bar!);
+
+      dispatchPointer(bar!, "pointermove", 50);
+      const cursor = container.querySelector<HTMLElement>(
+        '[data-scrub-cursor="true"]',
+      );
+      const tooltip = container.querySelector<HTMLElement>(
+        '[data-scrub-tooltip="true"]',
+      );
+      expect(cursor).not.toBeNull();
+      expect(tooltip).not.toBeNull();
+      expect(cursor!.style.transform).toBe(
+        "translate3d(50px, 0, 0) translateX(-50%)",
+      );
+      expect(tooltip!.style.transform).toBe(
+        "translate3d(50px, 0, 0) translateX(-50%)",
+      );
+
+      dispatchPointer(bar!, "pointermove", 150);
+      expect(container.querySelector('[data-scrub-cursor="true"]')).toBe(cursor);
+      expect(cursor!.style.transform).toBe(
+        "translate3d(150px, 0, 0) translateX(-50%)",
+      );
+      expect(tooltip!.style.transform).toBe(
+        "translate3d(150px, 0, 0) translateX(-50%)",
+      );
+      expect(tooltip!.textContent).toBe("same scrub label");
+
+      const setPointerCapture = vi.fn();
+      const releasePointerCapture = vi.fn();
+      Object.assign(bar!, {
+        setPointerCapture,
+        releasePointerCapture,
+        hasPointerCapture: vi.fn(() => true),
+      });
+      dispatchPointer(bar!, "pointerdown", 50, { pointerId: 7 });
+      expect(setPointerCapture).toHaveBeenCalledWith(7);
+      dispatchPointer(bar!, "pointerup", 150, { pointerId: 7 });
+      expect(releasePointerCapture).toHaveBeenCalledWith(7);
+      firePointerLeave(bar!);
     });
   });
 
