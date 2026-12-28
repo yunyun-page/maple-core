@@ -3,6 +3,7 @@ import type { MapleEventCostType, MapleEventStore } from "@/lib/eventSchema";
 import {
   projectPatchFeedSummary,
   type PatchFeedItem,
+  type PatchFeedPersonaBadge,
   type PatchFeedRevisionBadge,
 } from "@/lib/feedSummary";
 import type {
@@ -12,6 +13,7 @@ import type {
   PatchJobSummaryRow,
 } from "@/lib/jobViewTypes";
 import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
+import type { ProgressionTier } from "@/lib/playerProfile";
 import {
   findActiveTestworldPatch,
   resolvePatchLifecycle,
@@ -35,6 +37,7 @@ export interface HomeHubPatchItem {
     job?: string;
     impact: PersonaImpact["impact"];
   };
+  personaImpacts?: PatchFeedPersonaBadge[];
   revision?: PatchFeedRevisionBadge;
 }
 
@@ -60,6 +63,7 @@ export interface HomeHubLatestPatch {
   tldr: string[];
   itemCount: number;
   topItems: HomeHubPatchItem[];
+  allItems?: HomeHubPatchItem[];
   minorUpdateCount: number;
   minorEntries: HomeHubMinorEntry[];
 }
@@ -87,6 +91,8 @@ export interface HomeHubJobCard {
   mainStat: string;
   avatarUrl: string;
   numericCount: number;
+  numericUpCount?: number;
+  numericDownCount?: number;
   functionalCount: number;
   bugfixCount: number;
   totalCount: number;
@@ -103,6 +109,8 @@ export interface HomeHubJobLookupEntry {
   mainStat: string;
   avatarUrl: string;
   numericCount: number;
+  numericUpCount?: number;
+  numericDownCount?: number;
   functionalCount: number;
   bugfixCount: number;
   totalCount: number;
@@ -176,6 +184,13 @@ function toHomeHubPatchItem(item: PatchFeedItem): HomeHubPatchItem {
   };
   const topImpact = selectTopImpact(item.persona_impacts);
   if (topImpact) result.topImpact = topImpact;
+  if (item.persona_impacts?.length) {
+    result.personaImpacts = item.persona_impacts.map((impact) =>
+      impact.job
+        ? { group: impact.group, job: impact.job, impact: impact.impact }
+        : { group: impact.group, impact: impact.impact },
+    );
+  }
   if (item.revision) result.revision = item.revision;
   return result;
 }
@@ -193,6 +208,8 @@ function buildJobCard(
     mainStat: job.mainStat,
     avatarUrl: job.avatarUrl,
     numericCount: row?.numericCount ?? 0,
+    numericUpCount: row?.numericUpCount ?? 0,
+    numericDownCount: row?.numericDownCount ?? 0,
     functionalCount: row?.functionalCount ?? 0,
     bugfixCount: row?.bugfixCount ?? 0,
     totalCount: row?.totalCount ?? 0,
@@ -239,6 +256,7 @@ function buildLatestPatch(
     tldr: feed.tldr.slice(0, 3),
     itemCount: feed.items.length,
     topItems: feed.items.slice(0, 4).map(toHomeHubPatchItem),
+    allItems: feed.items.map(toHomeHubPatchItem),
     minorUpdateCount: latestTimeline?.entries.length ?? 0,
     minorEntries,
   };
@@ -319,6 +337,8 @@ function buildJobsData(jobsHubData: JobsHubData): {
       mainStat: job.mainStat,
       avatarUrl: job.avatarUrl,
       numericCount: row?.numericCount ?? 0,
+      numericUpCount: row?.numericUpCount ?? 0,
+      numericDownCount: row?.numericDownCount ?? 0,
       functionalCount: row?.functionalCount ?? 0,
       bugfixCount: row?.bugfixCount ?? 0,
       totalCount: row?.totalCount ?? 0,
@@ -409,6 +429,94 @@ function normalizeJobQuery(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, "");
+}
+
+export function filterPersonalizedPatchItems(
+  items: readonly HomeHubPatchItem[],
+  profile: {
+    mainJob?: string;
+    tier?: ProgressionTier | null;
+    aliases?: readonly string[];
+  },
+  limit: number = 3,
+): HomeHubPatchItem[] {
+  if (limit <= 0 || items.length === 0) return [];
+
+  const jobTargets = new Set<string>();
+  if (profile.mainJob) {
+    const normalizedMainJob = normalizeJobQuery(profile.mainJob);
+    if (normalizedMainJob) jobTargets.add(normalizedMainJob);
+  }
+  for (const alias of profile.aliases ?? []) {
+    const normalizedAlias = normalizeJobQuery(alias);
+    if (normalizedAlias) jobTargets.add(normalizedAlias);
+  }
+  const tier = profile.tier ?? null;
+
+  const scored: Array<{
+    item: HomeHubPatchItem;
+    priority: number;
+    bestImpactPriority: number;
+    index: number;
+  }> = [];
+
+  items.forEach((item, index) => {
+    const impacts = item.personaImpacts?.length
+      ? item.personaImpacts
+      : item.topImpact
+        ? [item.topImpact]
+        : [];
+
+    let bestPriority: number | null = null;
+    let bestImpactPriority: number | null = null;
+
+    for (const impact of impacts) {
+      let priority: number | null = null;
+      if (impact.group === "job_specific") {
+        const impactJob = impact.job ? normalizeJobQuery(impact.job) : "";
+        if (impactJob) {
+          for (const target of jobTargets) {
+            if (impactJob === target || impactJob.includes(target)) {
+              priority = 0;
+              break;
+            }
+          }
+        }
+      }
+      if (priority === null && tier !== null && impact.group === tier) {
+        priority = 1;
+      }
+      if (priority === null) continue;
+
+      const impactPriority = IMPACT_PRIORITY[impact.impact];
+      if (
+        bestPriority === null ||
+        bestImpactPriority === null ||
+        priority < bestPriority ||
+        (priority === bestPriority && impactPriority < bestImpactPriority)
+      ) {
+        bestPriority = priority;
+        bestImpactPriority = impactPriority;
+      }
+    }
+
+    if (bestPriority === null || bestImpactPriority === null) return;
+    scored.push({
+      item,
+      priority: bestPriority,
+      bestImpactPriority,
+      index,
+    });
+  });
+
+  scored.sort(
+    (a, b) =>
+      a.priority - b.priority ||
+      a.bestImpactPriority - b.bestImpactPriority ||
+      a.index - b.index,
+  );
+
+  return scored.slice(0, limit).map((entry) => entry.item);
 }
 
 export function matchHomeHubJob(
