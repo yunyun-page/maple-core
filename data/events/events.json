@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27T22:25:03.937Z",
+  "updatedAt": "2026-12-28T06:51:32.388Z",
   "events": [
     {
       "noticeId": 1453,
@@ -57,6 +57,9 @@
       "title": "뉴네임 옥션",
       "url": "https://maplestory.nexon.com/News/Event/1452",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246543710651322",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1223_board/FWTIJU42ISEZ7U9G.png"
+      ],
       "publishedAt": "2026-12-23",
       "eventStart": "2026-12-23T10:00+09:00",
       "eventEnd": "2027-01-13T23:59+09:00",
@@ -82,7 +85,7 @@
       "contentHash": "v2:5c0525a49b05f94896a50c7fd4183f1d32e73ecb7ac2426b976eb1dc4cfa2752",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1449,
@@ -91,6 +94,14 @@
       "title": "[챌린저스 월드] - 챌린저스 월드 시즌 5",
       "url": "https://maplestory.nexon.com/News/Event/1449",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5125188872363312598",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/V52ZAVD2M1YYNM87.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_25C8A3B07DEEE6AB.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_EBA5D544281DA825.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_83685D972C774EE6.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_6EAEB461E35BE32E.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_34A3F7387E58B37A.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-18T04:00+09:00",
@@ -138,7 +149,7 @@
       "contentHash": "v2:9ca03bdb6afbfb94826c7e0887b5abfaf2dfed6de91cfa9a9c0621029bdfcddc",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1448,
@@ -147,6 +158,14 @@
       "title": "[챌린저스 월드] - 챌린저스 길드 아레나",
       "url": "https://maplestory.nexon.com/News/Event/1448",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592069283513696",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_3.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_4.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/9HXEDWSX2L46V5B9_5.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-14T23:59+09:00",
@@ -190,7 +209,7 @@
       "contentHash": "v2:1fdeb385216d622ff141a5a6c221d3f16d723e3bd9e5b85c8816b75855c3d18c",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1447,
@@ -199,6 +218,12 @@
       "title": "[시즌 보스] - 시즌 보스 힐데 격파 이벤트",
       "url": "https://maplestory.nexon.com/News/Event/1447",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246586660324129",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/PO2FDDM36E2XCPBD.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_50E53442C27AD3F7.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_2325F1F3486BFA5D.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/gif_A3A3B57CEE0161CA.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -240,7 +265,7 @@
       "contentHash": "v2:12479bb7250d1fd8074d685b332ffd31acbdfbd7ea391a4f8075919948877571",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1446,
@@ -249,6 +274,9 @@
       "title": "[챌린저스 월드] - 아이템 버닝 PLUS",
       "url": "https://maplestory.nexon.com/News/Event/1446",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016150379070676",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/261217_MSHSR75BA9S2ATU2.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -290,7 +318,7 @@
       "contentHash": "v2:0f43e84e17571a426a60fe970df47f212487d6030abc9a0324e749e423cdeea0",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1445,
@@ -299,6 +327,9 @@
       "title": "[챌린저스 월드] - HEXA 버닝",
       "url": "https://maplestory.nexon.com/News/Event/1445",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958547751208263",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/BRKUN9W2G9U1WUHP.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -337,7 +368,7 @@
       "contentHash": "v2:183f16deab6ca49ede690d7d7681282c5e14e43adfaf67ee9c62508b8e15008d",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1444,
@@ -392,6 +423,9 @@
       "title": "하이퍼 버닝 MAX & 하이퍼 블링크",
       "url": "https://maplestory.nexon.com/News/Event/1443",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620785709802849487",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/VT0HLXS24VYW0BHR.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -436,7 +470,7 @@
       "contentHash": "v2:27ccdecbbed7973b26e791c6ffb69b38a981a67660e52fa2821c2a05f15a8e52",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1441,
@@ -445,6 +479,9 @@
       "title": "루나 쁘띠 링크",
       "url": "https://maplestory.nexon.com/News/Event/1441",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016184738808602",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/AK7UF36VM80URMPC.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -479,7 +516,7 @@
       "contentHash": "v2:4c93fc14f688caf9b0dd97e09d539de4b44883e2b014ca63ba34281430bfd62f",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1440,
@@ -488,6 +525,9 @@
       "title": "[챌린저스 월드] - 챌린저스 아티팩트",
       "url": "https://maplestory.nexon.com/News/Event/1440",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4764901005252887234",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/1217_Y1ZIMAGG9PSUE2VC.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -528,7 +568,7 @@
       "contentHash": "v2:d2a7baebf9cb683ca58f1e4b08b69289976d0d577235a86bfb8bcc0a8fd56c9d",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1439,
@@ -537,6 +577,9 @@
       "title": "[사냥 이벤트] - D.Va의 긴급 구조 신호",
       "url": "https://maplestory.nexon.com/News/Event/1439",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5197246474991174749",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/2F3D1132F9FB2841.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-01-20T23:59+09:00",
@@ -575,7 +618,7 @@
       "contentHash": "v2:b877399472bb4eb4a2b6a75d970f3469795e6486d7239bbce15e385d2e9e1234",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1438,
@@ -584,6 +627,9 @@
       "title": "[리마스터 이벤트] - D.Va와 함께 MEKA 출격!",
       "url": "https://maplestory.nexon.com/News/Event/1438",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4836958479031731811",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/HSMVV97ADOXW3LTZ.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-17T23:59+09:00",
@@ -628,7 +674,7 @@
       "contentHash": "v2:b33a7c674ac95bf58ad75f41253d8a61d44dfb096235b190a55974ce7d84dc78",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1437,
@@ -637,6 +683,9 @@
       "title": "[육성 지원 이벤트] - 워밍업 챌린지",
       "url": "https://maplestory.nexon.com/News/Event/1437",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131385699566400",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/4G7SUA02SHA4847B.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -685,7 +734,7 @@
       "contentHash": "v2:b38210532a31a7baeb4a57a02f71f5a4839b82bb35ec7ff29c6d2024e5f47dc4",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1434,
@@ -746,6 +795,9 @@
       "title": "[이벤트 샵] - 교역 주화 상점& 아르크스의 보안관",
       "url": "https://maplestory.nexon.com/News/Event/1433",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476906977461406",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/DPXJMYYVBQ1ZIKWJ.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-17T23:59+09:00",
@@ -791,7 +843,7 @@
       "contentHash": "v2:496397badda4d3bf7e1327d2aa38d22d0e0e4097a6099bcbd2dc2b7a467cb940",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1432,
@@ -800,6 +852,9 @@
       "title": "닉네임 익스프레스",
       "url": "https://maplestory.nexon.com/News/Event/1432",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843419804893945",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/VD6XBTXW2AGOFAOD.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-01-20T23:59+09:00",
@@ -824,7 +879,7 @@
       "contentHash": "v2:9dc4ed1936b7437cae4939acf8d892284a72597f4c4be33e887c5f1297b09a4d",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1442,
@@ -833,6 +888,9 @@
       "title": "버닝 BEYOND MAX",
       "url": "https://maplestory.nexon.com/News/Event/1442",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016176148874156",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/J60C7PWGIP8UZTKP.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -878,7 +936,7 @@
       "contentHash": "v2:3dcad9c3a432aa0cbd651d4aa014c68dfdda8b59b30b4a8abc85593910be9e72",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1436,
@@ -887,6 +945,9 @@
       "title": "[출석 이벤트] - 화이트 아르크스",
       "url": "https://maplestory.nexon.com/News/Event/1436",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476838257984745",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/Y25J8S2YC1SBN2JO.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-17T23:59+09:00",
@@ -931,7 +992,7 @@
       "contentHash": "v2:d51c854d150672c8f63f1974aa70a9c2fdcf04b203e76f09f398b94b0a7bb522",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 1435,
@@ -940,6 +1001,9 @@
       "title": "[접속 이벤트] - 사막의 함박눈",
       "url": "https://maplestory.nexon.com/News/Event/1435",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476906977461405",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MZRBEO8UXW733RMA.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-17T23:59+09:00",
@@ -974,7 +1038,7 @@
       "contentHash": "v2:b5534a12622630ae98d6261a3760fc516795f47d4ba6a43196b349a7f735b979",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 671,
@@ -983,6 +1047,12 @@
       "title": "12월 17일 캐시아이템 업데이트 - 블루 아카이브 굿즈 컬렉션 Vol.2",
       "url": "https://maplestory.nexon.com/News/CashShop/671",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5125189155831153227",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/P3S9QSYEKERZ9WJX_3.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-01-20T23:59+09:00",
@@ -1016,7 +1086,7 @@
       "contentHash": "v2:40d9de4f449187e292b3fd8db20794f5ff893301b4e86f08763666eeaa3da096",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 670,
@@ -1025,6 +1095,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 블루 아카이브 코디 컬렉션 Vol.2",
       "url": "https://maplestory.nexon.com/News/CashShop/670",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620785757047489743",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/261217_7AJOIAL2GTQB2M7I.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-01-20T23:59+09:00",
@@ -1062,7 +1135,7 @@
       "contentHash": "v2:fc3629f2810815b038c3aff0c4a182e09404a9ecd630e1e55f9e99fc82695ead",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 669,
@@ -1071,6 +1144,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 스페셜 루나 크리스탈",
       "url": "https://maplestory.nexon.com/News/CashShop/669",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4764900816274327577",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/ZDR30WB6GWFSWP13.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-01-20T23:59+09:00",
@@ -1110,7 +1186,7 @@
       "contentHash": "v2:7aa6334c7a36e501143e9afb3528ae2ff5ed840a5e36244a3f2b65f6fd390da1",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 668,
@@ -1119,6 +1195,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 제네시스 패스& 제네시스 패스 PLUS",
       "url": "https://maplestory.nexon.com/News/CashShop/668",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5413419467558355562",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/UCAAZKEPZ6Q0FTGE.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-16T23:59+09:00",
@@ -1139,7 +1218,7 @@
       "contentHash": "v2:968f3d45d771abbeaf0401a154ad0ac7561490bcf2993d9f070f673cf5b8b83e",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 667,
@@ -1148,6 +1227,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 몬스터파크 핸즈 이용권",
       "url": "https://maplestory.nexon.com/News/CashShop/667",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592150887891628",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/99ZXDMO53UMSHCAV.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-16T23:59+09:00",
@@ -1190,7 +1272,7 @@
       "contentHash": "v2:290f7ab7cba92d70e430d13457e6ed804ac17bdf43b8e537759f2fdbf1d8842b",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 666,
@@ -1199,6 +1281,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 마족&데몬&레지스탕스",
       "url": "https://maplestory.nexon.com/News/CashShop/666",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304481345962459",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/J8MLHW4NXKUQFOSM.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1234,7 +1319,7 @@
       "contentHash": "v2:c8c73945510dc3e50ee826a90f3da851dc46a37a84d6993c3e07530714060f8f",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 665,
@@ -1243,6 +1328,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 키네시스&제로&아니마",
       "url": "https://maplestory.nexon.com/News/CashShop/665",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5629592339866452376",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/HI8RRJ2GZ0WMK0RU.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1276,7 +1364,7 @@
       "contentHash": "v2:91e4ad15c7820de4a7be09f9138a02ba8cf7dc46c71c8226cf3c713f46a81b38",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 664,
@@ -1285,6 +1373,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 :  노바 & 레프",
       "url": "https://maplestory.nexon.com/News/CashShop/664",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304395446616523",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/UQ4W9QPB1JNOKBG2.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1320,7 +1411,7 @@
       "contentHash": "v2:52504067e53b55e0945a601e2bce85b22addb25e4df2917cceb309e483f36c28",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 663,
@@ -1329,6 +1420,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 시그너스 & 영웅",
       "url": "https://maplestory.nexon.com/News/CashShop/663",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131527433486923",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/3FS8B6I0G37ZT4G4.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1356,7 +1450,7 @@
       "contentHash": "v2:9ffb5665cc8e903356b2993cb11ceac904f1b407aa108be4df89700cdd2875e6",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 661,
@@ -1365,6 +1459,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 헤어 쿠폰",
       "url": "https://maplestory.nexon.com/News/CashShop/661",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4909016124609266817",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/O36G5TC5T5DUSPCI.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1391,7 +1488,7 @@
       "contentHash": "v2:64c9512c0e100548997996cb86a3bf6e58d308135da8387e9e4bb5f35b5c5aa1",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 660,
@@ -1400,6 +1497,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 헤어 & 성형 쿠폰",
       "url": "https://maplestory.nexon.com/News/CashShop/660",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5053131312685122678",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/5VVCCPMDUDNMCAF5.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1428,7 +1528,7 @@
       "contentHash": "v2:f4fe0ca39f13db094896e4f7bfbc888d139947a939ad40a4cb6b699be5127965",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 659,
@@ -1437,6 +1537,12 @@
       "title": "12월 17일 캐시아이템 업데이트 - 메이플스토리 보스 컬렉션",
       "url": "https://maplestory.nexon.com/News/CashShop/659",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4981073907625755191",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_1.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_2.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_3.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/GRR0X70NHLQRP6L1_4.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1470,7 +1576,7 @@
       "contentHash": "v2:c4c31534fed8dd472240272454e7540c869ff4aa988f4082a7826a9812a4e02d",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 658,
@@ -1479,6 +1585,10 @@
       "title": "12월 17일 캐시아이템 업데이트 - 위습의 원더베리 &  루나 크리스탈",
       "url": "https://maplestory.nexon.com/News/CashShop/658",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304030374397676",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MYCV7TCLACGTTFEM.png",
+        "https://lwi.nexon.com/maplestory/2026/1217_board/MYCV7TCLACGTTFEM12.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": null,
       "eventEnd": null,
@@ -1514,7 +1624,7 @@
       "contentHash": "v2:cfa2344c326f21e47d1d94db3308230788f911b80c99cb8eb7f9efdd0e9b0828",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 657,
@@ -1523,6 +1633,14 @@
       "title": "12월 17일 캐시아이템 업데이트 - 로얄스타일 & 마스터피스",
       "url": "https://maplestory.nexon.com/News/CashShop/657",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5341361864930492985",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/E0B7XW09CERT8XL5.png",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_1.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_2.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_3.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_4.gif",
+        "https://lwi.nexon.com/maplestory/2026/1119_board/CBNHEQAPKKKPU7J6_5.gif"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": null,
       "eventEnd": null,
@@ -1555,7 +1673,7 @@
       "contentHash": "v2:f80e50d37d0f607b2e845e2361c21cd6bc3e99bc0d8b89f29e52670f05a932f1",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T16:51:44.319Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     },
     {
       "noticeId": 662,
@@ -1564,6 +1682,9 @@
       "title": "12월 17일 캐시아이템 업데이트 - 전 직업 일러스트 컬렉션 : 모험가",
       "url": "https://maplestory.nexon.com/News/CashShop/662",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4620786113529774543",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/EI65F5RCYXJXXNLF.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -1589,7 +1710,56 @@
       "contentHash": "v2:c1337dd72a332ec352e82bea5304468d8527b92603883e17a7d01fcaa0af3a40",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1431,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "뷰티 익스프레스",
+      "url": "https://maplestory.nexon.com/News/Event/1431",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4981073667107587681",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/4WGL5WHQXYXKSSGE.png"
+      ],
+      "publishedAt": "2026-12-17",
+      "eventStart": "2026-12-17T09:00+09:00",
+      "eventEnd": "2027-01-20T23:59+09:00",
+      "exchangeEnd": "2027-01-20T23:59:00+09:00",
+      "exchangeEvidence": "2026년 12월 17일(목) 점검 후 ~ 2027년 1월 20일(수) 오후 11시 59분",
+      "summaryLines": [
+        "기존 캐릭터의 헤어, 성형, 피부, 마네킹 정보를 신규 생성된 동일 직업 캐릭터로 이동시키는 이벤트입니다.",
+        "뷰티 추출 시 30,000 메이플포인트가 소모되며 챌린저스 월드 이용 시 소모되지 않습니다.",
+        "이벤트 기간 내에 추출한 뷰티 정보를 대상 캐릭터에 반드시 적용해야 합니다."
+      ],
+      "tasks": [
+        "이벤트 리스트에서 '뷰티 익스프레스' 클릭하여 참여",
+        "뷰티를 추출할 캐릭터로 접속해 '뷰티 정보를 추출한다' 진행",
+        "2026년 12월 17일 점검 후 생성된 캐릭터로 접속해 '추출한 뷰티 정보 적용' 진행"
+      ],
+      "cosmeticRewards": [
+        "헤어 정보",
+        "성형 정보",
+        "피부 정보",
+        "마네킹 정보"
+      ],
+      "costType": "partial_paid",
+      "costSummary": "뷰티 추출 시 30,000 메이플포인트 소모 (챌린저스 뷰티 익스프레스는 무료)",
+      "rewards": [
+        "헤어 정보",
+        "성형 정보",
+        "피부 정보",
+        "마네킹 정보"
+      ],
+      "requirements": [
+        "뷰티 추출 대상: 2026년 12월 17일 점검 이전 생성된 4차 전직 완료한 101레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "추출 뷰티 적용 가능 대상: 2026년 12월 17일 점검 후 생성된 101레벨 이상 캐릭터 또는 스토리 퀘스트 챕터 2를 완료한 제로 캐릭터",
+        "초보자 직업군 및 4차 전직이 완료되지 않은 캐릭터 참여 불가"
+      ],
+      "contentHash": "v2:25b720d5374bebe8bd9d55bbc4823b9c5f64cec233cd95c4227b43f1bac72311",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-28T06:51:32.388Z"
     }
   ]
 }
