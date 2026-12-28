@@ -236,8 +236,6 @@ export function InteractiveTimeGauge({
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
   const clamped = clampGaugePercent(percent);
   const exchangeStart = clampGaugePercent(eventPortionPct);
-  const isShimmerTone =
-    tone === "urgent" || tone === "exchange" || tone === "live";
   const heightClass = size === "sm" ? "h-1.5" : "h-2";
   const showLeadingEdge = clamped > 0 && clamped < 100;
 
@@ -300,8 +298,12 @@ export function InteractiveTimeGauge({
           } as CSSProperties
         }
       >
-        {isShimmerTone && (
-          <span aria-hidden="true" className="time-gauge-shimmer" />
+        {clamped > 0 && (
+          <span
+            aria-hidden="true"
+            className="time-gauge-shimmer"
+            data-tone={tone}
+          />
         )}
       </div>
       {showBeacon && showLeadingEdge && (
@@ -473,7 +475,7 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
                   isFilled ? "time-gauge-step" : ""
                 } ${
                   isCurrent
-                    ? "bg-[var(--accent)] font-bold text-[var(--pill-active-ink)]"
+                    ? "time-gauge-step-current relative overflow-hidden bg-[var(--accent)] font-bold text-[var(--pill-active-ink)]"
                     : isPassed
                       ? "bg-[var(--bg-inset)] font-semibold text-[var(--accent)]"
                       : "font-medium ui-ink-muted"
@@ -548,7 +550,9 @@ function SundayWeekStepBar({
                   aria-hidden="true"
                   className={`absolute inset-0 origin-left rounded-full ${
                     isFilled
-                      ? "time-gauge-step scale-x-100 bg-[var(--accent-vivid)]"
+                      ? `time-gauge-step scale-x-100 bg-[var(--accent-vivid)] ${
+                          isCurrent ? "time-gauge-step-current" : ""
+                        }`
                       : "scale-x-0 bg-transparent"
                   }`}
                   style={

@@ -190,24 +190,29 @@ describe("TimeGauges", () => {
       expect(parseScaleX(container.querySelector("[data-tone]"))).toBeCloseTo(0, 5);
     });
 
-    it("renders .time-gauge-shimmer only for urgent/exchange/live tones", () => {
-      const tones = ["urgent", "exchange", "live"] as const;
+    it("renders .time-gauge-shimmer for all tones with matching data-tone and omits it at 0%", () => {
+      const tones = ["default", "urgent", "exchange", "live"] as const;
       for (const tone of tones) {
         act(() => {
           root.render(
             <InteractiveTimeGauge percent={50} ariaLabel={`${tone} 게이지`} tone={tone} />,
           );
         });
-        expect(container.querySelector("[data-tone]")!.getAttribute("data-tone")).toBe(tone);
-        expect(container.querySelector(".time-gauge-shimmer")).not.toBeNull();
+        expect(container.querySelector(".time-gauge-fill")!.getAttribute("data-tone")).toBe(tone);
+        const shimmer = container.querySelector(".time-gauge-shimmer");
+        expect(shimmer).not.toBeNull();
+        expect(shimmer!.getAttribute("data-tone")).toBe(tone);
+        expect(shimmer!.getAttribute("aria-hidden")).toBe("true");
       }
 
-      act(() => {
-        root.render(
-          <InteractiveTimeGauge percent={50} ariaLabel="기본 게이지" tone="default" />,
-        );
-      });
-      expect(container.querySelector(".time-gauge-shimmer")).toBeNull();
+      for (const tone of tones) {
+        act(() => {
+          root.render(
+            <InteractiveTimeGauge percent={0} ariaLabel={`${tone} 빈 게이지`} tone={tone} />,
+          );
+        });
+        expect(container.querySelector(".time-gauge-shimmer")).toBeNull();
+      }
     });
 
     it('renders [data-exchange-segment="true"] only when hasExchangeExtension is true', () => {
