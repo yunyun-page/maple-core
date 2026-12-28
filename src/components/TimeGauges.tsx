@@ -27,7 +27,7 @@ const DAILY_RING_RADIUS = 9;
 const DAILY_RING_CIRCUMFERENCE = 2 * Math.PI * DAILY_RING_RADIUS;
 const DAILY_URGENT_THRESHOLD_MS = 3 * 60 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DAY_HINT_RESTING = "목 00:00 초기화 · 금 10:00 공지 · 일 썬데이";
+const WEEKLY_HINT_RESTING = "주간 보스·패치 초기화";
 
 const DAY_HINT_BY_LABEL: Record<string, string> = {
   목: "목요일 00:00 · 주간 보스·패치 초기화",
@@ -529,13 +529,13 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
   const hintText = hoveredLabel
     ? getDayHoverHint(hoveredLabel)
-    : DAY_HINT_RESTING;
+    : WEEKLY_HINT_RESTING;
 
   return (
     <div
       ref={rootRef}
       data-in-view={inView ? "true" : "false"}
-      className="mt-1.5"
+      className="mt-1.5 flex flex-1 flex-col"
     >
       <div className="flex items-center gap-1">
         {WEEKLY_CYCLE_LABELS.map((label, idx) => {
@@ -577,7 +577,7 @@ function WeeklyCycleTicks({ clock }: { clock: MapleClockSnapshot }): JSX.Element
       </div>
       <span
         data-day-hint={hoveredLabel ? "true" : undefined}
-        className="mt-1 block h-3.5 truncate text-[10px] leading-[0.875rem] tabular-nums ui-ink-muted"
+        className="mt-auto pt-1.5 block truncate text-left text-[11px] leading-[0.875rem] tabular-nums ui-ink-muted"
       >
         {hintText}
       </span>
@@ -593,9 +593,7 @@ function SundayWeekStepBar({
   const rootRef = useRef<HTMLDivElement>(null);
   const inView = useRevealInView(rootRef);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
-  const hintText = hoveredLabel
-    ? getDayHoverHint(hoveredLabel)
-    : DAY_HINT_RESTING;
+  const hintText = hoveredLabel ? getDayHoverHint(hoveredLabel) : null;
 
   return (
     <div
@@ -696,18 +694,18 @@ function WeeklyResetCard({
       type="button"
       aria-pressed={detailedClock}
       onClick={onToggleDetailed}
-      className="time-gauge-card group block w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3 text-left"
+      className="time-gauge-card group flex h-full flex-col justify-start w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3 text-left"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex h-5 items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold ui-ink-muted">
           <span className="truncate">주간 초기화 (목 00:00)</span>
           {urgent && <LiveBeaconDot tone="urgent" />}
         </span>
-        <span className="inline-flex shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums ui-ink-sub">
+        <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
           {clock.weeklyProgressPct}%
         </span>
       </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <div className="mt-1.5 flex h-5 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
           className={`text-sm font-bold tabular-nums ${
             urgent ? "text-[var(--tone-warning)]" : "ui-ink"
@@ -763,14 +761,14 @@ function DailyResetCard({
       type="button"
       aria-pressed={detailedClock}
       onClick={onToggleDetailed}
-      className="time-gauge-card group block w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3 text-left"
+      className="time-gauge-card group flex h-full flex-col justify-start w-full cursor-pointer rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3 text-left"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex h-5 items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold ui-ink-muted">
           <span className="truncate">일일 초기화 (00:00)</span>
           {urgent && <LiveBeaconDot tone="urgent" />}
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1.5">
+        <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
           <svg
             viewBox="0 0 24 24"
             className="h-4 w-4"
@@ -812,7 +810,7 @@ function DailyResetCard({
           </span>
         </span>
       </div>
-      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <div className="mt-1.5 flex h-5 flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
           className={`text-sm font-bold tabular-nums ${
             urgent ? "text-[var(--tone-warning)]" : "ui-ink"
@@ -822,7 +820,9 @@ function DailyResetCard({
         </span>
         <span
           className={`text-[10px] font-medium tabular-nums text-[var(--accent)] transition-opacity duration-150 ${
-            detailedClock ? "opacity-100" : "opacity-80"
+            detailedClock
+              ? "opacity-100"
+              : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
           }`}
         >
           {clock.dailyResetPreciseLabel}
@@ -844,6 +844,9 @@ function DailyResetCard({
           <span>일일 정밀 {clock.dailyResetPreciseLabel}</span>
         </div>
       )}
+      <div className="mt-auto pt-1.5 text-[11px] ui-ink-muted">
+        매일 00:00 KST 일일 초기화
+      </div>
     </button>
   );
 }
@@ -858,25 +861,25 @@ function SundayResetCard({
   return (
     <a
       href="/sunday"
-      className="time-gauge-card group block rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3"
+      className="time-gauge-card group flex h-full flex-col justify-start rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex h-5 items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold ui-ink-muted">
           <span>썬데이 메이플</span>
         </span>
         {clock.isSundayKst ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
+          <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
             <LiveBeaconDot tone="live" />
             LIVE
           </span>
         ) : (
-          <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[10px] font-semibold ui-ink-muted">
+          <span className="inline-flex h-5 shrink-0 items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset)] px-1.5 text-[10px] font-bold tabular-nums ui-ink-sub">
             금 10시 공지
           </span>
         )}
       </div>
       <div
-        className={`mt-1 text-sm font-bold tabular-nums ${
+        className={`mt-1.5 flex h-5 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-bold tabular-nums ${
           clock.isSundayKst ? "text-[var(--tone-positive)]" : "ui-ink"
         }`}
       >
@@ -895,7 +898,7 @@ function SundayResetCard({
           <SundayWeekStepBar clock={clock} />
         )}
       </div>
-      <div className="mt-1.5">
+      <div className="mt-auto pt-1.5">
         {sundayEvent ? (
           <span className="block truncate text-[11px] font-semibold text-[var(--accent)]">
             {sundayEvent.primaryTask ?? sundayEvent.title}
@@ -912,8 +915,8 @@ function SundayResetCard({
 
 function NextSundayCard({ clock }: { clock: MapleClockSnapshot }): JSX.Element {
   return (
-    <div className="time-gauge-card group block rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3">
-      <div className="flex items-center justify-between gap-2">
+    <div className="time-gauge-card group flex h-full flex-col justify-start rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-3">
+      <div className="flex h-5 items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold ui-ink-muted">
           <span>다음 썬데이</span>
           {clock.isSundayKst && <LiveBeaconDot tone="live" />}
@@ -930,7 +933,7 @@ function NextSundayCard({ clock }: { clock: MapleClockSnapshot }): JSX.Element {
         </span>
       </div>
       <div
-        className={`mt-1 text-sm font-bold tabular-nums ${
+        className={`mt-1.5 flex h-5 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-bold tabular-nums ${
           clock.isSundayKst ? "text-[var(--tone-positive)]" : "ui-ink"
         }`}
       >
@@ -982,20 +985,26 @@ export function MapleResetClockStrip({
   }
 
   return (
-    <div
-      className={`grid grid-cols-1 gap-2.5 sm:grid-cols-3 ${className}`.trim()}
-    >
-      <WeeklyResetCard
-        clock={clock}
-        detailedClock={detailedClock}
-        onToggleDetailed={toggleDetailed}
-      />
-      <DailyResetCard
-        clock={clock}
-        detailedClock={detailedClock}
-        onToggleDetailed={toggleDetailed}
-      />
-      <SundayResetCard clock={clock} sundayEvent={sundayEvent} />
+    <div className={`space-y-2 ${className}`.trim()}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+        <span className="font-semibold ui-ink-sub">초기화 · 썬데이 현황</span>
+        <span className="tabular-nums ui-ink-muted">
+          KST 기준 · 목 00:00 주간 초기화 · 금 10:00 공지 · 일 썬데이
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <WeeklyResetCard
+          clock={clock}
+          detailedClock={detailedClock}
+          onToggleDetailed={toggleDetailed}
+        />
+        <DailyResetCard
+          clock={clock}
+          detailedClock={detailedClock}
+          onToggleDetailed={toggleDetailed}
+        />
+        <SundayResetCard clock={clock} sundayEvent={sundayEvent} />
+      </div>
     </div>
   );
 }

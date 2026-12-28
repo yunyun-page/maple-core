@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Bell,
   CheckSquare,
   FileText,
   Search,
@@ -11,10 +10,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
-import {
-  OPEN_PUSH_MODAL_EVENT,
-  PUSH_SUBSCRIPTION_CHANGE_EVENT,
-} from "@/components/NotificationBellButton";
 import {
   formatCombatPowerKorean,
   type CharacterLookupResult,
@@ -42,7 +37,6 @@ import {
   type PlayerProfile,
   type ProgressionTier,
 } from "@/lib/playerProfile";
-import { detectPushSupport, getActivePushSubscription } from "@/lib/pushClient";
 import {
   filterPersonalizedPatchItems,
   matchHomeHubJob,
@@ -62,7 +56,6 @@ import {
 } from "./TimeGauges";
 
 export const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
-export const PUSH_BANNER_DISMISSED_KEY = "maple_core_push_banner_dismissed_v1";
 
 function formatDate(value: string): string {
   return value.slice(0, 10).replace(/-/g, ".");
@@ -385,7 +378,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
     useState<CharacterLookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [pushBannerVisible, setPushBannerVisible] = useState(false);
 
   useEffect(() => {
     const target = resolveLegacyHomeRedirect(
@@ -412,34 +404,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
     } catch {
       // localStorage unavailable or malformed cache — skip silently.
     }
-  }, []);
-
-  // Reveal the push subscription banner only when eligible (client-only).
-  useEffect(() => {
-    let cancelled = false;
-    const dismissed = window.localStorage.getItem(PUSH_BANNER_DISMISSED_KEY) === "1";
-    const support = detectPushSupport();
-    void getActivePushSubscription().then((sub) => {
-      if (cancelled) return;
-      setPushBannerVisible(!dismissed && support === "supported" && !sub);
-    });
-    const handleSubscriptionChange = (event: Event) => {
-      const subscribed = Boolean(
-        (event as CustomEvent<{ subscribed?: boolean }>).detail?.subscribed,
-      );
-      if (subscribed) setPushBannerVisible(false);
-    };
-    window.addEventListener(
-      PUSH_SUBSCRIPTION_CHANGE_EVENT,
-      handleSubscriptionChange,
-    );
-    return () => {
-      cancelled = true;
-      window.removeEventListener(
-        PUSH_SUBSCRIPTION_CHANGE_EVENT,
-        handleSubscriptionChange,
-      );
-    };
   }, []);
 
   const latestPatch = data.latestPatch;
@@ -566,15 +530,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
     clearPlayerProfileState();
   };
 
-  const handleDismissPushBanner = () => {
-    try {
-      window.localStorage.setItem(PUSH_BANNER_DISMISSED_KEY, "1");
-    } catch {
-      // localStorage unavailable — hide for this session only.
-    }
-    setPushBannerVisible(false);
-  };
-
   const jobResults = useMemo(
     () =>
       jobQuery.trim() ? searchHomeHubJobs(data.jobLookup, jobQuery, 6) : [],
@@ -615,35 +570,34 @@ export function HomeHub({ data }: { data: HomeHubData }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <section aria-label="오늘의 브리핑" className="space-y-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-[11px] font-bold tracking-tight text-[var(--pill-ink)]">
-            메이플 코어 · 오늘의 브리핑
-          </span>
-          {latestPatch && (
-            <>
-              <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold tabular-nums ui-ink">
-                v{latestPatch.version} {serverLabel(latestPatch.server)}
-              </span>
-              <span
-                className={`inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold ${lifecycleToneClass(latestPatch.lifecycle.status)}`}
+        {(latestPatch || data.activeTestPatch) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {latestPatch && (
+              <>
+                <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold tabular-nums ui-ink">
+                  v{latestPatch.version} {serverLabel(latestPatch.server)}
+                </span>
+                <span
+                  className={`inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-1 text-[11px] font-bold ${lifecycleToneClass(latestPatch.lifecycle.status)}`}
+                >
+                  {latestPatch.lifecycle.badgeLabel}
+                </span>
+                <span className="text-[11px] tabular-nums ui-ink-muted">
+                  {latestPatch.lifecycle.periodLabel}
+                </span>
+              </>
+            )}
+            {data.activeTestPatch && (
+              <a
+                href={`/patches/${data.activeTestPatch.id}`}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
               >
-                {latestPatch.lifecycle.badgeLabel}
-              </span>
-              <span className="text-[11px] tabular-nums ui-ink-muted">
-                {latestPatch.lifecycle.periodLabel}
-              </span>
-            </>
-          )}
-          {data.activeTestPatch && (
-            <a
-              href={`/patches/${data.activeTestPatch.id}`}
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
-            >
-              테섭 v{data.activeTestPatch.version} 진행 중
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </a>
-          )}
-        </div>
+                테섭 v{data.activeTestPatch.version} 진행 중
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
           <h1 className="ko-heading min-w-0 text-2xl sm:text-3xl font-bold tracking-[-0.02em] ui-ink">
@@ -1132,34 +1086,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
         )}
       </section>
 
-      {pushBannerVisible && (
-        <div className="axios-article flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3">
-          <Bell
-            aria-hidden="true"
-            className="h-4 w-4 shrink-0 text-[var(--accent)]"
-          />
-          <p className="ko-wrap min-w-0 flex-1 text-xs font-medium ui-ink-sub">
-            새 패치 · 썬데이 메이플 · 마감 임박(D-1) 브라우저 알림을 받아보세요
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent(OPEN_PUSH_MODAL_EVENT))
-            }
-            className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-semibold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
-          >
-            알림 설정
-          </button>
-          <button
-            type="button"
-            aria-label="알림 배너 닫기"
-            onClick={handleDismissPushBanner}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg ui-ink-muted transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }

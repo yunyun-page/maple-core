@@ -2,24 +2,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PushSupportStatus } from "@/lib/pushClient";
-
-// Default: push unsupported so pre-existing HomeHub renders show no banner.
-// Push-banner tests flip these to "supported" / null subscription explicitly.
-const pushMocks = vi.hoisted(() => ({
-  detectPushSupport: vi.fn((): PushSupportStatus => "unsupported"),
-  getActivePushSubscription: vi.fn(async () => null),
-}));
-
-vi.mock("@/lib/pushClient", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/pushClient")>();
-  return {
-    ...actual,
-    detectPushSupport: pushMocks.detectPushSupport,
-    getActivePushSubscription: pushMocks.getActivePushSubscription,
-  };
-});
-
 import { HomeHub } from "@/components/HomeHub";
 import type { MapleEventItem, MapleEventStore } from "@/lib/eventSchema";
 import {
@@ -624,12 +606,9 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-// Shared-contract literals (Worker 2): asserted verbatim so the tests pin the
-// exact event names / storage keys regardless of which component re-exports them.
-const OPEN_PUSH_MODAL_EVENT = "maple-core:open-push-modal";
-const PUSH_SUBSCRIPTION_CHANGE_EVENT = "maple-core:push-subscription-change";
+// Shared-contract literal (Worker 2): asserted verbatim so the test pins the
+// exact storage key regardless of which component re-exports it.
 const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
-const PUSH_BANNER_DISMISSED_KEY = "maple_core_push_banner_dismissed_v1";
 
 async function flushAsyncAct(rounds = 6) {
   await act(async () => {
@@ -648,34 +627,6 @@ function findButtonByText(
       (button) => button.textContent?.trim().includes(text),
     ) ?? null
   );
-}
-
-function findPushDismissButton(
-  container: HTMLElement,
-  subscribeButton: HTMLButtonElement,
-): HTMLButtonElement | null {
-  const buttons = Array.from(
-    container.querySelectorAll<HTMLButtonElement>("button"),
-  ).filter((button) => button !== subscribeButton);
-  const byLabel = buttons.find((button) =>
-    /닫기|닫|dismiss|숨기기/i.test(
-      `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`,
-    ),
-  );
-  if (byLabel) return byLabel;
-
-  // Fall back to any icon-only button sharing the subscribe button's banner.
-  let banner: HTMLElement | null = subscribeButton;
-  for (let depth = 0; depth < 5 && banner; depth += 1) {
-    banner = banner.parentElement;
-    const sibling = banner
-      ? Array.from(
-          banner.querySelectorAll<HTMLButtonElement>("button"),
-        ).find((button) => button !== subscribeButton)
-      : undefined;
-    if (sibling) return sibling;
-  }
-  return null;
 }
 
 function makeJobsHubDataWithUpDown(): JobsHubData {
@@ -714,10 +665,6 @@ describe("HomeHub component rendering", () => {
 
   beforeEach(() => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
-    pushMocks.detectPushSupport.mockReset();
-    pushMocks.detectPushSupport.mockReturnValue("unsupported");
-    pushMocks.getActivePushSubscription.mockReset();
-    pushMocks.getActivePushSubscription.mockResolvedValue(null);
     try {
       window.localStorage.clear();
     } catch {
@@ -1113,77 +1060,6 @@ describe("HomeHub component rendering", () => {
     expect(container.textContent).not.toContain("테스트캐릭");
   });
 
-  it("shows the push banner when supported and unsubscribed, and dispatches OPEN_PUSH_MODAL_EVENT on subscribe click", async () => {
-    pushMocks.detectPushSupport.mockReturnValue("supported");
-    pushMocks.getActivePushSubscription.mockResolvedValue(null);
-    const onOpenPushModal = vi.fn();
-    window.addEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
-
-    try {
-      act(() => {
-        root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-      });
-      await flushAsyncAct();
-
-      const subscribeButton = findButtonByText(container, "알림 설정");
-      expect(subscribeButton).not.toBeNull();
-
-      act(() => {
-        subscribeButton!.click();
-      });
-
-      expect(onOpenPushModal).toHaveBeenCalledTimes(1);
-    } finally {
-      window.removeEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
-    }
-  });
-
-  it("hides the push banner on dismiss and persists PUSH_BANNER_DISMISSED_KEY", async () => {
-    pushMocks.detectPushSupport.mockReturnValue("supported");
-    pushMocks.getActivePushSubscription.mockResolvedValue(null);
-
-    act(() => {
-      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-    });
-    await flushAsyncAct();
-
-    const subscribeButton = findButtonByText(container, "알림 설정");
-    expect(subscribeButton).not.toBeNull();
-    const dismissButton = findPushDismissButton(container, subscribeButton!);
-    expect(dismissButton).not.toBeNull();
-
-    act(() => {
-      dismissButton!.click();
-    });
-    await flushAsyncAct();
-
-    expect(findButtonByText(container, "알림 설정")).toBeNull();
-    expect(window.localStorage.getItem(PUSH_BANNER_DISMISSED_KEY)).not.toBeNull();
-  });
-
-  it("hides the push banner when PUSH_SUBSCRIPTION_CHANGE_EVENT reports subscribed", async () => {
-    pushMocks.detectPushSupport.mockReturnValue("supported");
-    pushMocks.getActivePushSubscription.mockResolvedValue(null);
-
-    act(() => {
-      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
-    });
-    await flushAsyncAct();
-
-    expect(findButtonByText(container, "알림 설정")).not.toBeNull();
-
-    await act(async () => {
-      window.dispatchEvent(
-        new CustomEvent(PUSH_SUBSCRIPTION_CHANGE_EVENT, {
-          detail: { subscribed: true },
-        }),
-      );
-      await Promise.resolve();
-    });
-    await flushAsyncAct();
-
-    expect(findButtonByText(container, "알림 설정")).toBeNull();
-  });
 });
 
 describe("filterPersonalizedPatchItems", () => {
