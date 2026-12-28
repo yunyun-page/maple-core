@@ -1,4 +1,4 @@
-import { BookOpen, LayoutGrid, PanelLeft, X } from "lucide-react";
+import { BookOpen, ChevronDown, ExternalLink, LayoutGrid, PanelLeft, X } from "lucide-react";
 import {
   Suspense,
   lazy,
@@ -178,6 +178,100 @@ export function isSearchShortcutEvent(
     return false;
   }
   return true;
+}
+
+function SourceNoticesMenu({
+  notices,
+}: {
+  notices: Array<{ title: string; url: string }>;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  if (notices.length === 0) return null;
+
+  if (notices.length === 1) {
+    const notice = notices[0]!;
+    return (
+      <a
+        href={notice.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors"
+        title={notice.title}
+      >
+        <span>공식 원문</span>
+        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+      </a>
+    );
+  }
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors cursor-pointer"
+      >
+        <span>원문 링크 ({notices.length})</span>
+        <ChevronDown
+          className={`h-3 w-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-30 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--line)] bg-[var(--bg-card)] p-1.5 shadow-lg"
+        >
+          {notices.map((notice) => (
+            <a
+              role="menuitem"
+              key={notice.url}
+              href={notice.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium ui-ink-sub transition-colors hover:bg-[var(--pill-bg)] hover:ui-ink"
+            >
+              <span className="min-w-0 flex-1 ko-wrap leading-snug">
+                {notice.title}
+              </span>
+              <ExternalLink
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                aria-hidden="true"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AxiosPatchFeed({
@@ -1363,23 +1457,15 @@ export function AxiosPatchFeed({
                     <span>원문 읽기</span>
                   </button>
                 )}
-                {(patch.sourceNotices?.length
-                  ? patch.sourceNotices
-                  : patch.sourceUrl
-                    ? [{ title: "공식 원문", url: patch.sourceUrl }]
-                    : []
-                ).map((notice) => (
-                  <a
-                    key={notice.url}
-                    href={notice.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-medium ui-ink-sub shrink-0 transition-colors"
-                    title={notice.title}
-                  >
-                    {notice.title} ↗
-                  </a>
-                ))}
+                <SourceNoticesMenu
+                  notices={
+                    patch.sourceNotices?.length
+                      ? patch.sourceNotices
+                      : patch.sourceUrl
+                        ? [{ title: "공식 원문", url: patch.sourceUrl }]
+                        : []
+                  }
+                />
               </div>
             </div>
 
