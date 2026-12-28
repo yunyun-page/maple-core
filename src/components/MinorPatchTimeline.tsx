@@ -38,7 +38,7 @@ function MinorEntryCard({
   const visibleBullets = bulletsOpen ? entry.bullets : entry.bullets.slice(0, 3);
 
   return (
-    <li className="rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-3 space-y-2.5">
+    <li className="list-none rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--pill-bg)] text-[11px] font-bold text-[var(--pill-ink)] tabular-nums">
@@ -176,7 +176,7 @@ export function MinorPatchTimeline({
 
       <div className="px-3.5 sm:px-4 py-3.5">
         {expanded ? (
-          <ol className="ui-panel-reveal space-y-3">
+          <ol className="list-none ui-panel-reveal space-y-3">
             {chronological.map((entry) => (
               <MinorEntryCard
                 key={`${entry.noticeId}-${entry.minorSeq ?? "base"}`}
@@ -187,11 +187,13 @@ export function MinorPatchTimeline({
             ))}
           </ol>
         ) : (
-          <MinorEntryCard
-            entry={latestEntry}
-            defaultOpen={false}
-            {...(onSelectTag ? { onSelectTag } : {})}
-          />
+          <ol className="list-none space-y-3">
+            <MinorEntryCard
+              entry={latestEntry}
+              defaultOpen={false}
+              {...(onSelectTag ? { onSelectTag } : {})}
+            />
+          </ol>
         )}
       </div>
     </section>
