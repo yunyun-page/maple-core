@@ -8,9 +8,11 @@ import {
 } from "@/lib/pushWorkerApi";
 import { base64UrlEncode } from "@/lib/webPush";
 import {
+  dispatchDiscordWebhook,
   dispatchNotificationPaginated,
   evaluateScheduledAlerts,
   parseDispatchArgs,
+  type DispatchPayload,
 } from "../scripts/dispatch-push";
 import type { MapleEventItem } from "@/lib/eventSchema";
 
@@ -673,5 +675,180 @@ describe("dispatch-push CLI scheduling and argument parsing", () => {
     expect(wednesdayAlerts).toHaveLength(1);
     expect(wednesdayAlerts[0].topic).toBe("weekly_reset");
     expect(wednesdayAlerts[0].eventKey).toBe("weekly_reset:2026-12-30");
+  });
+
+  function makeSundayEvent(
+    overrides: Partial<MapleEventItem> = {},
+  ): MapleEventItem {
+    return {
+      noticeId: 1453,
+      title: "썬데이 메이플 일요일 혜택",
+      url: "https://maplestory.nexon.com/News/Event/1453",
+      publishedAt: "2026-12-20",
+      eventStart: "2026-12-27",
+      eventEnd: "2026-12-27",
+      exchangeEnd: null,
+      exchangeEvidence: null,
+      summaryLines: ["일요일 한정 황금 라이딩 혜택 안내"],
+      requirements: [],
+      contentHash: "hash-v1",
+      updatedAt: "2026-12-27T00:00:00Z",
+      ...overrides,
+    };
+  }
+
+  it("emits sunday_maple_notice for an upcoming/active Sunday Maple event keyed by contentHash", () => {
+    const upcoming = makeSundayEvent();
+
+    // Saturday 10:00 KST (UTC 01:00) — Sunday event is upcoming.
+    const saturdayAlerts = evaluateScheduledAlerts(
+      [upcoming],
+      Date.parse("2026-12-26T01:00:00Z"),
+    );
+    const saturdayNotice = saturdayAlerts.find(
+      (a) => a.eventKey === "sunday_maple_notice:1453:hash-v1",
+    );
+    expect(saturdayNotice).toBeDefined();
+    expect(saturdayNotice?.topic).toBe("sunday_maple");
+    expect(saturdayNotice?.url).toBe("/sunday/1453");
+
+    // Sunday 10:00 KST — the same event is active and still emits the notice.
+    const sundayAlerts = evaluateScheduledAlerts(
+      [upcoming],
+      Date.parse("2026-12-27T01:00:00Z"),
+    );
+    expect(
+      sundayAlerts.some((a) => a.eventKey === "sunday_maple_notice:1453:hash-v1"),
+    ).toBe(true);
+  });
+
+  it("changes the sunday_maple_notice eventKey when contentHash changes on edit", () => {
+    const nowMs = Date.parse("2026-12-27T01:00:00Z");
+    const before = makeSundayEvent({ contentHash: "hash-v1" });
+    const after = makeSundayEvent({ contentHash: "hash-v2" });
+
+    const beforeAlerts = evaluateScheduledAlerts([before], nowMs);
+    const afterAlerts = evaluateScheduledAlerts([after], nowMs);
+
+    const beforeKey = beforeAlerts.find((a) =>
+      a.eventKey.startsWith("sunday_maple_notice:1453:"),
+    )?.eventKey;
+    const afterKey = afterAlerts.find((a) =>
+      a.eventKey.startsWith("sunday_maple_notice:1453:"),
+    )?.eventKey;
+
+    expect(beforeKey).toBe("sunday_maple_notice:1453:hash-v1");
+    expect(afterKey).toBe("sunday_maple_notice:1453:hash-v2");
+    expect(afterKey).not.toBe(beforeKey);
+  });
+
+  it("falls back to publishedAt in the sunday_maple_notice eventKey when contentHash is absent", () => {
+    const event = makeSundayEvent({ contentHash: undefined });
+    const alerts = evaluateScheduledAlerts(
+      [event],
+      Date.parse("2026-12-27T01:00:00Z"),
+    );
+    expect(
+      alerts.some((a) => a.eventKey === "sunday_maple_notice:1453:2026-12-20"),
+    ).toBe(true);
+  });
+
+  it("does not emit sunday_maple_notice for non-Sunday, cashshop, or ended events", () => {
+    const nowMs = Date.parse("2026-12-27T01:00:00Z");
+    const nonSunday = makeSundayEvent({ noticeId: 2001, title: "겨울 코인샵 이벤트" });
+    const cashshop = makeSundayEvent({
+      noticeId: 2002,
+      title: "썬데이 메이플 캐시샵",
+      eventCategory: "cashshop",
+    });
+    const ended = makeSundayEvent({
+      noticeId: 2003,
+      title: "썬데이 메이플 지난 주",
+      eventStart: "2026-12-20",
+      eventEnd: "2026-12-20",
+    });
+
+    const alerts = evaluateScheduledAlerts([nonSunday, cashshop, ended], nowMs);
+    expect(
+      alerts.filter((a) => a.eventKey.startsWith("sunday_maple_notice:")),
+    ).toEqual([]);
+  });
+
+  it("enriches the Sunday 19:00 KST sunday_maple reminder with the active Sunday summary and a /sunday link", () => {
+    const alerts = evaluateScheduledAlerts(
+      [makeSundayEvent()],
+      Date.parse("2026-12-27T10:00:00Z"), // Sunday 19:00 KST
+    );
+
+    const reminder = alerts.find((a) => a.eventKey === "sunday_maple:2026-12-27");
+    expect(reminder).toBeDefined();
+    expect(reminder?.topic).toBe("sunday_maple");
+    expect(reminder?.body).toContain("일요일 한정 황금 라이딩 혜택 안내");
+    expect(
+      reminder?.url === "/sunday" || reminder?.url === "/sunday/1453",
+    ).toBe(true);
+    expect(reminder?.url).toContain("/sunday");
+  });
+
+  it("dispatchDiscordWebhook posts formatted content with an HMAC signature header when a secret is provided", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const payload: DispatchPayload = {
+      eventKey: "sunday_maple_notice:1453:hash-v1",
+      topic: "sunday_maple",
+      title: "썬데이 메이플 일요일 혜택",
+      body: "일요일 한정 황금 라이딩 혜택 안내",
+      url: "/sunday/1453",
+    };
+
+    await dispatchDiscordWebhook({
+      webhookUrl: "https://discord.com/api/webhooks/123456789/abc-token",
+      payload,
+      webhookSecret: "webhook-secret-for-tests",
+      fetchImpl,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = fetchImpl.mock.calls[0]!;
+    expect(String(calledUrl)).toBe("https://discord.com/api/webhooks/123456789/abc-token");
+    expect(init?.method).toBe("POST");
+
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Content-Type")).toContain("application/json");
+    expect(headers.get("x-webhook-signature")).toMatch(/^sha256=[a-f0-9]{64}$/);
+
+    const parsed = JSON.parse(String(init?.body)) as { content: string };
+    expect(parsed.content).toContain(payload.title);
+    expect(parsed.content).toContain(payload.body);
+    expect(parsed.content).toContain("/sunday/1453");
+  });
+
+  it("dispatchDiscordWebhook omits the signature header when no webhookSecret is provided", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const payload: DispatchPayload = {
+      eventKey: "sunday_maple_notice:1453:hash-v1",
+      topic: "sunday_maple",
+      title: "썬데이 메이플 일요일 혜택",
+      body: "일요일 한정 황금 라이딩 혜택 안내",
+      url: "/sunday/1453",
+    };
+
+    await dispatchDiscordWebhook({
+      webhookUrl: "https://discord.com/api/webhooks/123456789/abc-token",
+      payload,
+      fetchImpl,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("x-webhook-signature")).toBeNull();
+
+    const parsed = JSON.parse(String(init?.body)) as { content: string };
+    expect(parsed.content).toContain(payload.title);
+    expect(parsed.content).toContain(payload.body);
   });
 });

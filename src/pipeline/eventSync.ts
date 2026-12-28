@@ -3,6 +3,7 @@ import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { load } from "cheerio";
 import {
   MapleEventItemSchema,
+  isHttpsUrl,
   isIsoDateOrDateTimeString,
   type MapleEventCategory,
   type MapleEventCostType,
@@ -878,6 +879,22 @@ export function mergeEventStore(
   };
 }
 
+function normalizePosterImages(raw: string[] | undefined): string[] {
+  if (!raw || raw.length === 0) return [];
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const value = entry.trim();
+    if (!value || !/^https:\/\//i.test(value) || !isHttpsUrl(value)) continue;
+    if (seen.has(value)) continue;
+    seen.add(value);
+    result.push(value);
+    if (result.length >= 6) break;
+  }
+  return result;
+}
+
 function buildEventItem(params: {
   noticeId: number;
   sourceBoard: MapleEventSourceBoard;
@@ -885,6 +902,7 @@ function buildEventItem(params: {
   title: string;
   url: string;
   thumbnailUrl?: string;
+  posterImages?: string[];
   publishedAt: string;
   eventStart: string | null;
   eventEnd: string | null;
@@ -907,6 +925,7 @@ function buildEventItem(params: {
     params.thumbnailUrl && /^https:\/\//i.test(params.thumbnailUrl)
       ? params.thumbnailUrl
       : undefined;
+  const posterImages = normalizePosterImages(params.posterImages);
 
   const combinedRewards =
     params.rewards && params.rewards.length > 0
@@ -920,6 +939,7 @@ function buildEventItem(params: {
     title: params.title.slice(0, 300),
     url: params.url,
     thumbnailUrl,
+    ...(posterImages.length > 0 ? { posterImages } : {}),
     publishedAt: params.publishedAt,
     eventStart: params.eventStart,
     eventEnd: params.eventEnd,
@@ -949,11 +969,15 @@ function buildEventItem(params: {
 }
 
 function isSameEventPayload(a: MapleEventItem, b: MapleEventItem): boolean {
-  const stripUpdatedAt = (item: MapleEventItem) => {
-    const { updatedAt: _ignored, ...rest } = item;
-    return rest;
+  const normalize = (item: MapleEventItem) => {
+    const { updatedAt: _ignored, posterImages, ...rest } = item;
+    return {
+      ...rest,
+      posterImages:
+        posterImages && posterImages.length > 0 ? [...posterImages] : [],
+    };
   };
-  return JSON.stringify(stripUpdatedAt(a)) === JSON.stringify(stripUpdatedAt(b));
+  return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }
 
 interface RawFetchedNotice {
@@ -1240,6 +1264,7 @@ export async function syncEventsFromApi(options: {
       title: notice.title,
       url: notice.url,
       thumbnailUrl: notice.thumbnailUrl,
+      posterImages: imageUrls.slice(0, 6),
       publishedAt: notice.publishedAt,
       eventStart: notice.eventStart,
       eventEnd: notice.eventEnd,

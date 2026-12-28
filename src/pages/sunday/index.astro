@@ -1,0 +1,45 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SundayHub } from "@/components/SundayHub";
+import { eventRepository } from "@/lib/eventRepository";
+import { patchRepository } from "@/lib/repository";
+import {
+  formatSundayDateTitle,
+  formatSundayShortPeriod,
+  getSundayPosterImages,
+  partitionSundayEvents,
+} from "@/lib/sundayMaple";
+
+const [patches, latest, eventStore] = await Promise.all([
+  patchRepository.listPatches(),
+  patchRepository.getLatestPatch(),
+  eventRepository.getStore(),
+]);
+const nowMs = Date.now();
+const { featured, all } = partitionSundayEvents(eventStore.events, nowMs);
+
+const title = featured
+  ? `${formatSundayDateTitle(featured.eventStart, featured.title)} · 메이플 코어`
+  : "썬데이 메이플 · 메이플 코어";
+const description = featured
+  ? featured.summaryLines[0] ??
+    `${formatSundayShortPeriod(featured.eventStart, featured.eventEnd)} 썬데이 메이플 혜택 요약과 공식 포스터를 확인하세요.`
+  : "이번 주 썬데이 메이플 혜택 요약·공식 포스터와 지난 썬데이 아카이브를 한눈에 확인하세요.";
+const ogImage = featured ? getSundayPosterImages(featured)[0] : undefined;
+const ogImageAlt = featured
+  ? `${formatSundayDateTitle(featured.eventStart, featured.title)} 공식 포스터`
+  : undefined;
+---
+
+<BaseLayout
+  ogType="website"
+  title={title}
+  description={description}
+  patches={patches}
+  currentPatchId={latest?.id}
+  updatedAt={latest?.updatedAt}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+>
+  <SundayHub client:idle mode="index" events={all} referenceNowMs={nowMs} />
+</BaseLayout>
