@@ -936,7 +936,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section
           aria-labelledby="home-patch-heading"
-          className="lg:col-span-7 space-y-3.5"
+          className="lg:col-span-6 space-y-3.5"
         >
           <div className="flex min-h-[2.25rem] flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider lg:flex-nowrap">
             <h2
@@ -1032,7 +1032,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
 
         <section
           aria-labelledby="home-events-heading"
-          className="lg:col-span-5 space-y-3.5"
+          className="lg:col-span-6 space-y-3.5"
         >
           <div className="flex min-h-[2.25rem] flex-wrap items-center justify-between gap-2 border-b pb-2.5 ui-divider lg:flex-nowrap">
             <h2
