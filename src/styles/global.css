@@ -1262,15 +1262,33 @@ body::-webkit-scrollbar,
 .time-gauge-shimmer {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   background: linear-gradient(
-    90deg,
+    100deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0.45) 45%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0.45) 55%,
     transparent 100%
   );
-  animation: gauge-shimmer 2.6s ease-in-out infinite;
+  transform: translateX(-100%);
+  animation: gauge-shimmer 2.8s linear infinite;
   will-change: transform;
+}
+
+.time-gauge-shimmer[data-tone="urgent"],
+.time-gauge-shimmer[data-tone="exchange"],
+.time-gauge-shimmer[data-tone="live"] {
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 45%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.55) 55%,
+    transparent 100%
+  );
+  animation: gauge-shimmer 1.9s ease-in-out infinite;
 }
 
 @keyframes gauge-shimmer {
@@ -1322,6 +1340,30 @@ body::-webkit-scrollbar,
   to {
     left: var(--gauge-pct, 0%);
     opacity: 1;
+  }
+}
+
+.time-gauge-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--accent-vivid);
+  pointer-events: none;
+  opacity: 0;
+  animation: gauge-dot-breathe 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes gauge-dot-breathe {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
   }
 }
 
@@ -1421,6 +1463,44 @@ body::-webkit-scrollbar,
   }
 }
 
+.time-gauge-step-current {
+  overflow: hidden;
+}
+
+.time-gauge-step-current::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+  animation: gauge-step-flow 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes gauge-step-flow {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
 .time-gauge-scrub-cursor {
   position: absolute;
   top: -2px;
@@ -1503,11 +1583,21 @@ body::-webkit-scrollbar,
   }
   .time-gauge-fill,
   .time-gauge-dot,
+  .time-gauge-dot::after,
   .time-gauge-ring-progress,
   .time-gauge-step,
+  .time-gauge-step-current,
+  .time-gauge-step-current::after,
+  .time-gauge-shimmer,
   .time-gauge-fill::after,
   .time-gauge-beacon {
     animation: none !important;
+  }
+  .time-gauge-dot::after {
+    opacity: 0;
+  }
+  .time-gauge-step-current::after {
+    opacity: 0;
   }
   .time-gauge-beacon {
     opacity: 0.45;
