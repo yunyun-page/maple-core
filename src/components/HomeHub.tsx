@@ -410,7 +410,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
             {data.activeTestPatch && (
               <a
                 href={`/patches/${data.activeTestPatch.id}`}
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-bold text-[var(--badge-highlight-ink)] transition-colors hover:border-[var(--accent-vivid)]"
               >
                 테섭 v{data.activeTestPatch.version} 진행 중
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />

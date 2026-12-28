@@ -170,7 +170,7 @@ export function JobSetupStatsSection({
             />
             <span>상위 랭커 세팅 통계</span>
           </h2>
-          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--badge-highlight-ink)]">
+          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--badge-highlight-ink)]">
             <Clock aria-hidden="true" className="h-3 w-3" />
             <span>주간 집계 대기</span>
           </span>

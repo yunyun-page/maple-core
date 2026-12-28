@@ -22,9 +22,9 @@ export interface ExecutionContext {
 }
 
 const GITHUB_API_BASE = "https://api.github.com";
-const GITHUB_REPO = "yunyun-page/maple-patch-core";
+const GITHUB_REPO = "yunyun-page/maple-core";
 const GITHUB_REF = "main";
-const GITHUB_USER_AGENT = "maple-patch-core-worker";
+const GITHUB_USER_AGENT = "maple-core-worker";
 
 const CRON_WORKFLOW_MAP: Record<string, string> = {
   "17,47 * * * *": "sync-live.yml",

@@ -323,7 +323,7 @@ export function JobDetailView({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setSelectedPatchId(entry.patchId)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
                       active
                         ? "border-transparent bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)] shadow-sm"
                         : "border-[var(--line)] bg-[var(--bg-card)] ui-ink-sub hover:border-[var(--accent-vivid)] hover:ui-ink"
@@ -336,7 +336,7 @@ export function JobDetailView({
                       {formatDate(entry.publishedAt)}
                     </span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
                         active
                           ? "bg-black/15 text-[var(--pill-active-ink)]"
                           : "bg-[var(--pill-bg)] text-[var(--pill-ink)]"

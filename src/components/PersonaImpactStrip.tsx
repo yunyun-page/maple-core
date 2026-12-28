@@ -39,7 +39,7 @@ export function PersonaImpactStrip({
             <span
               key={seg.group}
               title={seg.group === "job_specific" ? topJobsTitle : undefined}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--chip-border)] bg-[var(--bg-inset-soft)] px-2.5 py-0.5 text-xs tabular-nums"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--chip-border)] bg-[var(--bg-inset-soft)] px-2.5 py-0.5 text-xs tabular-nums"
             >
               <span className="font-semibold ui-ink">
                 {PERSONA_GROUP_LABEL[seg.group]}

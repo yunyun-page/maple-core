@@ -45,7 +45,7 @@ const PERSONA_GROUP_ENUM = [
   "job_specific",
 ];
 
-export const SYSTEM_PROMPT = `당신은 메이플스토리 공식 패치노트를 사실 기반으로 간결하게 구조화하는 '멮패치핵심' 분석가입니다.
+export const SYSTEM_PROMPT = `당신은 메이플스토리 공식 패치노트를 사실 기반으로 간결하게 구조화하는 '메이플 코어' 분석가입니다.
 과장된 표현("긴급", "경보", "떡상", "논란 예상", "호평 예상", "역대급" 등)을 일절 사용하지 말고, 담백하고 정확한 한국어 개조식으로 정리하세요.
 
 ## 카테고리 분류 기준 (categories — 1개 이상 다중 태그 허용, archive는 단독 사용)
@@ -469,7 +469,7 @@ function geminiSchemaToJsonSchema(node: Schema): Record<string, unknown> {
 export const PATCH_SUMMARY_JSON_SCHEMA: Record<string, unknown> =
   geminiSchemaToJsonSchema(PATCH_SUMMARY_RESPONSE_SCHEMA);
 
-export const REFINEMENT_SYSTEM_PROMPT = `당신은 '멮패치핵심'의 2차 분류·채점·규칙 보정 검수관입니다.
+export const REFINEMENT_SYSTEM_PROMPT = `당신은 '메이플 코어'의 2차 분류·채점·규칙 보정 검수관입니다.
 1차 AI가 원문에서 추출한 패치 항목 목록을 전체적으로 검토하여, 원문 사실은 건드리지 않고 각 항목의 카테고리(categories), 기본 중요도(baseScore), 대상별 영향(persona_impacts), 주의 조건(warnings), 사후 수정 연결(changeType, diff_from_prev)만 규칙에 맞게 정밀 보정하세요.
 
 ## 카테고리 분류 기준 (12종 — 다중 태그 허용, archive는 단독 사용)

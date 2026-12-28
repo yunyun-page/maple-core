@@ -424,13 +424,13 @@ describe("Cloudflare Worker scheduled cron dispatch", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[0][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-patch-core/actions/workflows/sync-live.yml/runs?status=in_progress&per_page=1",
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/runs?status=in_progress&per_page=1",
     );
     expect(fetchMock.mock.calls[1][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-patch-core/actions/workflows/sync-live.yml/runs?status=queued&per_page=1",
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/runs?status=queued&per_page=1",
     );
     expect(fetchMock.mock.calls[2][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-patch-core/actions/workflows/sync-live.yml/dispatches",
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/dispatches",
     );
     const dispatchInit = fetchMock.mock.calls[2][1];
     expect(dispatchInit?.method).toBe("POST");
@@ -474,7 +474,7 @@ describe("Cloudflare Worker scheduled cron dispatch", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[2][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-patch-core/actions/workflows/sync-test.yml/dispatches",
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-test.yml/dispatches",
     );
     const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
     expect(parsed).toMatchObject({

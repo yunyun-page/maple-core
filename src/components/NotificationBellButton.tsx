@@ -440,7 +440,7 @@ export function NotificationBellButton() {
                       브라우저 알림 설정
                     </h2>
                     {isSubscribed && (
-                      <span className="inline-flex items-center rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--badge-highlight-ink)]">
+                      <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--badge-highlight-ink)]">
                         켜짐
                       </span>
                     )}
