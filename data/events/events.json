@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T06:51:32.388Z",
+  "updatedAt": "2026-12-28T20:08:08.876Z",
   "events": [
     {
       "noticeId": 1453,
@@ -377,6 +377,9 @@
       "title": "[챌린저스 월드] - 챌린저스 패스",
       "url": "https://maplestory.nexon.com/News/Event/1444",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5485476825373083420",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/2NETB3C1897SM36Q.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-03-17T23:59+09:00",
@@ -414,7 +417,7 @@
       "contentHash": "v2:0fbce32b238f0c971b109c05a2ef6fbb0887ab5ff56c74b25a7f480597d0dacd",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T20:08:08.876Z"
     },
     {
       "noticeId": 1443,
@@ -743,6 +746,9 @@
       "title": "[협동 이벤트] - 아르크스 스노우 러시",
       "url": "https://maplestory.nexon.com/News/Event/1434",
       "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=5269304129158644821",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_board/1217_E0PF7R15QFMVZMQO.png"
+      ],
       "publishedAt": "2026-12-17",
       "eventStart": "2026-12-17T09:00+09:00",
       "eventEnd": "2027-02-17T23:59+09:00",
@@ -786,7 +792,7 @@
       "contentHash": "v2:4618500095cbcda62fd39cba3c235ac9018b0b953eaaa70cfefb5414bb1c4733",
       "summarySource": "ai",
       "archivedAt": null,
-      "updatedAt": "2026-12-27T22:25:03.937Z"
+      "updatedAt": "2026-12-28T20:08:08.876Z"
     },
     {
       "noticeId": 1433,
