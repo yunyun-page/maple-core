@@ -30,6 +30,11 @@ interface PlayerProfileBarProps {
   onChangeProfile: (next: PlayerProfile) => void;
   onToggleEnabled: () => void;
   onReset: () => void;
+  /** Controlled open state. When provided with onOpenChange, the component stays controlled. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** When true, hides the standalone trigger button row. Only the panel and active controls render. */
+  hideTrigger?: boolean;
 }
 
 function buildProfileSummaryParts(profile: PlayerProfile): string[] {
@@ -51,8 +56,14 @@ export function PlayerProfileBar({
   onChangeProfile,
   onToggleEnabled,
   onReset,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
 }: PlayerProfileBarProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined && onOpenChange !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = isControlled ? onOpenChange : setInternalOpen;
   const [nickname, setNickname] = useState("");
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupResult, setLookupResult] =
@@ -201,6 +212,10 @@ export function PlayerProfileBar({
     ? formatCombatPowerKorean(lookupResult.combatPower)
     : null;
 
+  if (hideTrigger && !active && !open) {
+    return null;
+  }
+
   return (
     <div
       className={compact ? "mt-2 space-y-2" : "mt-2.5 space-y-2"}
@@ -208,29 +223,31 @@ export function PlayerProfileBar({
     >
       {/* Compact single-row summary & controls */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((prev) => !prev)}
-          data-profile-active={active && enabled ? "true" : "false"}
-          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 font-semibold transition-colors ${
-            active && enabled
-              ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
-              : "border-[var(--border-control)] bg-[var(--bg-inset)] text-[var(--ink-primary)] hover:bg-[var(--pill-hover)]"
-          }`}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="max-w-[14rem] truncate sm:max-w-[22rem]">
-            {active ? summaryParts.join(" · ") : "내 프로필 맞춤 정렬"}
-          </span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 transition-transform ${
-              open ? "rotate-180" : ""
+        {!hideTrigger && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen(!open)}
+            data-profile-active={active && enabled ? "true" : "false"}
+            className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 font-semibold transition-colors ${
+              active && enabled
+                ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
+                : "border-[var(--border-control)] bg-[var(--bg-inset)] text-[var(--ink-primary)] hover:bg-[var(--pill-hover)]"
             }`}
-            aria-hidden="true"
-          />
-        </button>
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[14rem] truncate sm:max-w-[22rem]">
+              {active ? summaryParts.join(" · ") : "내 프로필 맞춤 정렬"}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                open ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
 
         {active && (
           <>
