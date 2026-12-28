@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import {
+  readCurrentTranslateX,
   useModalDeckSwipe,
   type SwipeCommitAction,
 } from "@/hooks/useModalSwipe";
@@ -135,6 +136,7 @@ export function ModalDialogShell({
   const ringRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const isAnimatingRef = useRef(false);
+  const activeSlideDirectionRef = useRef<"prev" | "next" | null>(null);
   const animTimerRef = useRef<number | null>(null);
   const cancelHideTimerRef = useRef<number | null>(null);
   const transitionCleanupRef = useRef<(() => void) | null>(null);
@@ -205,6 +207,12 @@ export function ModalDialogShell({
     }
   }, []);
 
+  const interruptAnimation = useCallback(() => {
+    clearPendingAnimation();
+    isAnimatingRef.current = false;
+    activeSlideDirectionRef.current = null;
+  }, [clearPendingAnimation]);
+
   const snapTrackHome = useCallback(() => {
     const track = trackRef.current;
     if (track) {
@@ -247,8 +255,17 @@ export function ModalDialogShell({
 
       if (action === "cancel") {
         pendingNavFocusRef.current = null;
-        clearPendingAnimation();
-        isAnimatingRef.current = false;
+        if (isAnimatingRef.current) {
+          // Interrupt the in-flight slide and glide home from the live position.
+          const liveX = readCurrentTranslateX(track);
+          interruptAnimation();
+          track.style.transition = "none";
+          track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+          void track.offsetWidth;
+        } else {
+          clearPendingAnimation();
+          isAnimatingRef.current = false;
+        }
         track.style.transition = prefersReducedMotion
           ? "none"
           : `transform ${CANCEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
@@ -257,7 +274,46 @@ export function ModalDialogShell({
         return;
       }
 
-      if (isAnimatingRef.current) return;
+      if (isAnimatingRef.current) {
+        // Retarget the in-flight slide instead of dropping the input.
+        const liveX = readCurrentTranslateX(track);
+        const inFlightDir = activeSlideDirectionRef.current;
+        interruptAnimation();
+        track.style.transition = "none";
+        track.style.transform = `translate3d(${liveX}px, 0, 0)`;
+        void track.offsetWidth;
+
+        if (inFlightDir && action === inFlightDir) {
+          // Rapid repeat of the in-flight direction: commit it immediately.
+          const committedFromKey = currentSlideKeyRef.current;
+          const latest = commitCallbacksRef.current;
+          if (action === "prev") latest.onCommitPrev?.();
+          else latest.onCommitNext?.();
+          // Self-healing guard: snap home if the commit did not change the slide.
+          window.requestAnimationFrame(() => {
+            if (
+              !isAnimatingRef.current &&
+              currentSlideKeyRef.current === committedFromKey
+            ) {
+              snapTrackHome();
+            }
+          });
+          return;
+        }
+
+        if (inFlightDir && Math.abs(liveX) >= 16) {
+          // Reversing mid-slide: return home cleanly from the live position.
+          pendingNavFocusRef.current = null;
+          track.style.transition = prefersReducedMotion
+            ? "none"
+            : `transform ${CANCEL_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          track.style.transform = "translate3d(0, 0, 0)";
+          scheduleCancelHide();
+          return;
+        }
+        // Otherwise fall through and retarget directly to `action` from liveX.
+      }
+
       if ((action === "prev" && !canPrev) || (action === "next" && !canNext)) {
         pendingNavFocusRef.current = null;
         clearPendingAnimation();
@@ -283,6 +339,7 @@ export function ModalDialogShell({
       // Force layout flush so the adjacent cards in the target direction are painted before the slide starts
       void track.offsetWidth;
       isAnimatingRef.current = true;
+      activeSlideDirectionRef.current = action;
 
       const stageWidth = stage.clientWidth || 360;
       const targetX =
@@ -297,6 +354,7 @@ export function ModalDialogShell({
         finished = true;
         clearPendingAnimation();
         isAnimatingRef.current = false;
+        activeSlideDirectionRef.current = null;
         const latest = commitCallbacksRef.current;
         if (action === "prev") latest.onCommitPrev?.();
         else latest.onCommitNext?.();
@@ -326,14 +384,13 @@ export function ModalDialogShell({
       track.style.transition = `transform ${SLIDE_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
       track.style.transform = `translate3d(${targetX}px, 0, 0)`;
     },
-    [clearPendingAnimation, setTrackSliding, snapTrackHome],
+    [clearPendingAnimation, interruptAnimation, setTrackSliding, snapTrackHome],
   );
 
   navStateRef.current = { hasPrev, hasNext, animateTo };
 
   const handleNavClick = useCallback(
     (direction: "prev" | "next") => {
-      if (isAnimatingRef.current) return;
       if (direction === "prev" && !hasPrev) return;
       if (direction === "next" && !hasNext) return;
       pendingNavFocusRef.current = direction;
@@ -347,6 +404,7 @@ export function ModalDialogShell({
     clearPendingAnimation();
     cancelModalScrollUpdate(scrollRafRef);
     isAnimatingRef.current = false;
+    activeSlideDirectionRef.current = null;
     if (trackRef.current) {
       trackRef.current.style.transition = "none";
       trackRef.current.style.transform = "translate3d(0, 0, 0)";
@@ -421,6 +479,7 @@ export function ModalDialogShell({
     gestureTargetRef: overlayRef,
     trackRef,
     isAnimatingRef,
+    onInterruptAnimation: interruptAnimation,
     onDragStart: () => {
       pendingNavFocusRef.current = null;
       if (cancelHideTimerRef.current !== null) {
@@ -631,25 +690,30 @@ export function ModalDialogShell({
         style={slotStyle}
         className={`absolute inset-0 w-full h-full ${previewDirClass}`}
       >
-        <div
-          ref={isCurrent ? ringRef : undefined}
-          className="modal-perimeter-ring w-full h-full"
-          style={{ ["--scroll-ratio" as string]: 0 }}
-        >
+        <div className="modal-perimeter-ring w-full h-full">
           <div className="modal-shell relative w-full h-full flex flex-col overflow-hidden">
             {/* Fixed Dock Header */}
-            <div className="modal-dock-top shrink-0 px-5 sm:px-8 pt-5 pb-4 sm:pt-6 sm:pb-5 flex items-start justify-between gap-3">
+            <div className="modal-dock-top relative shrink-0 px-5 sm:px-8 pt-5 pb-4 sm:pt-6 sm:pb-5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">{slide.header}</div>
               <button
                 type="button"
                 ref={isCurrent ? closeBtnRef : undefined}
                 tabIndex={isCurrent ? 0 : -1}
                 onClick={isCurrent ? requestClose : undefined}
-                className="h-10 w-10 -mr-2 -mt-1.5 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
+                className="ui-hit-44 h-10 w-10 -mr-2 -mt-1.5 inline-flex items-center justify-center rounded-lg ui-ink-muted hover:ui-ink hover:bg-[var(--pill-bg)] transition-colors cursor-pointer shrink-0"
                 aria-label="닫기"
               >
                 <X className="h-5 w-5" />
               </button>
+              {isCurrent && (
+                <div className="modal-scroll-progress-track" aria-hidden="true">
+                  <div
+                    ref={ringRef}
+                    className="modal-scroll-progress-bar"
+                    style={{ ["--scroll-ratio" as string]: 0 }}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Scrollable Body */}
@@ -676,7 +740,7 @@ export function ModalDialogShell({
                   tabIndex={isCurrent ? 0 : -1}
                   disabled={!hasPrev}
                   onClick={isCurrent ? () => handleNavClick("prev") : undefined}
-                  className="min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  className="ui-hit-44 min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   aria-label="이전 항목"
                 >
                   <ChevronLeft
@@ -691,7 +755,7 @@ export function ModalDialogShell({
                   tabIndex={isCurrent ? 0 : -1}
                   disabled={!hasNext}
                   onClick={isCurrent ? () => handleNavClick("next") : undefined}
-                  className="min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  className="ui-hit-44 min-h-10 min-w-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium ui-ink-muted enabled:hover:ui-ink enabled:hover:bg-[var(--pill-bg)] transition-colors enabled:cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   aria-label="다음 항목"
                 >
                   <span>다음</span>
@@ -708,13 +772,13 @@ export function ModalDialogShell({
               <div
                 role="status"
                 aria-live="polite"
-                className={`lg:hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-all duration-300 ${
+                className={`lg:hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-[opacity,transform] duration-200 ease-[var(--motion-ease)] ${
                   showSwipeHint
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 translate-y-2"
                 }`}
               >
-                <div className="ui-surface-strong px-3.5 py-1.5 rounded-full text-[11px] font-medium ui-ink flex items-center gap-2 whitespace-nowrap shadow-lg">
+                <div className="bg-[var(--bg-card)] border border-[var(--line)] px-3.5 py-1.5 rounded-full text-[11px] font-medium ui-ink flex items-center gap-2 whitespace-nowrap shadow-lg">
                   <span className="text-[var(--accent)]" aria-hidden="true">
                     ⇄
                   </span>
@@ -738,7 +802,7 @@ export function ModalDialogShell({
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm px-3 sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-10"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[var(--bg-canvas)]/55 dark:bg-black/78 backdrop-blur-sm pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:py-10"
     >
       {/* Fixed-height 3-slot Deck Stage (unclipped so adjacent cards glide across backdrop during transitions) */}
       <div

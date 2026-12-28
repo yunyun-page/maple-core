@@ -18,6 +18,7 @@ interface PatchOverviewCardProps {
   activeTestPatchHref?: string;
   isFocused: boolean;
   onOpen: () => void;
+  onOpenReader?: () => void;
 }
 
 export const PatchOverviewCard = memo(function PatchOverviewCard({
@@ -27,6 +28,7 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
   activeTestPatchHref,
   isFocused,
   onOpen,
+  onOpenReader,
 }: PatchOverviewCardProps) {
   const diffs = patch.diff_from_prev ?? [];
   const impactSummary = useMemo(
@@ -64,16 +66,31 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
             </a>
           )}
         </div>
-        <button
-          id="patch-overview-open-btn"
-          type="button"
-          onClick={onOpen}
-          aria-label="패치 전체 요약 자세히 보기"
-          className="card-open-trigger inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--accent)] transition-opacity group-hover:opacity-80"
-        >
-          <span>자세히 보기</span>
-          <span aria-hidden="true">→</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {onOpenReader && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenReader();
+              }}
+              aria-label="공식 패치 원문 읽기 모드 열기"
+              className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] hover:border-[var(--accent-vivid)] hover:text-[var(--accent)] text-xs font-semibold ui-ink-sub transition-colors cursor-pointer"
+            >
+              <span>원문 읽기</span>
+            </button>
+          )}
+          <button
+            id="patch-overview-open-btn"
+            type="button"
+            onClick={onOpen}
+            aria-label="패치 전체 요약 자세히 보기"
+            className="card-open-trigger inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--accent)] transition-opacity group-hover:opacity-80"
+          >
+            <span>자세히 보기</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
 
       <div className="px-5 sm:px-6 py-1.5">
@@ -84,7 +101,7 @@ export const PatchOverviewCard = memo(function PatchOverviewCard({
               className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-2.5 py-2.5"
             >
               <span className="text-[0.8125rem] font-extrabold tabular-nums text-[var(--accent)]">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 ko-wrap">{line}</span>
             </li>

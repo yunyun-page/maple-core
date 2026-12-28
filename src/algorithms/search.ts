@@ -161,7 +161,7 @@ export const SEARCH_SYNONYMS: Record<string, readonly string[]> = {
   캡틴: ["캡틴"],
   카이저: ["카이저"],
   바이퍼: ["바이퍼"],
-  카이: ["카이"],
+  레테: ["레테"],
   렌: ["렌"],
 
   // 재화·경제·BM

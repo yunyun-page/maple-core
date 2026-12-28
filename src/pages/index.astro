@@ -1,52 +1,36 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { AxiosPatchFeed } from "@/components/AxiosPatchFeed";
-import {
-  buildPatchDataUrl,
-  projectPatchFeedSummary,
-} from "@/lib/feedSummary";
+import { HomeHub } from "@/components/HomeHub";
+import { buildHomeHubData } from "@/lib/homeHubData";
+import { loadPatchTimeline } from "@/lib/patchAuxData";
+import { eventRepository } from "@/lib/eventRepository";
+import { getJobsHubData } from "@/lib/jobBalanceRepository";
 import { patchRepository } from "@/lib/repository";
 import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
-import {
-  findActiveTestworldPatch,
-  resolvePatchLifecycle,
-} from "@/lib/patchCycle";
 
-const patches = await patchRepository.listPatches();
-const latest = await patchRepository.getLatestPatch();
-const latestFeed = latest ? projectPatchFeedSummary(latest) : null;
-const latestDataUrl = latest ? buildPatchDataUrl(latest.id) : null;
-const latestLifecycle = latest ? resolvePatchLifecycle(latest, patches) : undefined;
-const activeTestPatch =
-  latest && latest.server === "live" ? findActiveTestworldPatch(patches) : null;
+const [patches, latest, eventStore, jobsHubData] = await Promise.all([
+  patchRepository.listPatches(),
+  patchRepository.getLatestPatch(),
+  eventRepository.getStore(),
+  getJobsHubData(),
+]);
+const latestTimeline = latest ? await loadPatchTimeline(latest.id) : null;
+const homeData = buildHomeHubData({
+  patches,
+  latest,
+  latestTimeline,
+  eventStore,
+  jobsHubData,
+});
 ---
 
-{
-  latest && latestFeed && latestDataUrl ? (
-    <BaseLayout
-      ogType="website"
-      title={`멮패치핵심 · v${latest.version}`}
-      description={`메이플스토리 ${latest.publishedAt} 업데이트(v${latest.version}) 핵심 요약 — ${latest.tldr[0]}`}
-      patches={patches}
-      currentPatchId={latest.id}
-      updatedAt={resolvePatchUpdatedAt(latest)}
-    >
-      <AxiosPatchFeed
-        client:idle
-        patch={latestFeed}
-        detailDataUrl={latestDataUrl}
-        lifecycle={latestLifecycle}
-        activeTestPatch={activeTestPatch}
-      />
-    </BaseLayout>
-  ) : (
-    <BaseLayout title="멮패치핵심" patches={patches} noindex ogType="website">
-      <div class="mx-auto max-w-md py-20 text-center space-y-4">
-        <h1 class="text-xl font-bold ui-ink">아직 등록된 패치가 없습니다</h1>
-        <p class="text-sm ui-ink-sub">
-          패치 데이터가 수집되면 메인 페이지에 핵심 요약이 표시됩니다.
-        </p>
-      </div>
-    </BaseLayout>
-  )
-}
+<BaseLayout
+  ogType="website"
+  title="메이플 코어 · 패치·직업·이벤트 종합 브리핑"
+  description="메이플스토리 최신 패치 핵심 요약, 직업별 밸런스 변화, 진행 중 이벤트 마감을 한눈에 정리하는 메이플 코어"
+  patches={patches}
+  currentPatchId={latest?.id}
+  updatedAt={latest ? resolvePatchUpdatedAt(latest) : undefined}
+>
+  <HomeHub client:idle data={homeData} />
+</BaseLayout>
