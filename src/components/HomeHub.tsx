@@ -303,19 +303,9 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-nowrap items-center gap-1.5">
         {job.numericCount > 0 && (
           <span className="story-badge-num">수치 {job.numericCount}</span>
-        )}
-        {(job.numericUpCount ?? 0) > 0 && (
-          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-positive)]">
-            ▲ {job.numericUpCount}
-          </span>
-        )}
-        {(job.numericDownCount ?? 0) > 0 && (
-          <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-negative)]">
-            ▼ {job.numericDownCount}
-          </span>
         )}
         {job.functionalCount > 0 && (
           <span className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg-inset-soft)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--tone-positive)]">

@@ -756,30 +756,6 @@ describe("HomeHub component rendering", () => {
     expect(container.textContent).toContain("오늘 진행 중 (23:59 마감)");
   });
 
-  it("renders ▲/▼ numeric balance counts on job cards when up/down counts are present", () => {
-    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
-
-    act(() => {
-      root.render(
-        <HomeHub
-          data={buildHomeHubData(makeInput({ jobsHubData: makeJobsHubDataWithUpDown() }))}
-        />,
-      );
-    });
-
-    const heroCard = container.querySelector<HTMLAnchorElement>(
-      'a[href="/jobs/hero"]',
-    );
-    expect(heroCard).not.toBeNull();
-    expect(heroCard?.textContent).toMatch(/▲\s*2/);
-    expect(heroCard?.textContent).toMatch(/▼\s*1/);
-
-    const adeleCard = container.querySelector<HTMLAnchorElement>(
-      'a[href="/jobs/adele"]',
-    );
-    expect(adeleCard?.textContent).toMatch(/▼\s*4/);
-  });
-
   it("renders event period labels and a timeline progress indicator", () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
     const periodStore: MapleEventStore = {
