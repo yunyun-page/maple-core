@@ -29,7 +29,8 @@ const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
 
 const pathname = Astro.url.pathname;
-const isPatchesRoute = pathname === "/" || pathname.startsWith("/patches");
+const isHomeRoute = pathname === "/";
+const isPatchesRoute = pathname.startsWith("/patches");
 const isJobsRoute = pathname.startsWith("/jobs");
 const isEventsRoute = pathname.startsWith("/events");
 const siteBase = Astro.site ?? "https://maplepatch.yunyun.page";
@@ -198,6 +199,16 @@ const websiteJsonLdJson = websiteJsonLd
             <nav aria-label="주요 섹션" class="flex items-center gap-3 sm:gap-4 shrink-0">
               <a
                 href="/"
+                aria-current={isHomeRoute ? "page" : undefined}
+                data-active={isHomeRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="메이플 코어 종합 브리핑"
+              >
+                <span class="leading-none">홈</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/patches"
                 aria-current={isPatchesRoute ? "page" : undefined}
                 data-active={isPatchesRoute ? "true" : undefined}
                 class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
