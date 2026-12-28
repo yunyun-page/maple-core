@@ -11,6 +11,10 @@
     "deploy": "npm run build && wrangler deploy",
     "ingest": "tsx scripts/ingest.ts",
     "ingest:alert": "tsx scripts/ingest-alert.ts",
+    "sync:events": "tsx scripts/sync-events.ts",
+    "sync:job-stats": "tsx scripts/sync-job-stats.ts",
+    "fetch:job-assets": "tsx scripts/fetch-job-assets.ts",
+    "push:dispatch": "tsx scripts/dispatch-push.ts",
     "rescore": "tsx scripts/rescore.ts",
     "rebuild-index": "tsx scripts/rebuild-index.ts",
     "verify:live": "tsx scripts/verify-live.ts",
@@ -30,7 +34,12 @@
   },
   "overrides": {
     "css-what": "^8.1.0",
-    "parse5": "^8.1.1"
+    "parse5": "^8.1.1",
+    "svgo": {
+      "css-select": {
+        "domutils": "^4.1.2"
+      }
+    }
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",

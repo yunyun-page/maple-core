@@ -66,7 +66,7 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     const { env } = createMockEnv();
 
     const verRes = await worker.fetch(
-      new Request("https://maplepatch.yunyun.page/version.json"),
+      new Request("https://maplecore.yunyun.page/version.json"),
       env,
     );
     expect(verRes.status).toBe(200);
@@ -83,7 +83,7 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     const { env } = createMockEnv();
     for (const pathname of ["/", "/privacy/", "/terms/"]) {
       const res = await worker.fetch(
-        new Request(`https://maplepatch.yunyun.page${pathname}`),
+        new Request(`https://maplecore.yunyun.page${pathname}`),
         env,
       );
       expect(res.headers.get("Cache-Control")).toBe(
@@ -145,7 +145,7 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
   it("caches hashed /_astro/ assets immutably for one year", async () => {
     const { env } = createMockEnv();
     const res = await worker.fetch(
-      new Request("https://maplepatch.yunyun.page/_astro/client.abc123.js"),
+      new Request("https://maplecore.yunyun.page/_astro/client.abc123.js"),
       env,
     );
     expect(res.headers.get("Cache-Control")).toBe(
@@ -218,6 +218,8 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
       "/privacy/*",
       "/terms/*",
       "/patches/*",
+      "/events/*",
+      "/jobs/*",
     ];
     for (const route of noStoreRoutes) {
       expect(sections.get(route)?.get("Cache-Control")).toBe(
@@ -230,7 +232,7 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     const { env } = createMockEnv();
     const res = await worker.fetch(
       new Request(
-        "https://maplepatch.yunyun.page/patch-data/abc123/1.2.421-live.json",
+        "https://maplecore.yunyun.page/patch-data/abc123/1.2.421-live.json",
       ),
       env,
     );
@@ -254,12 +256,109 @@ describe("Cloudflare Worker (/version.json, asset caching, security headers)", (
     >[1];
     const res = await worker.fetch(
       new Request(
-        "https://maplepatch.yunyun.page/patch-data/abc123/missing.json",
+        "https://maplecore.yunyun.page/patch-data/abc123/missing.json",
       ),
       env,
     );
     expect(res.status).toBe(404);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("routes /api/push/vapid-public-key to Push Worker API with security headers", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://maplecore.yunyun.page/api/push/vapid-public-key"),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("Content-Security-Policy")).toBe(
+      CONTENT_SECURITY_POLICY,
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+    const body = (await res.json()) as { enabled: boolean; publicKey: string | null };
+    expect(body).toEqual({ enabled: false, publicKey: null });
+  });
+
+  it("routes /api/character to Character Lookup API with security headers", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://maplecore.yunyun.page/api/character?name=테스트캐릭"),
+      env,
+    );
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Content-Security-Policy")).toBe(
+      CONTENT_SECURITY_POLICY,
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+    const body = (await res.json()) as { configured?: boolean };
+    expect(body.configured).toBe(false);
+  });
+
+  it("redirects legacy maplepatch.yunyun.page requests to maplecore.yunyun.page with 301 and security headers", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://maplepatch.yunyun.page/patches/1.2.422-live?q=%EB%9D%BC%EB%9D%BC"),
+      env,
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/patches/1.2.422-live?q=%EB%9D%BC%EB%9D%BC",
+    );
+    expect(res.headers.get("Content-Security-Policy")).toBe(
+      CONTENT_SECURITY_POLICY,
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects sundaynotification.yunyun.page root (preserving ?notice=) to /sunday with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/?notice=1453"),
+      env,
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday?notice=1453",
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects sundaynotification.yunyun.page /events and /events/<id> to /sunday paths with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+
+    const listRes = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/events"),
+      env,
+    );
+    expect(listRes.status).toBe(301);
+    expect(listRes.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday",
+    );
+
+    const detailRes = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/events/1453"),
+      env,
+    );
+    expect(detailRes.status).toBe(301);
+    expect(detailRes.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/sunday/1453",
+    );
+
+    expect(assetsFetch).not.toHaveBeenCalled();
+  });
+
+  it("redirects sundaynotification.yunyun.page /privacy to maplecore /privacy with 301", async () => {
+    const { env, assetsFetch } = createMockEnv();
+    const res = await worker.fetch(
+      new Request("https://sundaynotification.yunyun.page/privacy"),
+      env,
+    );
+    expect(res.status).toBe(301);
+    expect(res.headers.get("Location")).toBe(
+      "https://maplecore.yunyun.page/privacy",
+    );
+    expect(assetsFetch).not.toHaveBeenCalled();
   });
 });
 

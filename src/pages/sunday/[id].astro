@@ -1,0 +1,59 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { SundayHub } from "@/components/SundayHub";
+import { eventRepository } from "@/lib/eventRepository";
+import { patchRepository } from "@/lib/repository";
+import {
+  formatSundayDateTitle,
+  formatSundayShortPeriod,
+  getSundayPosterImages,
+  partitionSundayEvents,
+} from "@/lib/sundayMaple";
+
+export async function getStaticPaths() {
+  const eventStore = await eventRepository.getStore();
+  const { all } = partitionSundayEvents(eventStore.events, Date.now());
+  return all.map((event) => ({
+    params: { id: String(event.noticeId) },
+  }));
+}
+
+const [patches, latest, eventStore] = await Promise.all([
+  patchRepository.listPatches(),
+  patchRepository.getLatestPatch(),
+  eventRepository.getStore(),
+]);
+const { all } = partitionSundayEvents(eventStore.events, Date.now());
+const event =
+  all.find((item) => item.noticeId === Number(Astro.params.id)) ?? null;
+
+if (!event) {
+  return Astro.redirect("/404");
+}
+
+const title = `${formatSundayDateTitle(event.eventStart, event.title)} · 메이플 코어`;
+const description =
+  event.summaryLines[0] ??
+  `${formatSundayShortPeriod(event.eventStart, event.eventEnd)} 썬데이 메이플 혜택 요약과 공식 포스터를 확인하세요.`;
+const ogImage = getSundayPosterImages(event)[0];
+const ogImageAlt = `${formatSundayDateTitle(event.eventStart, event.title)} 공식 포스터`;
+---
+
+<BaseLayout
+  ogType="article"
+  title={title}
+  description={description}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  patches={patches}
+  currentPatchId={latest?.id}
+  updatedAt={event.updatedAt ?? latest?.updatedAt}
+>
+  <SundayHub
+    client:idle
+    mode="detail"
+    events={all}
+    focusNoticeId={event.noticeId}
+    referenceNowMs={Date.now()}
+  />
+</BaseLayout>

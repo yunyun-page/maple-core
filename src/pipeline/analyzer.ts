@@ -850,7 +850,7 @@ async function fetchOpenRouterCompletion(params: {
       headers: {
         Authorization: `Bearer ${params.apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": "https://maplepatch.yunyun.page",
+        "HTTP-Referer": "https://maplecore.yunyun.page",
         "X-Title": "maple-patch-core",
       },
       body: JSON.stringify(params.payload),
@@ -2847,32 +2847,38 @@ async function refinePatchClassificationWithGemini(params: {
   };
 }
 
-export async function analyzePatchWithGemini(
-  options: AnalyzePatchOptions,
-): Promise<AnalyzePatchResult> {
-  const apiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? "").trim();
-  if (!apiKey) {
-    throw new Error(
-      "GEMINI_API_KEY 환경변수가 설정되지 않았습니다. .env 파일 또는 GitHub Secrets를 확인하세요.",
-    );
-  }
+interface GeminiTimingOptions {
+  retryDelayMs?: number;
+  rateLimitDelayMs?: number;
+  overloadBaseDelayMs?: number;
+  overloadMaxRetries?: number;
+  requestTimeoutMs?: number;
+  firstTokenTimeoutMs?: number;
+  idleTimeoutMs?: number;
+  refinementTimeoutMs?: number;
+  totalBudgetMs?: number;
+  enableSecondPassRefinement?: boolean;
+}
 
-  const pipelineStartedAt = Date.now();
-  const modelConfig = resolveGeminiModelConfig(
-    { rawText: options.rawText, fallbackModels: options.geminiFallbackModels },
-    process.env,
-  );
-  const selection = selectGeminiModel({
-    rawText: options.rawText,
-    prevRawText: options.prevRawText,
-    modelOverride: options.model,
-    fallbackModels: options.geminiFallbackModels,
-  });
-  const candidateModels =
-    selection.models && selection.models.length > 0
-      ? selection.models
-      : [selection.model];
-
+/**
+ * Gemini 실행 타이밍·재시도 설정을 단일 출처로 해석합니다(env 기본값 + 옵션 우선).
+ */
+function resolveGeminiTimingConfig(
+  options: GeminiTimingOptions,
+): {
+  retryDelayMs: number;
+  instantDelays: boolean;
+  burstBaseDelayMs: number;
+  overloadBaseDelayMs: number;
+  maxOverloadRetries: number;
+  rateLimiter: GeminiModelRateLimiter;
+  requestTimeoutMs: number;
+  firstChunkTimeoutMs: number;
+  idleTimeoutMs: number;
+  refinementTimeoutMs: number;
+  totalBudgetMs: number;
+  enableRefinement: boolean;
+} {
   const retryDelayMs = Math.max(
     0,
     Math.floor(
@@ -2971,6 +2977,72 @@ export async function analyzePatchWithGemini(
     0,
     Math.floor(options.totalBudgetMs ?? DEFAULT_GEMINI_TOTAL_BUDGET_MS),
   );
+  return {
+    retryDelayMs,
+    instantDelays,
+    burstBaseDelayMs,
+    overloadBaseDelayMs,
+    maxOverloadRetries,
+    rateLimiter,
+    requestTimeoutMs,
+    firstChunkTimeoutMs,
+    idleTimeoutMs,
+    refinementTimeoutMs,
+    totalBudgetMs,
+    enableRefinement,
+  };
+}
+
+export async function analyzePatchWithGemini(
+  options: AnalyzePatchOptions,
+): Promise<AnalyzePatchResult> {
+  const apiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? "").trim();
+  if (!apiKey) {
+    throw new Error(
+      "GEMINI_API_KEY 환경변수가 설정되지 않았습니다. .env 파일 또는 GitHub Secrets를 확인하세요.",
+    );
+  }
+
+  const pipelineStartedAt = Date.now();
+  const modelConfig = resolveGeminiModelConfig(
+    { rawText: options.rawText, fallbackModels: options.geminiFallbackModels },
+    process.env,
+  );
+  const selection = selectGeminiModel({
+    rawText: options.rawText,
+    prevRawText: options.prevRawText,
+    modelOverride: options.model,
+    fallbackModels: options.geminiFallbackModels,
+  });
+  const candidateModels =
+    selection.models && selection.models.length > 0
+      ? selection.models
+      : [selection.model];
+
+  const {
+    retryDelayMs,
+    burstBaseDelayMs,
+    overloadBaseDelayMs,
+    maxOverloadRetries,
+    rateLimiter,
+    requestTimeoutMs,
+    firstChunkTimeoutMs,
+    idleTimeoutMs,
+    refinementTimeoutMs,
+    totalBudgetMs,
+    enableRefinement,
+  } = resolveGeminiTimingConfig({
+    retryDelayMs: options.retryDelayMs,
+    rateLimitDelayMs: options.rateLimitDelayMs,
+    overloadBaseDelayMs: options.overloadBaseDelayMs,
+    overloadMaxRetries: options.overloadMaxRetries,
+    requestTimeoutMs: options.requestTimeoutMs,
+    firstTokenTimeoutMs: options.firstTokenTimeoutMs,
+    idleTimeoutMs: options.idleTimeoutMs,
+    refinementTimeoutMs: options.refinementTimeoutMs,
+    totalBudgetMs: options.totalBudgetMs,
+    enableSecondPassRefinement: options.enableSecondPassRefinement,
+  });
   const deadlineAt =
     totalBudgetMs > 0 ? pipelineStartedAt + totalBudgetMs : null;
   // Pass 2가 활성화된 경우 Pass 1 재시도가 전체 예산을 고갈시켜 Pass 2를 생략하지 않도록
@@ -3238,62 +3310,20 @@ export async function rescorePatchWithGemini(
       ? selection.models
       : [selection.model];
 
-  const retryDelayMs = Math.max(
-    0,
-    Math.floor(
-      options.retryDelayMs ??
-        readEnvNonNegativeInt(
-          process.env.GEMINI_RETRY_DELAY_MS,
-          DEFAULT_GEMINI_RETRY_DELAY_MS,
-        ),
-    ),
-  );
-  const instantDelays = retryDelayMs === 0;
-  const burstBaseDelayMs = instantDelays
-    ? 0
-    : DEFAULT_GEMINI_BURST_BASE_DELAY_MS;
-  const overloadBaseDelayMs = instantDelays
-    ? 0
-    : readEnvNonNegativeInt(
-        process.env.GEMINI_OVERLOAD_BASE_DELAY_MS,
-        DEFAULT_GEMINI_OVERLOAD_BASE_DELAY_MS,
-      );
-  const maxOverloadRetries = readEnvNonNegativeInt(
-    process.env.GEMINI_OVERLOAD_MAX_RETRIES,
-    DEFAULT_GEMINI_OVERLOAD_MAX_RETRIES,
-  );
-  const rateLimiter = new GeminiModelRateLimiter({
-    minIntervalMs: instantDelays
-      ? 0
-      : DEFAULT_GEMINI_FLASH_MIN_REQUEST_INTERVAL_MS,
-    maxRequestsPerWindow: instantDelays ? 0 : DEFAULT_GEMINI_RPM_LIMIT,
-    maxTokensPerWindow: instantDelays ? 0 : DEFAULT_GEMINI_TPM_LIMIT,
-    windowMs: DEFAULT_GEMINI_RATE_WINDOW_MS,
+  const {
+    retryDelayMs,
+    burstBaseDelayMs,
+    overloadBaseDelayMs,
+    maxOverloadRetries,
+    rateLimiter,
+    firstChunkTimeoutMs,
+    idleTimeoutMs,
+    refinementTimeoutMs,
+  } = resolveGeminiTimingConfig({
+    retryDelayMs: options.retryDelayMs,
+    firstTokenTimeoutMs: options.firstTokenTimeoutMs,
+    idleTimeoutMs: options.idleTimeoutMs,
   });
-  const refinementTimeoutMs = readEnvNonNegativeInt(
-    process.env.GEMINI_REFINEMENT_TIMEOUT_MS,
-    DEFAULT_GEMINI_REFINEMENT_TIMEOUT_MS,
-  );
-  const firstChunkTimeoutMs = Math.max(
-    0,
-    Math.floor(
-      options.firstTokenTimeoutMs ??
-        readEnvNonNegativeInt(
-          process.env.GEMINI_FIRST_CHUNK_TIMEOUT_MS,
-          DEFAULT_GEMINI_FIRST_CHUNK_TIMEOUT_MS,
-        ),
-    ),
-  );
-  const idleTimeoutMs = Math.max(
-    0,
-    Math.floor(
-      options.idleTimeoutMs ??
-        readEnvNonNegativeInt(
-          process.env.GEMINI_IDLE_TIMEOUT_MS,
-          DEFAULT_GEMINI_IDLE_TIMEOUT_MS,
-        ),
-    ),
-  );
 
   return refinePatchClassificationWithGemini({
     basePatch: patch,

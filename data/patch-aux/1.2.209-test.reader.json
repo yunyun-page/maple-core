@@ -1,0 +1,33 @@
+{
+  "patchId": "1.2.209-test",
+  "version": "1.2.209",
+  "title": "클라이언트 1.2.209 테스트월드 릴리즈",
+  "sourceNotices": [
+    {
+      "title": "[패치완료] 12/15(화) ver1.2.209 마이너(2) 패치 (15:40 적용)",
+      "url": "https://maplestory.nexon.com/testworld/news/all/213"
+    },
+    {
+      "title": "수정클라이언트 1.2.209 릴리즈(이벤트)",
+      "url": "https://maplestory.nexon.com/testworld/news/all/211"
+    },
+    {
+      "title": "클라이언트 1.2.209 릴리즈(컨텐츠, 개선사항 및 오류 수정)",
+      "url": "https://maplestory.nexon.com/testworld/news/all/210"
+    },
+    {
+      "title": "클라이언트 1.2.209 릴리즈(메카닉 리마스터)",
+      "url": "https://maplestory.nexon.com/testworld/news/all/209"
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "본문",
+      "noticeTitle": "클라이언트 1.2.209 테스트월드 릴리즈",
+      "html": "<div><p><span><img src=\"https://file.nexon.com/NxFile/Notice/Download/ImageViewer.aspx?oidFile=6940049224801226915\" loading=\"lazy\" decoding=\"async\"></span></p><p><br></p><p><span>안녕하세요. 용사님!</span></p><p><span>단풍마을의 평온함을 위해 힘쓰고 있는&nbsp;</span><span>GM</span><span>소리</span><span>입니다</span><span>.</span></p><p><span>&nbsp;</span></p><p><span>메이플스토리 테스트월드 1.2.209(2) 업데이트가 12월 15일(화) 진행되었습니다</span><span>.</span></p><p><span>현재 접속 중인 용사님은 계속 게임을 이용할 수 있습니다.</span></p><p><span>&nbsp;</span></p><p><span>&nbsp;</span></p><p><span>[</span><span>적용 일시</span><span>]</span></p><p><span>2026</span><span>년&nbsp;12</span><span>월&nbsp;15</span><span>일</span><span>(화</span><span>)&nbsp;</span><span>오후 3</span><span>시 40분</span></p><p><span>&nbsp;</span></p><p><span>&nbsp;</span></p><p><span>[</span><span>테스트 월드 작업 내역</span><span>]</span></p><p><span>1) Ver 1.2.209&nbsp;</span><span>마이너버전</span><span>(2)&nbsp;</span><span>패치</span></p><p><span>- 아래 오류가 수정되었습니다.</span></p><p><span>■</span><span>&nbsp;</span><span>직업 체험을 나갈 경우 가끔 클라이언트가 종료되는 현상이 완화됩니다.</span></p><p><span><br></span></p><p><span><br></span></p><p><span>원활하고</span><span>,&nbsp;</span><span>즐거운 메이플스토리를 만들기 위해 더욱 노력하겠습니다</span><span>.</span></p><p><span><br></span></p><p><span><br></span></p><p><span>GM</span><span>소리 올림</span></p></div>",
+      "textLength": 297
+    }
+  ],
+  "generatedAt": "2026-12-27T22:37:01.336Z"
+}

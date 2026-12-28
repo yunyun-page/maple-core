@@ -109,7 +109,7 @@ export function buildPatchOverviewSlide(
               className="grid grid-cols-[1.75rem_1fr] items-baseline gap-x-2.5 py-3.5 first:pt-0 last:pb-0"
             >
               <span className="text-xs sm:text-[0.8125rem] font-extrabold tabular-nums text-[var(--accent)]">
-                0{idx + 1}
+                {String(idx + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 ko-wrap">{line}</span>
             </li>
@@ -216,11 +216,22 @@ export function buildPatchOverviewSlide(
                         {personaBadges.extraCount > 0 && (
                           <span
                             className={`inline-flex shrink-0 items-center px-1.5 py-0.5 rounded-md bg-[var(--pill-bg)] text-xs font-semibold tabular-nums ${personaBadges.overflowToneClass}`}
+                            aria-label={`외 ${personaBadges.extraCount}개 대상: ${personaBadges.summaryText}`}
                           >
                             +{personaBadges.extraCount}
                           </span>
                         )}
+                        {personaBadges.extraCount > 0 && (
+                          <span className="sr-only">
+                            {personaBadges.summaryText}
+                          </span>
+                        )}
                       </div>
+                    )}
+                    {personaBadges.extraCount > 0 && (
+                      <span className="block text-[11px] leading-snug ui-ink-muted ko-wrap sm:hidden">
+                        {personaBadges.summaryText}
+                      </span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0 pt-0.5">

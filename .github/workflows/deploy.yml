@@ -121,6 +121,39 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy
 
+      - name: Sync Worker secrets from GitHub Secrets
+        if: ${{ steps.check-stale-ref.outputs.outdated != 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_SECRET_NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
+          WORKER_SECRET_VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          WORKER_SECRET_VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          WORKER_SECRET_VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          WORKER_SECRET_INTERNAL_NOTIFY_SECRET: ${{ secrets.INTERNAL_NOTIFY_SECRET }}
+          WORKER_SECRET_GITHUB_DISPATCH_TOKEN: ${{ secrets.GITHUB_DISPATCH_TOKEN }}
+        run: |
+          PAYLOAD="$(node -e '
+            const keys = [
+              "NEXON_OPEN_API_KEY",
+              "VAPID_PUBLIC_KEY",
+              "VAPID_PRIVATE_KEY",
+              "VAPID_SUBJECT",
+              "INTERNAL_NOTIFY_SECRET",
+              "GITHUB_DISPATCH_TOKEN",
+            ];
+            const payload = {};
+            for (const k of keys) {
+              const v = (process.env["WORKER_SECRET_" + k] || "").trim();
+              if (v) payload[k] = v;
+            }
+            const names = Object.keys(payload);
+            console.error("[sync-secrets] keys:", names.length ? names.join(", ") : "(none)");
+            if (names.length > 0) process.stdout.write(JSON.stringify(payload));
+          ')"
+          if [ -n "$PAYLOAD" ]; then
+            printf '%s' "$PAYLOAD" | npx wrangler secret bulk
+          fi
       - name: Verify live deployment
         if: ${{ inputs.server != '' }}
         env:

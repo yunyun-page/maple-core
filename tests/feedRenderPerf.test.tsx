@@ -321,7 +321,8 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
       ".rail-slider-thumb",
     ) as HTMLDivElement;
     expect(railThumb.style.height).toBe("40%");
-    expect(railThumb.style.top).toBe("30%");
+    expect(railThumb.style.transform).toBe("translate3d(0, 75%, 0)");
+    expect(railThumb.style.top).toBe("");
 
     expect(detailBody.getAttribute("data-fade-top")).toBe("true");
     expect(detailBody.getAttribute("data-fade-bottom")).toBe("false");
@@ -329,7 +330,12 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
     const detailThumb = detailTrack.querySelector(
       ".rail-slider-thumb",
     ) as HTMLDivElement;
-    expect(detailThumb.style.top).toBe(`${100 - (400 / 1200) * 100}%`);
+    const detailTranslateMatch = detailThumb.style.transform.match(
+      /translate3d\(0, ([-\d.]+)%, 0\)/,
+    );
+    expect(detailTranslateMatch).not.toBeNull();
+    expect(Number(detailTranslateMatch![1])).toBeCloseTo(200, 4);
+    expect(detailThumb.style.top).toBe("");
 
     // Hovering slim rail rows also causes zero React re-renders
     const slimRow = container.querySelector("#item-slim-item-2") as HTMLElement;
@@ -454,6 +460,55 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
     });
     expect(railTrack.getAttribute("data-dragging")).toBe("false");
     expect(cardRenderLog).toHaveLength(0);
+  });
+
+  it("navigates via keyboard on the scrollbar (ArrowDown, End, Home)", () => {
+    const patch = makePatch(10);
+    act(() => {
+      root.render(<AxiosPatchFeed
+            patch={patch}
+            detailDataUrl="/patch-data/test-build/1.2.422-live.json"
+          />);
+    });
+    act(() => {
+      (
+        container.querySelector(
+          "#item-item-0 button.card-open-trigger",
+        ) as HTMLElement
+      ).click();
+    });
+    const railList = container.querySelector("#detail-rail-list") as HTMLDivElement;
+    setScrollGeometry(railList, {
+      scrollTop: 0,
+      scrollHeight: 1000,
+      clientHeight: 400,
+    });
+    flushRaf();
+    const railTrack = container.querySelector(
+      '[role="scrollbar"][aria-controls="detail-rail-list"]',
+    ) as HTMLDivElement;
+    expect(railTrack).not.toBeNull();
+
+    const pressKey = (key: string) => {
+      act(() => {
+        railTrack.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+        );
+      });
+      flushRaf();
+    };
+
+    pressKey("ArrowDown");
+    expect(railList.scrollTop).toBe(60);
+    expect(railTrack.getAttribute("aria-valuenow")).toBe("10");
+
+    pressKey("End");
+    expect(railList.scrollTop).toBe(600);
+    expect(railTrack.getAttribute("aria-valuenow")).toBe("100");
+
+    pressKey("Home");
+    expect(railList.scrollTop).toBe(0);
+    expect(railTrack.getAttribute("aria-valuenow")).toBe("0");
   });
 
   it("cancels pending animation frames safely on unmount", () => {

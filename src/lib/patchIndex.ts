@@ -46,7 +46,13 @@ export async function readPatchSummaries(
   patchesDir: string,
 ): Promise<PatchSummary[]> {
   const files = (await readdir(patchesDir))
-    .filter((file) => file.endsWith(".json") && file !== "index.json")
+    .filter(
+      (file) =>
+        file.endsWith(".json") &&
+        file !== "index.json" &&
+        !file.endsWith(".timeline.json") &&
+        !file.endsWith(".reader.json"),
+    )
     .sort();
   const patches: PatchSummary[] = [];
   for (const file of files) {
