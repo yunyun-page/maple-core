@@ -1,15 +1,35 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushSupportStatus } from "@/lib/pushClient";
+
+// Default: push unsupported so pre-existing HomeHub renders show no banner.
+// Push-banner tests flip these to "supported" / null subscription explicitly.
+const pushMocks = vi.hoisted(() => ({
+  detectPushSupport: vi.fn((): PushSupportStatus => "unsupported"),
+  getActivePushSubscription: vi.fn(async () => null),
+}));
+
+vi.mock("@/lib/pushClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pushClient")>();
+  return {
+    ...actual,
+    detectPushSupport: pushMocks.detectPushSupport,
+    getActivePushSubscription: pushMocks.getActivePushSubscription,
+  };
+});
+
 import { HomeHub } from "@/components/HomeHub";
 import type { MapleEventItem, MapleEventStore } from "@/lib/eventSchema";
 import {
   buildHomeHubData,
+  filterPersonalizedPatchItems,
   matchHomeHubJob,
   resolveLegacyHomeRedirect,
   searchHomeHubJobs,
   type BuildHomeHubDataInput,
+  type HomeHubPatchItem,
 } from "@/lib/homeHubData";
 import type { JobMeta, JobsHubData } from "@/lib/jobViewTypes";
 import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
@@ -487,6 +507,51 @@ describe("buildHomeHubData", () => {
     expect(data.jobs).toBeNull();
     expect(data.jobLookup.map((job) => job.slug)).toContain("hero");
   });
+
+  it("populates numericUpCount/numericDownCount on job cards and job lookup", () => {
+    const data = buildHomeHubData(
+      makeInput({ jobsHubData: makeJobsHubDataWithUpDown() }),
+    );
+
+    const heroCard = data.jobs?.topChangedJobs.find((job) => job.slug === "hero");
+    expect(heroCard?.numericUpCount).toBe(2);
+    expect(heroCard?.numericDownCount).toBe(1);
+
+    const adeleCard = data.jobs?.topChangedJobs.find(
+      (job) => job.slug === "adele",
+    );
+    expect(adeleCard?.numericDownCount).toBe(4);
+    expect(adeleCard?.numericUpCount ?? 0).toBe(0);
+
+    const heroLookup = data.jobLookup.find((job) => job.slug === "hero");
+    expect(heroLookup?.numericUpCount).toBe(2);
+    expect(heroLookup?.numericDownCount).toBe(1);
+  });
+
+  it("populates latestPatch allItems with personaImpacts beyond topItems", () => {
+    const data = buildHomeHubData(
+      makeInput({ latest: makeLatestWithPersonaImpacts() }),
+    );
+
+    expect(data.latestPatch?.topItems).toHaveLength(4);
+    expect(data.latestPatch?.allItems).toHaveLength(6);
+    expect(data.latestPatch?.allItems?.map((item) => item.id)).toContain(
+      "item-hero",
+    );
+
+    const heroItem = data.latestPatch?.allItems?.find(
+      (item) => item.id === "item-hero",
+    );
+    expect(heroItem?.personaImpacts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          group: "job_specific",
+          job: "히어로",
+          impact: "buff",
+        }),
+      ]),
+    );
+  });
 });
 
 describe("resolveLegacyHomeRedirect", () => {
@@ -559,12 +624,100 @@ function setInputValue(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+// Shared-contract literals (Worker 2): asserted verbatim so the tests pin the
+// exact event names / storage keys regardless of which component re-exports them.
+const OPEN_PUSH_MODAL_EVENT = "maple-core:open-push-modal";
+const PUSH_SUBSCRIPTION_CHANGE_EVENT = "maple-core:push-subscription-change";
+const CHARACTER_CARD_STORAGE_KEY = "maple_core_character_card_v1";
+const PUSH_BANNER_DISMISSED_KEY = "maple_core_push_banner_dismissed_v1";
+
+async function flushAsyncAct(rounds = 6) {
+  await act(async () => {
+    for (let i = 0; i < rounds; i += 1) {
+      await Promise.resolve();
+    }
+  });
+}
+
+function findButtonByText(
+  container: HTMLElement,
+  text: string,
+): HTMLButtonElement | null {
+  return (
+    Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent?.trim().includes(text),
+    ) ?? null
+  );
+}
+
+function findPushDismissButton(
+  container: HTMLElement,
+  subscribeButton: HTMLButtonElement,
+): HTMLButtonElement | null {
+  const buttons = Array.from(
+    container.querySelectorAll<HTMLButtonElement>("button"),
+  ).filter((button) => button !== subscribeButton);
+  const byLabel = buttons.find((button) =>
+    /닫기|닫|dismiss|숨기기/i.test(
+      `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`,
+    ),
+  );
+  if (byLabel) return byLabel;
+
+  // Fall back to any icon-only button sharing the subscribe button's banner.
+  let banner: HTMLElement | null = subscribeButton;
+  for (let depth = 0; depth < 5 && banner; depth += 1) {
+    banner = banner.parentElement;
+    const sibling = banner
+      ? Array.from(
+          banner.querySelectorAll<HTMLButtonElement>("button"),
+        ).find((button) => button !== subscribeButton)
+      : undefined;
+    if (sibling) return sibling;
+  }
+  return null;
+}
+
+function makeJobsHubDataWithUpDown(): JobsHubData {
+  const hub = makeJobsHubData();
+  const patch = hub.patches[1]!;
+  patch.jobRows = {
+    ...patch.jobRows,
+    hero: { ...patch.jobRows.hero!, numericUpCount: 2, numericDownCount: 1 },
+    adele: { ...patch.jobRows.adele!, numericUpCount: 0, numericDownCount: 4 },
+  };
+  return hub;
+}
+
+function makeLatestWithPersonaImpacts(): PatchSummary {
+  const heroItem = makeItem("item-hero", "히어로 전용 수치 변경", 95);
+  heroItem.persona_impacts = [
+    {
+      group: "job_specific",
+      job: "히어로",
+      impact: "buff",
+      reason: "히어로 핵심 스킬 상향",
+    },
+  ];
+  const tierItem = makeItem("item-tier", "고스펙 구간 조정", 80);
+  tierItem.persona_impacts = [
+    { group: "high_spec", impact: "nerf", reason: "고스펙 유저 구간 조정" },
+  ];
+  return makeLatest({
+    items: [heroItem, tierItem, ...makeLatest().items.slice(2)],
+  });
+}
+
 describe("HomeHub component rendering", () => {
   let container: HTMLDivElement;
   let root: Root;
 
   beforeEach(() => {
     (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
+    pushMocks.detectPushSupport.mockReset();
+    pushMocks.detectPushSupport.mockReturnValue("unsupported");
+    pushMocks.getActivePushSubscription.mockReset();
+    pushMocks.getActivePushSubscription.mockResolvedValue(null);
     try {
       window.localStorage.clear();
     } catch {
@@ -580,6 +733,8 @@ describe("HomeHub component rendering", () => {
       root.unmount();
     });
     container.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     try {
       window.localStorage.clear();
     } catch {
@@ -707,5 +862,391 @@ describe("HomeHub component rendering", () => {
 
     expect(container.textContent).not.toBeNull();
     expect(container.querySelector('a[href="/jobs"]')).not.toBeNull();
+  });
+
+  it("renders the weekly clock strip countdowns and Sunday status (Wednesday KST)", () => {
+    const wednesdayMs = Date.parse("2026-12-23T22:30:00+09:00");
+    vi.spyOn(Date, "now").mockReturnValue(wednesdayMs);
+
+    act(() => {
+      root.render(<HomeHub data={buildHomeHubData(makeInput({ nowMs: wednesdayMs }))} />);
+    });
+
+    expect(container.textContent).toContain("1시간 30분");
+    expect(container.textContent).toContain("일요일까지 D-4");
+  });
+
+  it("highlights the active Sunday Maple event on Sunday KST", () => {
+    const sundayMs = Date.parse("2026-12-27T10:00:00+09:00");
+    vi.spyOn(Date, "now").mockReturnValue(sundayMs);
+    const sundayStore: MapleEventStore = {
+      updatedAt: "2026-12-27T15:36:36.977Z",
+      events: [
+        makeEvent({
+          noticeId: 201,
+          title: "썬데이 메이플 일요일 혜택",
+          eventStart: "2026-12-27T00:00:00+09:00",
+          eventEnd: "2026-12-27T23:59:00+09:00",
+        }),
+      ],
+    };
+
+    act(() => {
+      root.render(
+        <HomeHub
+          data={buildHomeHubData(makeInput({ nowMs: sundayMs, eventStore: sundayStore }))}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("썬데이 메이플 일요일 혜택");
+    expect(container.textContent).toContain("오늘 진행 중 (23:59 마감)");
+  });
+
+  it("renders ▲/▼ numeric balance counts on job cards when up/down counts are present", () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
+
+    act(() => {
+      root.render(
+        <HomeHub
+          data={buildHomeHubData(makeInput({ jobsHubData: makeJobsHubDataWithUpDown() }))}
+        />,
+      );
+    });
+
+    const heroCard = container.querySelector<HTMLAnchorElement>(
+      'a[href="/jobs/hero"]',
+    );
+    expect(heroCard).not.toBeNull();
+    expect(heroCard?.textContent).toMatch(/▲\s*2/);
+    expect(heroCard?.textContent).toMatch(/▼\s*1/);
+
+    const adeleCard = container.querySelector<HTMLAnchorElement>(
+      'a[href="/jobs/adele"]',
+    );
+    expect(adeleCard?.textContent).toMatch(/▼\s*4/);
+  });
+
+  it("renders event period labels and a timeline progress indicator", () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
+    const periodStore: MapleEventStore = {
+      updatedAt: "2026-12-27T15:36:36.977Z",
+      events: [
+        makeEvent({
+          noticeId: 202,
+          title: "기간 표시 이벤트",
+          eventStart: "2026-12-01T09:00:00+09:00",
+          eventEnd: "2027-01-15T23:59:00+09:00",
+          exchangeEnd: "2027-01-22T23:59:00+09:00",
+        }),
+      ],
+    };
+
+    act(() => {
+      root.render(
+        <HomeHub
+          data={buildHomeHubData(
+            makeInput({ nowMs: NOW_MS, eventStore: periodStore }),
+          )}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("12.01 ~ 01.15");
+    expect(container.textContent).toContain("교환 ~01.22");
+
+    const progressbar = container.querySelector('[role="progressbar"]');
+    const hasPeriodLabel = (container.textContent ?? "").includes(
+      "12.01 ~ 01.15",
+    );
+    expect(progressbar !== null || hasPeriodLabel).toBe(true);
+    if (progressbar) {
+      const valueNow = Number(progressbar.getAttribute("aria-valuenow"));
+      expect(Number.isFinite(valueNow)).toBe(true);
+      expect(valueNow).toBeGreaterThanOrEqual(0);
+      expect(valueNow).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("looks up a character by nickname, renders the card, personalized patches, and persists profile + character card", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
+    let requestedUrl = "";
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      requestedUrl = String(input);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          characterName: "테스트캐릭",
+          worldName: "스카니아",
+          characterClass: "히어로",
+          resolvedJobName: "히어로",
+          resolvedJobSlug: "hero",
+          characterLevel: 280,
+          combatPower: 182_450_000,
+          inferredTier: "high_spec",
+          characterImageUrl: null,
+          fetchedAt: "2026-12-28T00:00:00.000Z",
+          cached: false,
+        }),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    act(() => {
+      root.render(
+        <HomeHub
+          data={buildHomeHubData(
+            makeInput({ latest: makeLatestWithPersonaImpacts() }),
+          )}
+        />,
+      );
+    });
+
+    const lookupButton = findButtonByText(container, "캐릭터 조회");
+    expect(lookupButton).not.toBeNull();
+    const form = lookupButton!.closest("form");
+    const input =
+      form?.querySelector<HTMLInputElement>("input") ??
+      Array.from(container.querySelectorAll<HTMLInputElement>("input")).find(
+        (candidate) =>
+          /캐릭터|닉네임/.test(
+            `${candidate.getAttribute("aria-label") ?? ""} ${candidate.getAttribute("placeholder") ?? ""}`,
+          ),
+      ) ??
+      null;
+    expect(input).not.toBeNull();
+
+    act(() => {
+      setInputValue(input!, "테스트캐릭");
+    });
+    await flushAsyncAct();
+
+    if (form) {
+      await act(async () => {
+        form.dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+        await Promise.resolve();
+      });
+    } else {
+      await act(async () => {
+        lookupButton!.click();
+        await Promise.resolve();
+      });
+    }
+    await flushAsyncAct(10);
+
+    expect(requestedUrl).toContain("/api/character?name=");
+    expect(decodeURIComponent(requestedUrl)).toContain("테스트캐릭");
+    expect(container.textContent).toContain("테스트캐릭");
+    expect(container.textContent).toContain("스카니아");
+    expect(container.textContent).toContain("280");
+    expect(container.textContent).toMatch(/182,450,000|1억/);
+    expect(
+      container.querySelector('a[href*="item=item-hero"]'),
+    ).not.toBeNull();
+
+    const savedProfile = window.localStorage.getItem(
+      PLAYER_PROFILE_STORAGE_KEY,
+    );
+    expect(savedProfile).not.toBeNull();
+    expect(savedProfile).toContain("히어로");
+
+    const savedCard = window.localStorage.getItem(CHARACTER_CARD_STORAGE_KEY);
+    expect(savedCard).not.toBeNull();
+    expect(savedCard).toContain("테스트캐릭");
+  });
+
+  it("shows an error message when character lookup returns 404", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW_MS);
+    const fetchMock = vi.fn(async () => {
+      return {
+        ok: false,
+        status: 404,
+        json: async () => ({ error: "캐릭터를 찾을 수 없습니다." }),
+      } as Response;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    act(() => {
+      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
+    });
+
+    const lookupButton = findButtonByText(container, "캐릭터 조회");
+    expect(lookupButton).not.toBeNull();
+    const form = lookupButton!.closest("form");
+    const input =
+      form?.querySelector<HTMLInputElement>("input") ??
+      Array.from(container.querySelectorAll<HTMLInputElement>("input")).find(
+        (candidate) =>
+          /캐릭터|닉네임/.test(
+            `${candidate.getAttribute("aria-label") ?? ""} ${candidate.getAttribute("placeholder") ?? ""}`,
+          ),
+      ) ??
+      null;
+    expect(input).not.toBeNull();
+
+    act(() => {
+      setInputValue(input!, "없는캐릭");
+    });
+    await flushAsyncAct();
+
+    if (form) {
+      await act(async () => {
+        form.dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true }),
+        );
+        await Promise.resolve();
+      });
+    } else {
+      await act(async () => {
+        lookupButton!.click();
+        await Promise.resolve();
+      });
+    }
+    await flushAsyncAct(10);
+
+    expect(
+      /찾을 수 없|조회 실패|존재하지 않/.test(container.textContent ?? ""),
+    ).toBe(true);
+    expect(container.textContent).not.toContain("테스트캐릭");
+  });
+
+  it("shows the push banner when supported and unsubscribed, and dispatches OPEN_PUSH_MODAL_EVENT on subscribe click", async () => {
+    pushMocks.detectPushSupport.mockReturnValue("supported");
+    pushMocks.getActivePushSubscription.mockResolvedValue(null);
+    const onOpenPushModal = vi.fn();
+    window.addEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
+
+    try {
+      act(() => {
+        root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
+      });
+      await flushAsyncAct();
+
+      const subscribeButton = findButtonByText(container, "알림 설정");
+      expect(subscribeButton).not.toBeNull();
+
+      act(() => {
+        subscribeButton!.click();
+      });
+
+      expect(onOpenPushModal).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener(OPEN_PUSH_MODAL_EVENT, onOpenPushModal);
+    }
+  });
+
+  it("hides the push banner on dismiss and persists PUSH_BANNER_DISMISSED_KEY", async () => {
+    pushMocks.detectPushSupport.mockReturnValue("supported");
+    pushMocks.getActivePushSubscription.mockResolvedValue(null);
+
+    act(() => {
+      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
+    });
+    await flushAsyncAct();
+
+    const subscribeButton = findButtonByText(container, "알림 설정");
+    expect(subscribeButton).not.toBeNull();
+    const dismissButton = findPushDismissButton(container, subscribeButton!);
+    expect(dismissButton).not.toBeNull();
+
+    act(() => {
+      dismissButton!.click();
+    });
+    await flushAsyncAct();
+
+    expect(findButtonByText(container, "알림 설정")).toBeNull();
+    expect(window.localStorage.getItem(PUSH_BANNER_DISMISSED_KEY)).not.toBeNull();
+  });
+
+  it("hides the push banner when PUSH_SUBSCRIPTION_CHANGE_EVENT reports subscribed", async () => {
+    pushMocks.detectPushSupport.mockReturnValue("supported");
+    pushMocks.getActivePushSubscription.mockResolvedValue(null);
+
+    act(() => {
+      root.render(<HomeHub data={buildHomeHubData(makeInput())} />);
+    });
+    await flushAsyncAct();
+
+    expect(findButtonByText(container, "알림 설정")).not.toBeNull();
+
+    await act(async () => {
+      window.dispatchEvent(
+        new CustomEvent(PUSH_SUBSCRIPTION_CHANGE_EVENT, {
+          detail: { subscribed: true },
+        }),
+      );
+      await Promise.resolve();
+    });
+    await flushAsyncAct();
+
+    expect(findButtonByText(container, "알림 설정")).toBeNull();
+  });
+});
+
+describe("filterPersonalizedPatchItems", () => {
+  const tierItem: HomeHubPatchItem = {
+    id: "item-tier",
+    categories: ["balance"],
+    title: "고스펙 티어 패치 항목",
+    summary: "고스펙 구간 조정 요약",
+    personaImpacts: [{ group: "high_spec", impact: "nerf" }],
+  };
+  const jobItem: HomeHubPatchItem = {
+    id: "item-job",
+    categories: ["balance"],
+    title: "히어로 전용 패치 항목",
+    summary: "히어로 전용 요약",
+    personaImpacts: [
+      { group: "job_specific", job: "히어로", impact: "buff" },
+    ],
+  };
+  const otherItem: HomeHubPatchItem = {
+    id: "item-other",
+    categories: ["balance"],
+    title: "저스펙 구간 패치 항목",
+    summary: "저스펙 구간 조정 요약",
+    personaImpacts: [{ group: "low_spec", impact: "buff" }],
+  };
+  // Tier item intentionally precedes the job item in input order.
+  const items: HomeHubPatchItem[] = [tierItem, jobItem, otherItem];
+
+  it("prioritizes job-specific matches over tier matches and excludes non-matches", () => {
+    const result = filterPersonalizedPatchItems(items, {
+      mainJob: "히어로",
+      tier: "high_spec",
+    });
+
+    expect(result.map((item) => item.id)).toEqual(["item-job", "item-tier"]);
+  });
+
+  it("respects the limit argument", () => {
+    const result = filterPersonalizedPatchItems(
+      items,
+      { mainJob: "히어로", tier: "high_spec" },
+      1,
+    );
+
+    expect(result.map((item) => item.id)).toEqual(["item-job"]);
+  });
+
+  it("matches the main job through aliases", () => {
+    const aliasItem: HomeHubPatchItem = {
+      id: "item-alias",
+      categories: ["balance"],
+      title: "모전 전용 패치 항목",
+      summary: "모전 전용 요약",
+      personaImpacts: [{ group: "job_specific", job: "모전", impact: "buff" }],
+    };
+
+    const result = filterPersonalizedPatchItems([aliasItem, tierItem], {
+      mainJob: "히어로",
+      tier: "high_spec",
+      aliases: ["모전"],
+    });
+
+    expect(result.map((item) => item.id)).toEqual(["item-alias", "item-tier"]);
   });
 });

@@ -79,6 +79,8 @@ export interface JobMinorFixEntry {
 export interface PatchJobSummaryRow {
   slug: string;
   numericCount: number;
+  numericUpCount?: number;
+  numericDownCount?: number;
   functionalCount: number;
   bugfixCount: number;
   totalCount: number;

@@ -16,6 +16,9 @@ import {
   type PushSupportStatus,
 } from "@/lib/pushClient";
 
+export const OPEN_PUSH_MODAL_EVENT = "maple-core:open-push-modal";
+export const PUSH_SUBSCRIPTION_CHANGE_EVENT = "maple-core:push-subscription-change";
+
 interface PreferenceToggleMeta {
   key: keyof PushPreferences;
   label: string;
@@ -98,6 +101,17 @@ export function NotificationBellButton() {
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
 
+  const updateSubscriptionState = useCallback((subscribed: boolean) => {
+    setIsSubscribed(subscribed);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(PUSH_SUBSCRIPTION_CHANGE_EVENT, {
+          detail: { subscribed },
+        }),
+      );
+    }
+  }, []);
+
   const refreshBrowserState = useCallback(async () => {
     const support = detectPushSupport();
     setSupportStatus(support);
@@ -106,16 +120,23 @@ export function NotificationBellButton() {
 
     if (support === "supported") {
       const sub = await getActivePushSubscription();
-      setIsSubscribed(Boolean(sub));
+      updateSubscriptionState(Boolean(sub));
     } else {
-      setIsSubscribed(false);
+      updateSubscriptionState(false);
     }
-  }, []);
+  }, [updateSubscriptionState]);
 
   // Hydrate browser push state on mount
   useEffect(() => {
     void refreshBrowserState();
   }, [refreshBrowserState]);
+
+  // Open the push modal when another component requests it (e.g. HomeHub banner)
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener(OPEN_PUSH_MODAL_EVENT, handleOpen);
+    return () => window.removeEventListener(OPEN_PUSH_MODAL_EVENT, handleOpen);
+  }, []);
 
   // Fetch server VAPID availability when modal opens
   useEffect(() => {
@@ -216,7 +237,7 @@ export function NotificationBellButton() {
     try {
       if (serverEnabled && vapidPublicKey) {
         await subscribeBrowserPush(vapidPublicKey, preferences);
-        setIsSubscribed(true);
+        updateSubscriptionState(true);
         setPermission(readNotificationPermission());
         setFeedback({
           tone: "success",
@@ -319,7 +340,7 @@ export function NotificationBellButton() {
     setFeedback(null);
     try {
       await unsubscribeBrowserPush();
-      setIsSubscribed(false);
+      updateSubscriptionState(false);
       setFeedback({
         tone: "info",
         text: "이 브라우저의 푸시 알림 구독을 해제했습니다.",

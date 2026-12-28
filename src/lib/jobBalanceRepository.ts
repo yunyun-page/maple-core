@@ -233,9 +233,21 @@ export async function getJobsHubData(
       if (jobEntry.numericCount > 0) {
         numericJobCount++;
       }
+      let numericUpCount = 0;
+      let numericDownCount = 0;
+      for (const skill of jobEntry.skills) {
+        for (const bullet of skill.bullets) {
+          for (const diff of bullet.numericDiffs) {
+            if (diff.direction === "up") numericUpCount++;
+            else if (diff.direction === "down") numericDownCount++;
+          }
+        }
+      }
       jobRows[slug] = {
         slug,
         numericCount: jobEntry.numericCount,
+        numericUpCount,
+        numericDownCount,
         functionalCount: jobEntry.functionalCount,
         bugfixCount: jobEntry.bugfixCount,
         totalCount: jobEntry.totalCount,
