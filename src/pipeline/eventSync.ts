@@ -680,7 +680,7 @@ async function fetchInlineImagePart(
       response = await fetchImpl(url, {
         signal: controller.signal,
         headers: {
-          "User-Agent": "maple-patch-core/1.0 (+https://maplecore.yunyun.page)",
+          "User-Agent": "maple-core/1.0 (+https://maplecore.yunyun.page)",
         },
       });
     } finally {

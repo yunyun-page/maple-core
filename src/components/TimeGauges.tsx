@@ -923,7 +923,7 @@ function NextSundayCard({ clock }: { clock: MapleClockSnapshot }): JSX.Element {
         </span>
         <span className="inline-flex shrink-0 items-center gap-1.5">
           {clock.isSundayKst && (
-            <span className="inline-flex items-center rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
+            <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-[var(--tone-positive)]">
               LIVE
             </span>
           )}

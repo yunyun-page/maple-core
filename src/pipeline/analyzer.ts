@@ -851,7 +851,7 @@ async function fetchOpenRouterCompletion(params: {
         Authorization: `Bearer ${params.apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": "https://maplecore.yunyun.page",
-        "X-Title": "maple-patch-core",
+        "X-Title": "maple-core",
       },
       body: JSON.stringify(params.payload),
       signal: controller.signal,
