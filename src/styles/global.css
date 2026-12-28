@@ -1128,6 +1128,167 @@ body::-webkit-scrollbar,
   transform: none;
 }
 
+/* =========================================================
+   Interactive Time Gauges (Halftone Sun)
+   ========================================================= */
+.time-gauge-card {
+  transition:
+    border-color var(--motion-duration-fast) ease,
+    box-shadow var(--motion-duration-base) var(--motion-ease),
+    transform var(--motion-duration-fast) var(--motion-ease);
+}
+
+.time-gauge-card:hover,
+.time-gauge-card:focus-within {
+  border-color: var(--accent-vivid);
+  box-shadow: 0 4px 16px -6px var(--accent-glow);
+}
+
+.time-gauge-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--bg-inset);
+}
+
+.time-gauge-fill {
+  position: relative;
+  z-index: 1;
+  transform-origin: left center;
+  transition:
+    transform 0.55s var(--motion-ease),
+    filter var(--motion-duration-fast) ease;
+  will-change: transform;
+}
+
+.time-gauge-fill[data-tone="default"] {
+  background: linear-gradient(90deg, var(--accent-sun) 0%, var(--accent-vivid) 100%);
+}
+
+.time-gauge-fill[data-tone="urgent"] {
+  background: linear-gradient(90deg, var(--tone-warning) 0%, var(--accent-vivid) 100%);
+}
+
+.time-gauge-fill[data-tone="exchange"] {
+  background: linear-gradient(90deg, var(--accent-vivid) 0%, var(--tone-warning) 100%);
+}
+
+.time-gauge-fill[data-tone="live"] {
+  background: linear-gradient(90deg, var(--tone-positive) 0%, var(--accent-sun) 100%);
+}
+
+.time-gauge-card:hover .time-gauge-fill,
+.time-gauge-card:focus-within .time-gauge-fill,
+.group:hover .time-gauge-fill {
+  filter: brightness(1.06);
+}
+
+.time-gauge-exchange-segment {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  border-left: 1px dashed var(--badge-highlight-border);
+  background: var(--badge-highlight-bg);
+  pointer-events: none;
+}
+
+.time-gauge-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  animation: gauge-shimmer 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes gauge-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.time-gauge-dot {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 2.5px;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgba(255, 251, 243, 0.92);
+  box-shadow:
+    0 0 0 1px rgba(36, 26, 12, 0.22),
+    0 0 6px var(--accent-glow);
+  transform: translate(-50%, -50%);
+  transition:
+    left 0.55s var(--motion-ease),
+    transform var(--motion-duration-fast) var(--motion-ease);
+  pointer-events: none;
+}
+
+.time-gauge-card:hover .time-gauge-dot,
+.time-gauge-card:focus-within .time-gauge-dot,
+.group:hover .time-gauge-dot {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+.time-gauge-beacon-anchor {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  margin-left: -4px;
+  pointer-events: none;
+}
+
+.time-gauge-beacon {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--accent-vivid);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: gauge-beacon 1.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes gauge-beacon {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+.time-gauge-ring-progress {
+  transition: stroke-dashoffset 0.55s var(--motion-ease);
+}
+
+.time-gauge-progress-label {
+  transition: color var(--motion-duration-fast) ease;
+}
+
+.time-gauge-card:hover .time-gauge-progress-label,
+.time-gauge-card:focus-within .time-gauge-progress-label,
+.group:hover .time-gauge-progress-label {
+  color: var(--accent);
+}
+
 /* Windows Forced Colors Mode (High Contrast) accessibility fallback */
 @media (forced-colors: active) {
   .axios-article,
@@ -1161,5 +1322,12 @@ body::-webkit-scrollbar,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+  }
+  .time-gauge-shimmer {
+    display: none;
+  }
+  .time-gauge-beacon {
+    animation: none;
+    opacity: 0.45;
   }
 }

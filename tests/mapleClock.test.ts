@@ -5,6 +5,9 @@ import {
   computeMapleClockSnapshot,
   findSundayMapleEvent,
   formatCountdownKorean,
+  formatCountdownPrecise,
+  SUNDAY_WEEK_LABELS,
+  WEEKLY_CYCLE_LABELS,
 } from "@/lib/mapleClock";
 
 const MINUTE_MS = 60 * 1000;
@@ -16,6 +19,13 @@ const WEDNESDAY_22_30_KST = Date.parse("2026-12-23T22:30:00+09:00");
 const THURSDAY_00_30_KST = Date.parse("2026-12-24T00:30:00+09:00");
 const SATURDAY_12_00_KST = Date.parse("2026-12-26T12:00:00+09:00");
 const SUNDAY_10_00_KST = Date.parse("2026-12-27T10:00:00+09:00");
+const MONDAY_12_00_KST = Date.parse("2026-12-28T12:00:00+09:00");
+
+/** Percentages may be rounded or floored by the implementation; allow ±1. */
+function expectPctNear(actual: number, expected: number) {
+  expect(actual).toBeGreaterThanOrEqual(expected - 1);
+  expect(actual).toBeLessThanOrEqual(expected + 1);
+}
 
 describe("formatCountdownKorean", () => {
   it("formats days and hours for >= 1 day remaining", () => {
@@ -237,5 +247,142 @@ describe("findSundayMapleEvent", () => {
 
     expect(findSundayMapleEvent([endedSunday, unrelated], SUNDAY_10_00_KST)).toBeNull();
     expect(findSundayMapleEvent([], SUNDAY_10_00_KST)).toBeNull();
+  });
+});
+
+describe("formatCountdownPrecise", () => {
+  const SECOND_MS = 1000;
+
+  it("formats days, hours and zero-padded minutes for >= 1 day remaining", () => {
+    expect(formatCountdownPrecise(2 * DAY_MS + 3 * HOUR_MS + 5 * MINUTE_MS)).toBe(
+      "2일 3시간 05분",
+    );
+    expect(formatCountdownPrecise(DAY_MS)).toBe("1일 0시간 00분");
+    expect(formatCountdownPrecise(26 * HOUR_MS + 30 * MINUTE_MS)).toBe("1일 2시간 30분");
+  });
+
+  it("formats hours, zero-padded minutes and zero-padded seconds for >= 1 hour remaining", () => {
+    expect(formatCountdownPrecise(2 * HOUR_MS + 5 * MINUTE_MS + 9 * SECOND_MS)).toBe(
+      "2시간 05분 09초",
+    );
+    expect(formatCountdownPrecise(HOUR_MS)).toBe("1시간 00분 00초");
+    expect(formatCountdownPrecise(90 * MINUTE_MS)).toBe("1시간 30분 00초");
+  });
+
+  it("formats minutes and zero-padded seconds for >= 1 minute remaining", () => {
+    expect(formatCountdownPrecise(5 * MINUTE_MS + 9 * SECOND_MS)).toBe("5분 09초");
+    expect(formatCountdownPrecise(MINUTE_MS)).toBe("1분 00초");
+    expect(formatCountdownPrecise(45 * MINUTE_MS + 30 * SECOND_MS)).toBe("45분 30초");
+  });
+
+  it("formats seconds only for < 1 minute remaining", () => {
+    expect(formatCountdownPrecise(9 * SECOND_MS)).toBe("9초");
+    expect(formatCountdownPrecise(59 * SECOND_MS)).toBe("59초");
+    expect(formatCountdownPrecise(0)).toBe("0초");
+  });
+
+  it("clamps negative and NaN remaining time to 0초", () => {
+    expect(formatCountdownPrecise(-1)).toBe("0초");
+    expect(formatCountdownPrecise(-HOUR_MS)).toBe("0초");
+    expect(formatCountdownPrecise(Number.NaN)).toBe("0초");
+  });
+});
+
+describe("weekly / sunday week labels", () => {
+  it("WEEKLY_CYCLE_LABELS runs Thursday..Wednesday and SUNDAY_WEEK_LABELS runs Monday..Sunday", () => {
+    expect([...WEEKLY_CYCLE_LABELS]).toEqual(["목", "금", "토", "일", "월", "화", "수"]);
+    expect(WEEKLY_CYCLE_LABELS[0]).toBe("목");
+    expect([...SUNDAY_WEEK_LABELS]).toEqual(["월", "화", "수", "목", "금", "토", "일"]);
+    expect(SUNDAY_WEEK_LABELS[0]).toBe("월");
+    expect(SUNDAY_WEEK_LABELS[SUNDAY_WEEK_LABELS.length - 1]).toBe("일");
+  });
+});
+
+describe("computeMapleClockSnapshot precision fields", () => {
+  it("Wednesday 22:30 KST: end of the Thu..Wed weekly cycle, mid Mon..Sun week", () => {
+    const snapshot = computeMapleClockSnapshot(WEDNESDAY_22_30_KST);
+
+    expect(snapshot.kstDayOfWeek).toBe(3); // Wednesday
+    expectPctNear(snapshot.dailyProgressPct, 94); // 22.5h / 24h
+    expectPctNear(snapshot.weeklyProgressPct, 99); // 166.5h / 168h since Thursday
+    expect(snapshot.weeklyDayIndex).toBe(6); // Wed is the last Thu-cycle day
+    expect(snapshot.sundayWeekDayIndex).toBe(2); // Mon=0, Tue=1, Wed=2
+    expectPctNear(snapshot.sundayProgressPct, 42); // 70.5h / 168h since Monday
+    expect(snapshot.dailyResetPreciseLabel).toBe("1시간 30분 00초");
+    expect(snapshot.weeklyResetPreciseLabel).toBe("1시간 30분 00초");
+  });
+
+  it("Thursday 00:30 KST: weekly cycle just reset, daily progress near zero", () => {
+    const snapshot = computeMapleClockSnapshot(THURSDAY_00_30_KST);
+
+    expect(snapshot.kstDayOfWeek).toBe(4); // Thursday
+    expectPctNear(snapshot.dailyProgressPct, 2); // 0.5h / 24h
+    expectPctNear(snapshot.weeklyProgressPct, 0); // 0.5h / 168h since Thursday
+    expect(snapshot.weeklyDayIndex).toBe(0); // Thursday starts the cycle
+    expect(snapshot.sundayWeekDayIndex).toBe(3); // Mon=0 .. Thu=3
+    expectPctNear(snapshot.sundayProgressPct, 43); // 72.5h / 168h since Monday
+    expect(snapshot.dailyResetPreciseLabel).toBe("23시간 30분 00초");
+    expect(snapshot.weeklyResetPreciseLabel).toBe("6일 23시간 30분");
+  });
+
+  it("Saturday 12:00 KST: weekly cycle at 2/7, Sunday week at 5/7", () => {
+    const snapshot = computeMapleClockSnapshot(SATURDAY_12_00_KST);
+
+    expect(snapshot.kstDayOfWeek).toBe(6); // Saturday
+    expectPctNear(snapshot.dailyProgressPct, 50); // 12h / 24h
+    expectPctNear(snapshot.weeklyProgressPct, 36); // 60h / 168h since Thursday
+    expect(snapshot.weeklyDayIndex).toBe(2); // Thu=0, Fri=1, Sat=2
+    expect(snapshot.sundayWeekDayIndex).toBe(5); // Mon=0 .. Sat=5
+    expectPctNear(snapshot.sundayProgressPct, 79); // 132h / 168h since Monday
+    expect(snapshot.dailyResetPreciseLabel).toBe("12시간 00분 00초");
+    expect(snapshot.weeklyResetPreciseLabel).toBe("4일 12시간 00분");
+  });
+
+  it("Sunday 10:00 KST: Sunday-week index is last (6) with progress near the end", () => {
+    const snapshot = computeMapleClockSnapshot(SUNDAY_10_00_KST);
+
+    expect(snapshot.kstDayOfWeek).toBe(0); // Sunday
+    expectPctNear(snapshot.dailyProgressPct, 42); // 10h / 24h
+    expectPctNear(snapshot.weeklyProgressPct, 49); // 82h / 168h since Thursday
+    expect(snapshot.weeklyDayIndex).toBe(3); // Thu=0, Fri=1, Sat=2, Sun=3
+    expect(snapshot.sundayWeekDayIndex).toBe(6); // Mon=0 .. Sun=6
+    expectPctNear(snapshot.sundayProgressPct, 92); // 154h / 168h since Monday
+    expect(snapshot.dailyResetPreciseLabel).toBe("14시간 00분 00초");
+    expect(snapshot.weeklyResetPreciseLabel).toBe("3일 14시간 00분");
+  });
+
+  it("Monday 12:00 KST: Sunday week just restarted, weekly cycle near its end", () => {
+    const snapshot = computeMapleClockSnapshot(MONDAY_12_00_KST);
+
+    expect(snapshot.kstDayOfWeek).toBe(1); // Monday
+    expectPctNear(snapshot.dailyProgressPct, 50); // 12h / 24h
+    expectPctNear(snapshot.weeklyProgressPct, 64); // 108h / 168h since Thursday
+    expect(snapshot.weeklyDayIndex).toBe(4); // Thu=0 .. Mon=4
+    expect(snapshot.sundayWeekDayIndex).toBe(0); // Monday starts the Mon..Sun week
+    expectPctNear(snapshot.sundayProgressPct, 7); // 12h / 168h since Monday
+    expect(snapshot.dailyResetPreciseLabel).toBe("12시간 00분 00초");
+    expect(snapshot.weeklyResetPreciseLabel).toBe("2일 12시간 00분");
+  });
+
+  it("keeps every percentage field within 0..100 across the week", () => {
+    for (const ts of [
+      WEDNESDAY_22_30_KST,
+      THURSDAY_00_30_KST,
+      SATURDAY_12_00_KST,
+      SUNDAY_10_00_KST,
+      MONDAY_12_00_KST,
+    ]) {
+      const snapshot = computeMapleClockSnapshot(ts);
+      for (const pct of [
+        snapshot.dailyProgressPct,
+        snapshot.weeklyProgressPct,
+        snapshot.sundayProgressPct,
+      ]) {
+        expect(pct).toBeGreaterThanOrEqual(0);
+        expect(pct).toBeLessThanOrEqual(100);
+      }
+      expect(snapshot.dailyResetPreciseLabel.length).toBeGreaterThan(0);
+      expect(snapshot.weeklyResetPreciseLabel.length).toBeGreaterThan(0);
+    }
   });
 });
