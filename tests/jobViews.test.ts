@@ -444,18 +444,18 @@ describe("JobsHub and JobDetailView React components", () => {
     });
 
     expect(container.querySelector('a[href="/jobs"]')?.textContent).toContain(
-      "← 전체 직업",
+      "전체 직업",
     );
     expect(
       container.querySelector(
         `a[href="${HERO.officialUrl}"]`,
       )?.textContent,
-    ).toContain("공식 직업 가이드 ↗");
+    ).toContain("공식 직업 가이드");
     expect(
       container.querySelector(
         `a[href="/?q=${encodeURIComponent(HERO.name)}"]`,
       )?.textContent,
-    ).toContain("패치 피드에서 보기 →");
+    ).toContain("패치 피드에서 보기");
 
     // SkillChangeCard details for latest patch
     expect(container.textContent).toContain("레이징 블로우");
@@ -473,11 +473,14 @@ describe("JobsHub and JobDetailView React components", () => {
     expect(container.textContent).toContain("마이너 패치·오류 수정");
     expect(container.textContent).toContain("클라이언트 1.2.422(2) 마이너 패치");
 
-    // Cumulative timeline links
+    // Cumulative timeline rows / patch links
     expect(container.textContent).toContain("누적 밸런스 히스토리");
     expect(
-      container.querySelector('a[href="/patches/1.2.421-test"]'),
+      container.querySelector('a[href="/patches/1.2.422-live"]'),
     ).not.toBeNull();
+    expect(
+      container.querySelector('a[href="/patches/1.2.421-test"]'),
+    ).toBeNull();
 
     // Switch patch tab to 1.2.421-test
     const olderTab = Array.from(

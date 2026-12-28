@@ -10,7 +10,6 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
-  Ticket,
   X,
   Zap,
 } from "lucide-react";
@@ -18,6 +17,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   computeEventStatusAndDday,
+  parseKstDeadlineMs,
   sortEventsByUrgency,
   type EventStatusInfo,
 } from "@/lib/eventUtils";
@@ -132,6 +132,16 @@ function costBadgeMeta(costType?: MapleEventCostType): {
   }
 }
 
+function shouldShowExchangeCallout(event: MapleEventItem): boolean {
+  if (!event.exchangeEnd) return false;
+  const exchangeMs = parseKstDeadlineMs(event.exchangeEnd, "end");
+  if (exchangeMs === null) return false;
+  const eventEndMs = parseKstDeadlineMs(event.eventEnd, "end");
+  if (eventEndMs === null) return true;
+  if (exchangeMs > eventEndMs) return true;
+  return Boolean(event.exchangeEvidence) && exchangeMs !== eventEndMs;
+}
+
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "";
   const datePart = formatDate(value);
@@ -169,6 +179,8 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
     specRewards.length > 0 ||
     cosmeticRewards.length > 0 ||
     Boolean(event.costSummary);
+  const showStaticPeriod =
+    info.status === "ended" || (!event.eventStart && !event.eventEnd);
 
   return (
     <article
@@ -208,44 +220,47 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
             )}
           </div>
         )}
-        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span
-            className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-tight ${statusBadgeClass(info.status)}`}
-          >
-            {statusLabel(info.status)}
-          </span>
-          {info.status !== "ended" && (
-            <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)] shadow-sm">
-              {(info.status === "exchange_only" ||
-                (info.urgentDaysLeft !== null &&
-                  info.urgentDaysLeft <= 3)) && (
-                <LiveBeaconDot tone="urgent" className="mr-1.5" />
-              )}
-              {info.deadlineLabel}
-            </span>
-          )}
-        </div>
-        <div className="absolute right-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)]/90 px-2 py-1 text-[11px] font-bold ui-ink backdrop-blur-xs">
-            {category === "cashshop" ? (
-              <>
-                <ShoppingBag aria-hidden="true" className="h-3 w-3 text-[var(--tone-warning)]" />
-                캐시샵
-              </>
-            ) : (
-              <>
-                <Gamepad2 aria-hidden="true" className="h-3 w-3 text-[var(--accent)]" />
-                인게임
-              </>
-            )}
-          </span>
-          {costBadge && (
+        <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-tight ${costBadge.className}`}
+              className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-tight ${statusBadgeClass(info.status)}`}
             >
-              {costBadge.label}
+              {statusLabel(info.status)}
             </span>
-          )}
+            {info.status !== "ended" &&
+              info.deadlineLabel !== statusLabel(info.status) && (
+                <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-1 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)] shadow-sm">
+                  {(info.status === "exchange_only" ||
+                    (info.urgentDaysLeft !== null &&
+                      info.urgentDaysLeft <= 3)) && (
+                    <LiveBeaconDot tone="urgent" className="mr-1.5" />
+                  )}
+                  {info.deadlineLabel}
+                </span>
+              )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)]/90 px-2 py-1 text-[11px] font-bold ui-ink backdrop-blur-xs">
+              {category === "cashshop" ? (
+                <>
+                  <ShoppingBag aria-hidden="true" className="h-3 w-3 text-[var(--tone-warning)]" />
+                  캐시샵
+                </>
+              ) : (
+                <>
+                  <Gamepad2 aria-hidden="true" className="h-3 w-3 text-[var(--accent)]" />
+                  인게임
+                </>
+              )}
+            </span>
+            {costBadge && (
+              <span
+                className={`inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-bold tracking-tight ${costBadge.className}`}
+              >
+                {costBadge.label}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -255,10 +270,12 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
             {event.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ui-ink-sub">
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
-              {formatPeriod(event)}
-            </span>
+            {showStaticPeriod && (
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
+                {formatPeriod(event)}
+              </span>
+            )}
             <span className="tabular-nums ui-ink-muted">
               공지 {formatDate(event.publishedAt)}
             </span>
@@ -268,7 +285,7 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
           <EventTimelineGauge event={event} nowMs={nowMs} compact />
         )}
 
-        {event.exchangeEnd && info.status !== "ended" && (
+        {shouldShowExchangeCallout(event) && info.status !== "ended" && (
           <div
             className={`rounded-xl border px-3.5 py-3 space-y-1.5 ${
               info.status === "exchange_only"
@@ -497,23 +514,17 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
               <span className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold ui-ink">
                 {category === "cashshop" ? "캐시샵 · 유료" : "인게임 이벤트"}
               </span>
-              {costBadge && (
-                <span
-                  className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${costBadge.className}`}
-                >
-                  {costBadge.label}
-                </span>
-              )}
               <span
                 className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight ${statusBadgeClass(info.status)}`}
               >
                 {statusLabel(info.status)}
               </span>
-              {info.status !== "ended" && (
-                <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
-                  {info.deadlineLabel}
-                </span>
-              )}
+              {info.status !== "ended" &&
+                info.deadlineLabel !== statusLabel(info.status) && (
+                  <span className="inline-flex items-center rounded-md bg-[var(--pill-active-bg)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
+                    {info.deadlineLabel}
+                  </span>
+                )}
               <span className="text-[11px] tabular-nums ui-ink-muted">
                 공식 공지 #{event.noticeId}
               </span>
@@ -687,7 +698,7 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
             </section>
           )}
 
-          {event.exchangeEnd && (
+          {shouldShowExchangeCallout(event) && (
             <div className="rounded-xl border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] p-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                 <span className="inline-flex items-center gap-1.5 text-[var(--tone-warning)]">
@@ -864,10 +875,6 @@ export function EventsHub({ store }: EventsHubProps) {
   return (
     <div className="space-y-6">
       <section className="space-y-3" aria-labelledby="events-hub-heading">
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-[11px] font-bold tracking-tight text-[var(--pill-ink)]">
-          <Ticket aria-hidden="true" className="h-3.5 w-3.5" />
-          MAPLESTORY EVENT HUB
-        </div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">
             <h1

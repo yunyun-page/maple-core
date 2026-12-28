@@ -1,7 +1,7 @@
 import {
-  Bell,
   CalendarDays,
   CheckSquare,
+  ChevronRight,
   ExternalLink,
   ImageOff,
   Search,
@@ -23,7 +23,6 @@ import {
   partitionSundayEvents,
   type SundayBadgeState,
 } from "@/lib/sundayMaple";
-import { OPEN_PUSH_MODAL_EVENT } from "./NotificationBellButton";
 import {
   LiveBeaconDot,
   MapleResetClockStrip,
@@ -35,10 +34,6 @@ export interface SundayHubProps {
   events: MapleEventItem[];
   focusNoticeId?: number | null;
   referenceNowMs: number;
-}
-
-function openPushModal() {
-  window.dispatchEvent(new CustomEvent(OPEN_PUSH_MODAL_EVENT));
 }
 
 function badgeClass(state: SundayBadgeState): string {
@@ -73,16 +68,28 @@ interface EventHeaderProps {
 
 function EventHeader({ event, nowMs, archived, onShare }: EventHeaderProps) {
   const badgeState = getSundayBadgeState(event, nowMs, archived);
+  const dateTitle = formatSundayDateTitle(event.eventStart, event.title);
+  const shortPeriod = formatSundayShortPeriod(event.eventStart, event.eventEnd);
+  const titleHasDate =
+    Boolean(event.eventStart) && dateTitle.includes("썬데이 메이플");
+  const trimmedTitle = event.title.trim();
+  const titleCore = trimmedTitle
+    .replace(/썬데이\s*메이플/gi, "")
+    .replace(/일요일/gi, "")
+    .replace(/[\s·\-|]/g, "");
+  const showSubtitle = trimmedTitle !== dateTitle && titleCore.length > 0;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <SundayBadge state={badgeState} />
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ui-ink-sub">
-            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {formatSundayShortPeriod(event.eventStart, event.eventEnd)}
-          </span>
+          {!titleHasDate && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums ui-ink-sub">
+              <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent)]" />
+              {shortPeriod}
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -93,30 +100,24 @@ function EventHeader({ event, nowMs, archived, onShare }: EventHeaderProps) {
             <Share2 aria-hidden="true" className="h-3.5 w-3.5" />
             공유
           </button>
-          <button
-            type="button"
-            onClick={openPushModal}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] px-3 text-xs font-semibold ui-ink-sub transition-colors hover:ui-ink"
-          >
-            <Bell aria-hidden="true" className="h-3.5 w-3.5" />
-            알림 설정
-          </button>
           <a
             href={event.url}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3 text-xs font-bold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
           >
-            공식 공지 ↗
+            공식 공지
             <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
           </a>
         </div>
       </div>
       <div className="space-y-1.5">
         <h1 className="ko-heading text-2xl font-bold leading-tight tracking-[-0.03em] ui-ink sm:text-3xl">
-          {formatSundayDateTitle(event.eventStart, event.title)}
+          {dateTitle}
         </h1>
-        <p className="ko-wrap text-sm ui-ink-sub">{event.title}</p>
+        {showSubtitle && (
+          <p className="ko-wrap text-sm ui-ink-sub">{event.title}</p>
+        )}
       </div>
     </div>
   );
@@ -131,10 +132,10 @@ function EventSummarySections({ event }: { event: MapleEventItem }) {
 
   return (
     <div className="space-y-5">
-      <section className="space-y-2.5" aria-label="AI 혜택 핵심 요약">
+      <section className="space-y-2.5" aria-label="혜택 핵심 요약">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="ko-heading text-lg font-bold tracking-[-0.02em] ui-ink">
-            AI 혜택 핵심 요약
+            혜택 핵심 요약
           </h2>
           {event.summarySource === "ai" && (
             <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[11px] font-semibold ui-ink-muted">
@@ -299,6 +300,8 @@ function ArchiveCard({ event }: { event: MapleEventItem }) {
   const specRewards = event.specRewards ?? [];
   const summary =
     event.summaryLines[0] ?? "썬데이 메이플 혜택과 공식 공지를 확인하세요.";
+  const shortPeriod = formatSundayShortPeriod(event.eventStart, event.eventEnd);
+  const showPeriodRange = shortPeriod.includes("~");
 
   return (
     <a
@@ -323,14 +326,11 @@ function ArchiveCard({ event }: { event: MapleEventItem }) {
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--pill-ink)]">
-            지난 썬데이
-          </span>
+        {showPeriodRange && (
           <span className="text-[11px] tabular-nums ui-ink-muted">
-            {formatSundayShortPeriod(event.eventStart, event.eventEnd)}
+            {shortPeriod}
           </span>
-        </div>
+        )}
         <h3 className="ko-heading line-clamp-2 text-sm font-bold leading-snug tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
           {formatSundayDateTitle(event.eventStart, event.title)}
         </h3>
@@ -350,7 +350,8 @@ function ArchiveCard({ event }: { event: MapleEventItem }) {
           </div>
         )}
         <span className="mt-auto inline-flex items-center gap-1 pt-1 text-xs font-semibold text-[var(--accent)]">
-          자세히 보기 →
+          자세히 보기
+          <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
         </span>
       </div>
     </a>
@@ -438,21 +439,10 @@ function ArchiveSection({
   );
 }
 
-function WaitingCard({
-  archived,
-  nowMs,
-}: {
-  archived: MapleEventItem[];
-  nowMs: number;
-}) {
-  const latestArchived = archived[0] ?? null;
-
+function WaitingCard({ nowMs }: { nowMs: number }) {
   return (
     <section className="axios-article space-y-5 rounded-2xl p-5 sm:p-7">
       <div className="space-y-2">
-        <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-[11px] font-bold tracking-tight text-[var(--pill-ink)]">
-          SUNDAY MAPLE
-        </span>
         <h1 className="ko-heading text-2xl font-bold tracking-[-0.03em] ui-ink sm:text-3xl">
           이번 주 썬데이 메이플 대기 중
         </h1>
@@ -463,36 +453,9 @@ function WaitingCard({
 
       <MapleResetClockStrip nowMs={nowMs} variant="sunday-waiting" />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={openPushModal}
-          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-4 text-xs font-bold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
-        >
-          <Bell aria-hidden="true" className="h-4 w-4" />
-          알림 설정
-        </button>
-        <span className="text-xs ui-ink-muted">
-          공지가 올라오면 바로 알려드릴게요.
-        </span>
-      </div>
-
-      {latestArchived && (
-        <a
-          href={`/sunday/${latestArchived.noticeId}`}
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-4 py-3 text-xs transition-colors hover:border-[var(--accent-vivid)]"
-        >
-          <span className="font-semibold text-[var(--accent)]">
-            가장 최근 지난 썬데이 보기 →
-          </span>
-          <span className="ko-wrap ui-ink-sub">
-            {formatSundayDateTitle(
-              latestArchived.eventStart,
-              latestArchived.title,
-            )}
-          </span>
-        </a>
-      )}
+      <p className="text-xs ui-ink-muted">
+        공지가 올라오면 바로 알려드릴게요.
+      </p>
     </section>
   );
 }
@@ -528,7 +491,7 @@ function DetailNavigation({
           </span>
         </a>
       ) : (
-        <span aria-hidden="true" />
+        <span aria-hidden="true" className="hidden sm:block" />
       )}
       {next && (
         <a
@@ -708,7 +671,7 @@ export function SundayHub({
           />
         </section>
       ) : (
-        <WaitingCard archived={partitioned.archived} nowMs={nowMs} />
+        <WaitingCard nowMs={nowMs} />
       )}
       <ArchiveSection
         archived={partitioned.archived}

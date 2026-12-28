@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRight,
   ExternalLink,
   History,
@@ -205,7 +206,8 @@ export function JobDetailView({
           href="/jobs"
           className="inline-flex items-center gap-1.5 text-xs font-bold ui-ink-sub transition-colors hover:text-[var(--accent)]"
         >
-          <span>← 전체 직업</span>
+          <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>전체 직업</span>
         </a>
       </div>
 
@@ -264,13 +266,15 @@ export function JobDetailView({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-2 text-xs font-bold ui-ink transition-colors hover:border-[var(--accent-vivid)] hover:text-[var(--accent)]"
             >
-              <span>공식 직업 가이드 ↗</span>
+              <span>공식 직업 가이드</span>
+              <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
             <a
               href={feedSearchHref}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3.5 py-2 text-xs font-bold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
             >
-              <span>패치 피드에서 보기 →</span>
+              <span>패치 피드에서 보기</span>
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
           </div>
         </div>
@@ -291,20 +295,6 @@ export function JobDetailView({
           <p className="ko-wrap text-xs ui-ink-sub">
             {job.name}의 스킬 조정 내역이 공식 패치노트에 포함되면 이곳에 패치별로 정리됩니다.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            <a
-              href="/jobs"
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-2 text-xs font-bold ui-ink"
-            >
-              전체 직업 보기
-            </a>
-            <a
-              href={feedSearchHref}
-              className="inline-flex items-center gap-1 rounded-lg bg-[var(--pill-active-bg)] px-3.5 py-2 text-xs font-bold text-[var(--pill-active-ink)]"
-            >
-              패치 피드에서 검색
-            </a>
-          </div>
         </section>
       ) : (
         <>
@@ -353,12 +343,6 @@ export function JobDetailView({
               <div role="tabpanel" className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="tabular-nums ui-ink">
-                      v{activeEntry.version} · {serverLabel(activeEntry.server)}
-                    </strong>
-                    <span className="tabular-nums ui-ink-muted">
-                      {formatDate(activeEntry.publishedAt)}
-                    </span>
                     {activeEntry.numericCount > 0 && (
                       <span className="story-badge-num">
                         수치 {activeEntry.numericCount}
@@ -549,6 +533,7 @@ export function JobDetailView({
                     <button
                       type="button"
                       onClick={() => setSelectedPatchId(entry.patchId)}
+                      aria-pressed={active}
                       className="cursor-pointer font-bold tabular-nums ui-ink hover:text-[var(--accent)]"
                     >
                       v{entry.version}
@@ -557,18 +542,9 @@ export function JobDetailView({
                       {formatDate(entry.publishedAt)}
                     </span>
                     <span className="ui-ink-sub tabular-nums">
-                      총 {entry.totalCount}건 (수치 {entry.numericCount} · 기능{" "}
-                      {entry.functionalCount} · 오류 {entry.bugfixCount})
+                      총 {entry.totalCount}건
                     </span>
                   </div>
-
-                  <a
-                    href={`/patches/${entry.patchId}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent)] hover:opacity-80"
-                  >
-                    <span>패치 보기</span>
-                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                  </a>
                 </li>
               );
             })}

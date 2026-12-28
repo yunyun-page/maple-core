@@ -201,6 +201,7 @@ export function JobsHub({ data }: JobsHubProps) {
     query.trim().length > 0 ||
     branch !== ALL_FILTER_VALUE ||
     role !== ALL_FILTER_VALUE;
+  const isFilteredEmpty = filteredJobs.length === 0;
 
   const resetFilters = () => {
     setQuery("");
@@ -211,11 +212,6 @@ export function JobsHub({ data }: JobsHubProps) {
   return (
     <div className="space-y-8">
       <section className="space-y-4" aria-labelledby="jobs-hub-heading">
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-[11px] font-bold tracking-tight text-[var(--pill-ink)]">
-          <Swords aria-hidden="true" className="h-3.5 w-3.5" />
-          MAPLESTORY JOB BALANCE
-        </div>
-
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">
             <h1
@@ -228,26 +224,6 @@ export function JobsHub({ data }: JobsHubProps) {
               패치별 직업 수치 변경, 기능 개선, 오류 수정 내역을 직업 단위로 빠르게 확인하세요.
             </p>
           </div>
-          {activePatch && (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-                <span className="ui-ink-muted">수치 변경</span>
-                <strong className="tabular-nums text-[var(--accent)]">
-                  {activePatch.numericJobCount}
-                </strong>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-                <span className="ui-ink-muted">변경 직업</span>
-                <strong className="tabular-nums ui-ink">
-                  {activePatch.changedJobCount}
-                </strong>
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-3 py-1.5">
-                <span className="ui-ink-muted">전체 직업</span>
-                <strong className="tabular-nums ui-ink">{data.jobs.length}</strong>
-              </span>
-            </div>
-          )}
         </div>
 
         {data.patches.length > 0 && (
@@ -325,7 +301,7 @@ export function JobsHub({ data }: JobsHubProps) {
               )}
             </div>
 
-            {hasActiveFilters && (
+            {hasActiveFilters && !isFilteredEmpty && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -459,11 +435,6 @@ export function JobsHub({ data }: JobsHubProps) {
                     {numericChanged.length}
                   </span>
                 </h2>
-                {activePatch && (
-                  <span className="text-xs tabular-nums ui-ink-muted">
-                    v{activePatch.version} {serverLabel(activePatch.server)} 기준
-                  </span>
-                )}
               </div>
 
               {numericChanged.length > 0 ? (

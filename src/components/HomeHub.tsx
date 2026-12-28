@@ -283,7 +283,7 @@ function HomeJobBalanceCard({ job }: HomeJobBalanceCardProps) {
   return (
     <a
       href={`/jobs/${job.slug}`}
-      className="axios-article group flex h-full flex-col gap-2.5 rounded-2xl p-4"
+      className="axios-article group flex h-full flex-col gap-2.5 rounded-xl p-4"
     >
       <div className="flex items-start gap-3">
         <HomeJobAvatar name={job.name} avatarUrl={job.avatarUrl} />
@@ -409,43 +409,11 @@ export function HomeHub({ data }: { data: HomeHubData }) {
           </div>
         )}
 
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between lg:gap-4">
-          <h1 className="ko-heading min-w-0 text-2xl sm:text-3xl font-bold tracking-[-0.02em] ui-ink">
-            {latestPatch
-              ? latestPatch.title
-              : "메이플스토리 패치·직업·이벤트 한눈에"}
-          </h1>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
-            {latestPatch && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
-                <span className="ui-ink-muted">패치 항목</span>
-                <strong className="tabular-nums ui-ink">
-                  {latestPatch.itemCount}
-                </strong>
-              </span>
-            )}
-            {jobsBriefing && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
-                <span className="ui-ink-muted">변경 직업</span>
-                <strong className="tabular-nums ui-ink">
-                  {jobsBriefing.changedJobCount}
-                </strong>
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-card)] px-2.5 py-1">
-              <span className="ui-ink-muted">진행 이벤트</span>
-              <strong className="tabular-nums ui-ink">
-                {data.events.activeCount}
-              </strong>
-            </span>
-            {data.events.urgentCount > 0 && (
-              <span className="inline-flex items-center rounded-lg border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-1 font-bold tabular-nums text-[var(--badge-highlight-ink)]">
-                마감 임박 {data.events.urgentCount}건
-              </span>
-            )}
-          </div>
-        </div>
+        <h1 className="ko-heading min-w-0 text-2xl sm:text-3xl font-bold tracking-[-0.02em] ui-ink">
+          {latestPatch
+            ? latestPatch.title
+            : "메이플스토리 패치·직업·이벤트 한눈에"}
+        </h1>
 
         <MapleResetClockStrip
           nowMs={nowMs}
@@ -538,7 +506,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               )}
             </>
           ) : (
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
               아직 등록된 패치가 없습니다. 패치가 수집되면 이곳에 핵심 요약이
               표시됩니다.
             </div>
@@ -589,7 +557,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
               ))}
             </div>
           ) : (
-            <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
               현재 진행 중인 이벤트가 없습니다.
             </div>
           )}
@@ -614,15 +582,6 @@ export function HomeHub({ data }: { data: HomeHubData }) {
                 {jobsBriefing.changedJobCount}개 직업 변경
               </span>
             )}
-            {jobsBriefing && jobsBriefing.commonChangeCount > 0 && (
-              <a
-                href="/jobs"
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold ui-ink-sub transition-colors hover:border-[var(--accent-vivid)] hover:ui-ink"
-              >
-                공통 스킬 변경 {jobsBriefing.commonChangeCount}건
-                <ArrowRight aria-hidden="true" className="h-3 w-3 text-[var(--accent)]" />
-              </a>
-            )}
           </div>
           <a
             href="/jobs"
@@ -640,7 +599,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
             집계된 직업 밸런스 데이터가 없습니다.
           </div>
         )}

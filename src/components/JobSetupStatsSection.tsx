@@ -189,10 +189,6 @@ export function JobSetupStatsSection({
             <span className="story-badge-tag">HEXA 코어 TOP</span>
           </div>
         </div>
-
-        <p className="border-t pt-3 text-[11px] ui-ink-muted ui-divider">
-          Data based on NEXON Open API
-        </p>
       </section>
     );
   }
@@ -213,9 +209,6 @@ export function JobSetupStatsSection({
           />
           <span>상위 랭커 세팅 통계</span>
         </h2>
-        <span className="text-[11px] font-medium ui-ink-muted">
-          Data based on NEXON Open API
-        </span>
       </div>
 
       <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -279,12 +272,6 @@ export function JobSetupStatsSection({
           items={stats.hexaCores}
         />
       </div>
-
-      <p className="text-[11px] ui-ink-muted">
-        Data based on NEXON Open API · 표본 기준{" "}
-        {stats.minLevel > 0 ? `Lv.${stats.minLevel}+ ` : ""}
-        {stats.sampleSize.toLocaleString("ko-KR")}명 ({formatStatsDate(stats.updatedAt)} 갱신)
-      </p>
     </section>
   );
 }
