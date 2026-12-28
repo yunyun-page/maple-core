@@ -2,7 +2,7 @@
 import "@/styles/global.css";
 import { NotificationBellButton } from "@/components/NotificationBellButton";
 import { BUILD_ID } from "@/lib/buildVersion";
-import { lifecycleToneClass, resolvePatchLifecycle } from "@/lib/patchCycle";
+import { lifecycleToneClass, resolvePatchLifecycles } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 
 interface Props {
@@ -31,6 +31,8 @@ const {
 
 const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
+
+const lifecycleMap = resolvePatchLifecycles(patches);
 
 const pathname = Astro.url.pathname;
 const isHomeRoute = pathname === "/";
@@ -289,7 +291,7 @@ const websiteJsonLdJson = websiteJsonLd
                   >
                     {patches.map((p) => {
                       const active = p.id === currentPatchId;
-                      const lifecycle = resolvePatchLifecycle(p, patches);
+                      const lifecycle = lifecycleMap.get(p.id)!;
                       const statusClass = lifecycleToneClass(lifecycle.status);
                       return (
                         <a

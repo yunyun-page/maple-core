@@ -65,7 +65,16 @@ export function findActiveTestworldPatch(
   entries: PatchIndexEntry[],
   referenceDate?: string,
 ): PatchIndexEntry | null {
-  const sorted = [...entries].sort(comparePatchRecency);
+  return findActiveTestworldPatchSorted(
+    [...entries].sort(comparePatchRecency),
+    referenceDate,
+  );
+}
+
+function findActiveTestworldPatchSorted(
+  sorted: PatchIndexEntry[],
+  referenceDate?: string,
+): PatchIndexEntry | null {
   const latestTest = sorted.find((e) => e.server === "test") ?? null;
   if (!latestTest) return null;
   const latestLive = sorted.find((e) => e.server === "live") ?? null;
@@ -150,14 +159,15 @@ export function shouldPauseLiveSyncDuringTestWeek(params: {
 
 /**
  * 각 패치의 상태(진행 중 / 본섭 적용 중 / 종료)와 진행 기간 문자열을 계산합니다.
+ * allEntries는 원본 순서(필터·안정 정렬 보존용), sortedAll은 recency 미리정렬(단일 출처)입니다.
  */
-export function resolvePatchLifecycle(
+function resolveLifecycleCore(
   patch: Pick<PatchIndexEntry, "id" | "server" | "publishedAt" | "periodEnd">,
   allEntries: PatchIndexEntry[],
+  sortedAll: PatchIndexEntry[],
   referenceDate?: string,
 ): PatchLifecycleInfo {
-  const sorted = [...allEntries].sort(comparePatchRecency);
-  const currentMainId = sorted[0]?.id ?? patch.id;
+  const currentMainId = sortedAll[0]?.id ?? patch.id;
   const isCurrentMainWeek = patch.id === currentMainId;
   const startDate = patch.publishedAt;
 
@@ -228,7 +238,7 @@ export function resolvePatchLifecycle(
     };
   }
 
-  const activeTest = findActiveTestworldPatch(allEntries, referenceDate);
+  const activeTest = findActiveTestworldPatchSorted(sortedAll, referenceDate);
   if (activeTest && activeTest.publishedAt > patch.publishedAt) {
     return {
       status: "live_standing",
@@ -248,4 +258,35 @@ export function resolvePatchLifecycle(
     periodLabel: `${formatDotDate(startDate)} ~ 진행 중`,
     isCurrentMainWeek,
   };
+}
+
+export function resolvePatchLifecycle(
+  patch: Pick<PatchIndexEntry, "id" | "server" | "publishedAt" | "periodEnd">,
+  allEntries: PatchIndexEntry[],
+  referenceDate?: string,
+): PatchLifecycleInfo {
+  return resolveLifecycleCore(
+    patch,
+    allEntries,
+    [...allEntries].sort(comparePatchRecency),
+    referenceDate,
+  );
+}
+
+/**
+ * 여러 패치 lifecycle를 recency 정렬 1회로 일괄 계산합니다(메뉴 등 N회 호출 최적화).
+ */
+export function resolvePatchLifecycles(
+  patches: PatchIndexEntry[],
+  referenceDate?: string,
+): Map<string, PatchLifecycleInfo> {
+  const sortedAll = [...patches].sort(comparePatchRecency);
+  const map = new Map<string, PatchLifecycleInfo>();
+  for (const p of patches) {
+    map.set(
+      p.id,
+      resolveLifecycleCore(p, patches, sortedAll, referenceDate),
+    );
+  }
+  return map;
 }
