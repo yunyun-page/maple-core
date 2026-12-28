@@ -11,12 +11,14 @@ export interface ScrollIndicatorMetrics {
   topPct: number;
   heightPct: number;
   ariaValueNow: number;
+  translateYPct: number;
 }
 
 const DEFAULT_METRICS: ScrollIndicatorMetrics = {
   topPct: 0,
   heightPct: 100,
   ariaValueNow: 0,
+  translateYPct: 0,
 };
 
 function setAttributeIfChanged(el: Element, name: string, value: string) {
@@ -72,17 +74,19 @@ export function useScrollIndicator(
       fadeBottom ? "true" : "false",
     );
 
-    lastMetricsRef.current = { topPct, heightPct, ariaValueNow };
-
     const track = trackRef.current;
     if (track) {
       setAttributeIfChanged(track, "aria-valuenow", String(ariaValueNow));
     }
 
+    const translateYPct = heightPct > 0 ? (topPct / heightPct) * 100 : 0;
+
+    lastMetricsRef.current = { topPct, heightPct, ariaValueNow, translateYPct };
+
     const thumb = thumbRef.current;
     if (thumb) {
       thumb.style.height = `${heightPct}%`;
-      thumb.style.top = `${topPct}%`;
+      thumb.style.transform = `translate3d(0, ${translateYPct}%, 0)`;
     }
 
     if (!visibleRef.current) {
@@ -146,6 +150,8 @@ export function RailScrollSlider({
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+  const pendingClientYRef = useRef<number | null>(null);
+  const dragRafRef = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const { visible, lastMetricsRef, scheduleSync } = useScrollIndicator(
@@ -181,6 +187,16 @@ export function RailScrollSlider({
     [scrollRef, scheduleSync],
   );
 
+  const cancelDragRaf = useCallback(() => {
+    if (dragRafRef.current !== null) {
+      window.cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    pendingClientYRef.current = null;
+  }, []);
+
+  useEffect(() => cancelDragRaf, [cancelDragRaf]);
+
   const handlePointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       e.preventDefault();
@@ -195,7 +211,14 @@ export function RailScrollSlider({
   const handlePointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (!draggingRef.current) return;
-      scrollToClientY(e.clientY);
+      pendingClientYRef.current = e.clientY;
+      if (dragRafRef.current !== null) return;
+      dragRafRef.current = window.requestAnimationFrame(() => {
+        dragRafRef.current = null;
+        if (pendingClientYRef.current !== null) {
+          scrollToClientY(pendingClientYRef.current);
+        }
+      });
     },
     [scrollToClientY],
   );
@@ -205,16 +228,55 @@ export function RailScrollSlider({
       if (!draggingRef.current) return;
       draggingRef.current = false;
       setDragging(false);
+      cancelDragRaf();
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
     },
-    [],
+    [cancelDragRaf],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const scroller = scrollRef.current;
+      if (!scroller) return;
+      const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+      if (maxScroll <= 0) return;
+      const page = Math.max(120, Math.round(scroller.clientHeight * 0.85));
+      let handled = true;
+      switch (e.key) {
+        case "ArrowDown":
+          scroller.scrollTop += 60;
+          break;
+        case "ArrowUp":
+          scroller.scrollTop -= 60;
+          break;
+        case "PageDown":
+          scroller.scrollTop += page;
+          break;
+        case "PageUp":
+          scroller.scrollTop -= page;
+          break;
+        case "Home":
+          scroller.scrollTop = 0;
+          break;
+        case "End":
+          scroller.scrollTop = maxScroll;
+          break;
+        default:
+          handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        scheduleSync();
+      }
+    },
+    [scrollRef, scheduleSync],
   );
 
   if (!visible) return null;
 
-  const { topPct, heightPct, ariaValueNow } = lastMetricsRef.current;
+  const { heightPct, ariaValueNow, translateYPct } = lastMetricsRef.current;
 
   return (
     <div
@@ -226,11 +288,13 @@ export function RailScrollSlider({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={ariaValueNow}
+      tabIndex={0}
       data-dragging={dragging ? "true" : "false"}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onKeyDown={handleKeyDown}
       className={className ? `rail-slider-track ${className}` : "rail-slider-track"}
     >
       <div className="rail-slider-line" aria-hidden="true" />
@@ -239,9 +303,11 @@ export function RailScrollSlider({
         className="rail-slider-thumb"
         style={{
           height: `${heightPct}%`,
-          top: `${topPct}%`,
+          transform: `translate3d(0, ${translateYPct}%, 0)`,
         }}
-      />
+      >
+        <span className="rail-slider-thumb-bar" aria-hidden="true" />
+      </div>
     </div>
   );
 }

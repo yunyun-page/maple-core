@@ -1,0 +1,43 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { JobDetailView } from "@/components/JobDetailView";
+import {
+  getAllJobSlugs,
+  getJobDetailData,
+} from "@/lib/jobBalanceRepository";
+import { getJobSetupStats } from "@/lib/jobStatsRepository";
+import { patchRepository } from "@/lib/repository";
+
+export function getStaticPaths() {
+  return getAllJobSlugs().map((slug) => ({
+    params: { slug },
+  }));
+}
+
+const { slug } = Astro.params;
+const [patches, detailData] = await Promise.all([
+  patchRepository.listPatches(),
+  slug ? getJobDetailData(slug) : Promise.resolve(null),
+]);
+
+if (!detailData) {
+  return Astro.redirect("/404");
+}
+
+const setupStats = await getJobSetupStats(detailData.job.slug);
+
+const { job, history } = detailData;
+const latestEntry = history[0] ?? null;
+const description = latestEntry
+  ? `메이플스토리 ${job.name}(${job.branch} · ${job.role})의 최신 v${latestEntry.version} 밸런스 변경점과 누적 패치 히스토리를 확인하세요.`
+  : `메이플스토리 ${job.name}(${job.branch} · ${job.role})의 직업 정보와 누적 밸런스 패치 히스토리를 확인하세요.`;
+---
+
+<BaseLayout
+  title={`${job.name} 밸런스 · 메이플 코어`}
+  description={description}
+  patches={patches}
+  ogType="article"
+>
+  <JobDetailView client:idle data={detailData} setupStats={setupStats} />
+</BaseLayout>

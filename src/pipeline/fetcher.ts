@@ -7,13 +7,22 @@ import { brotliDecompressSync, gunzipSync, inflateSync } from "node:zlib";
 import * as cheerio from "cheerio";
 import type { AnyNode, Element } from "domhandler";
 import { extractLatestRevisionDate } from "../algorithms/revisions";
+import type { MinorPatchEntry } from "../lib/minorPatchSchema";
+import {
+  extractMinorPatchEntry,
+  isMinorPatchNoticeCandidate,
+  parseMinorVersionRef,
+} from "./minorPatchParser";
 import {
   DEFAULT_FETCH_TIMEOUT_MS,
   extractNoticeIdFromUrl,
   extractVersionFromTitle,
+  fetchNoticeDetail,
   fetchUpdateNoticeDetail,
   isNexonMaintenanceError,
+  listNotices,
   listUpdateNotices,
+  type NexonNoticeItem,
   type NexonUpdateNoticeItem,
 } from "./nexonApi";
 
@@ -163,6 +172,16 @@ export function combineLiveSplitNotices(
     .filter((date): date is string => Boolean(date))
     .sort()
     .at(-1);
+  const rawHtmlParts = sorted
+    .filter(
+      (notice): notice is FetchedPatchNotice & { rawHtml: string } =>
+        typeof notice.rawHtml === "string" && notice.rawHtml.length > 0,
+    )
+    .map((notice) => ({
+      title: notice.title,
+      url: notice.sourceUrl,
+      html: notice.rawHtml,
+    }));
 
   return {
     ...primary,
@@ -175,6 +194,7 @@ export function combineLiveSplitNotices(
       title,
       url: sourceUrl,
     })),
+    ...(rawHtmlParts.length > 0 ? { rawHtmlParts } : {}),
     ...(earliestPublishedAt ? { publishedAt: earliestPublishedAt } : {}),
     ...(latestRevisionDate ? { latestRevisionDate } : {}),
   };
@@ -197,6 +217,8 @@ export interface FetchedPatchNotice {
   noticeId?: number;
   source?: NoticeSource;
   sourceNotices?: Array<{ title: string; url: string }>;
+  rawHtml?: string;
+  rawHtmlParts?: Array<{ title: string; url: string; html: string }>;
 }
 
 export interface ParsePatchHtmlOptions {
@@ -499,6 +521,7 @@ export function parsePatchHtml(
   });
 
   // Read-only DOM traversal preserving markdown tables and block/line breaks
+  const rawHtml = root.html() ?? "";
   const rawText = stripTransientBoardMeta(
     extractRootText(root.toArray())
       .replace(/\r\n/g, "\n")
@@ -525,6 +548,7 @@ export function parsePatchHtml(
     ...(latestRevisionDate ? { latestRevisionDate } : {}),
     ...(options.noticeId !== undefined ? { noticeId: options.noticeId } : {}),
     source: options.source ?? "html-crawl",
+    ...(rawHtml ? { rawHtml } : {}),
   };
 }
 
@@ -927,6 +951,83 @@ export async function fetchPatchNotice(
 
   const html = await res.text();
   return parsePatchHtml(html, url, { source: "html-crawl" });
+}
+
+const MINOR_NOTICE_KEYWORD_RE = /마이너|패치완료|패치\s*완료|핫픽스|긴급\s*패치/;
+
+export async function fetchMinorNoticesForVersion(
+  version: string,
+  options?: {
+    apiKey?: string;
+    fetchImpl?: typeof fetch;
+    proxyOptions?: CrawlProxyOptions;
+  },
+): Promise<MinorPatchEntry[]> {
+  const fetchImpl = options?.fetchImpl ?? fetch;
+
+  let notices: NexonNoticeItem[];
+  try {
+    notices = await listNotices(options?.apiKey, fetchImpl);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(
+      `[fetcher] 일반 공지 목록 조회 실패 — 마이너 패치 타임라인을 건너뜁니다: ${message}`,
+    );
+    return [];
+  }
+
+  const candidates = notices.filter((item) => {
+    const title = item.title ?? "";
+    const ref = parseMinorVersionRef(title);
+    const mentionsVersion =
+      ref?.baseVersion === version || title.includes(version);
+    return mentionsVersion || MINOR_NOTICE_KEYWORD_RE.test(title);
+  });
+
+  const entries: MinorPatchEntry[] = [];
+  for (const item of candidates) {
+    try {
+      const detail = await fetchNoticeDetail(
+        item.notice_id,
+        options?.apiKey,
+        fetchImpl,
+      );
+      const title = detail.title || item.title;
+      const body = detail.contents ?? "";
+      if (!isMinorPatchNoticeCandidate(title, body, version)) continue;
+      const entry = extractMinorPatchEntry({
+        noticeId: item.notice_id,
+        title,
+        url:
+          detail.url ||
+          item.url ||
+          `https://maplestory.nexon.com/news/notice/${item.notice_id}`,
+        date: detail.date || item.date || "",
+        htmlOrText: body,
+        baseVersion: version,
+      });
+      if (entry) entries.push(entry);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(
+        `[fetcher] 마이너 패치 공지 상세 조회 실패 (notice_id=${item.notice_id}): ${message}`,
+      );
+    }
+  }
+
+  entries.sort((a, b) => {
+    if (
+      a.minorSeq !== null &&
+      b.minorSeq !== null &&
+      a.minorSeq !== b.minorSeq
+    ) {
+      return b.minorSeq - a.minorSeq;
+    }
+    if (a.minorSeq !== null && b.minorSeq === null) return -1;
+    if (a.minorSeq === null && b.minorSeq !== null) return 1;
+    return b.noticeId - a.noticeId;
+  });
+  return entries;
 }
 
 export interface LiveNoticeLink {

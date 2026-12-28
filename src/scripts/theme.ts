@@ -39,8 +39,9 @@ export function applyThemeMode(mode: ThemeMode, notify = false): void {
   } else {
     document.documentElement.classList.remove("dark");
   }
-  const tc = document.getElementById("meta-theme-color");
-  if (tc) tc.setAttribute("content", isDark ? "#0E0E0E" : "#FFF4E0");
+  document
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    .forEach((m) => m.setAttribute("content", isDark ? "#0E0E0E" : "#FFF4E0"));
 
   document
     .querySelectorAll<HTMLElement>("[data-theme-mode]")

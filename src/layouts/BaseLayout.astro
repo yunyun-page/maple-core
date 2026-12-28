@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import { NotificationBellButton } from "@/components/NotificationBellButton";
 import { BUILD_ID } from "@/lib/buildVersion";
 import { lifecycleToneClass, resolvePatchLifecycles } from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
@@ -12,16 +13,20 @@ interface Props {
   updatedAt?: string;
   noindex?: boolean;
   ogType?: "article" | "website";
+  ogImage?: string;
+  ogImageAlt?: string;
 }
 
 const {
   title,
-  description = "메이플스토리 공식 패치노트의 핵심 변경점과 수치를 간결하게 정리하는 멮패치핵심",
+  description = "메이플스토리 공식 패치노트·직업별 밸런스·이벤트 일정을 간결하게 정리하는 메이플 코어",
   patches = [],
   currentPatchId,
   updatedAt,
   noindex = false,
   ogType = "article",
+  ogImage,
+  ogImageAlt,
 } = Astro.props;
 
 const currentPatch =
@@ -29,12 +34,20 @@ const currentPatch =
 
 const lifecycleMap = resolvePatchLifecycles(patches);
 
-const canonicalUrl = new URL(
-  Astro.url.pathname,
-  Astro.site ?? "https://maplepatch.yunyun.page",
-).toString();
+const pathname = Astro.url.pathname;
+const isHomeRoute = pathname === "/";
+const isPatchesRoute = pathname.startsWith("/patches");
+const isJobsRoute = pathname.startsWith("/jobs");
+const isEventsRoute = pathname.startsWith("/events");
+const isSundayRoute = pathname.startsWith("/sunday");
+const siteBase = Astro.site ?? "https://maplepatch.yunyun.page";
+const canonicalUrl = new URL(pathname, siteBase).toString();
 
-const ogImageUrl = "https://maplepatch.yunyun.page/icon-192.png";
+const ogImageUrl = ogImage
+  ? new URL(ogImage, siteBase).toString()
+  : new URL("/icon-192.png", siteBase).toString();
+const resolvedOgImageAlt = ogImageAlt ?? title;
+const twitterCard = ogImage ? "summary_large_image" : "summary";
 const currentYear = new Date().getFullYear();
 const articleJsonLd = !noindex && ogType === "article" && currentPatch
   ? {
@@ -64,8 +77,8 @@ const websiteJsonLd = !noindex && ogType === "website"
   ? {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "멮패치핵심",
-      url: new URL("/", Astro.site ?? "https://maplepatch.yunyun.page").toString(),
+      name: "메이플 코어",
+      url: new URL("/", siteBase).toString(),
       inLanguage: "ko-KR",
     }
   : null;
@@ -78,28 +91,30 @@ const websiteJsonLdJson = websiteJsonLd
 <html lang="ko" class="dark" data-build-id={BUILD_ID}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="color-scheme" content="light dark" />
-    <meta id="meta-theme-color" name="theme-color" content="#0E0E0E" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFF4E0" />
+    <meta id="meta-theme-color" name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0E0E" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta property="og:site_name" content="멮패치핵심" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:site_name" content="메이플 코어" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:image:alt" content={title} />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
     <meta property="og:type" content={ogType} />
     <meta property="og:locale" content="ko_KR" />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content={twitterCard} />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
-    <meta name="twitter:image:alt" content={title} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
     {articleJsonLdJson && (
       <script type="application/ld+json" set:html={articleJsonLdJson} />
     )}
@@ -127,7 +142,7 @@ const websiteJsonLdJson = websiteJsonLd
     </noscript>
     <script is:inline src="/theme-init.js"></script>
   </head>
-  <body class="font-sans antialiased min-h-screen overflow-x-clip transition-colors duration-300 selection:bg-[var(--accent)]/30">
+  <body class="font-sans antialiased min-h-[100dvh] overflow-x-clip transition-colors duration-300 selection:bg-[var(--accent)]/30">
     <a
       href="#main-content"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[var(--pill-active-bg)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--pill-active-ink)]"
@@ -135,11 +150,11 @@ const websiteJsonLdJson = websiteJsonLd
       본문 바로가기
     </a>
 
-    <div class="relative z-[1] min-h-screen w-full flex flex-col justify-between">
+    <div class="relative z-[1] min-h-[100dvh] w-full flex flex-col justify-between">
       <!-- 상단 풀-와이드 반투명 독 (윤윤 허브 포맷) -->
       <header
         id="site-header"
-        class="ui-dock-top sticky top-0 z-30 w-full transition-transform duration-300 ease-out will-change-transform"
+        class="ui-dock-top sticky top-0 z-30 w-full transition-transform duration-300 ease-out"
       >
         <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 sm:gap-4">
           <div class="site-brand-lockup flex items-center shrink-0 gap-2 sm:gap-3 min-w-0">
@@ -188,11 +203,64 @@ const websiteJsonLdJson = websiteJsonLd
                 aria-hidden="true"
                 draggable="false"
               />
-              <span>멮패치핵심</span>
+              <span>메이플 코어</span>
             </a>
           </div>
 
           <div class="flex items-center justify-end gap-3 sm:gap-4 min-w-0">
+            <nav aria-label="주요 섹션" class="flex items-center gap-3 sm:gap-4 shrink-0">
+              <a
+                href="/"
+                aria-current={isHomeRoute ? "page" : undefined}
+                data-active={isHomeRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="메이플 코어 종합 브리핑"
+              >
+                <span class="leading-none">홈</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/patches"
+                aria-current={isPatchesRoute ? "page" : undefined}
+                data-active={isPatchesRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="최신 패치노트 핵심 요약"
+              >
+                <span class="leading-none">패치</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/jobs"
+                aria-current={isJobsRoute ? "page" : undefined}
+                data-active={isJobsRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="전 직업 밸런스·스킬 변경 이력"
+              >
+                <span class="leading-none">직업</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/events"
+                aria-current={isEventsRoute ? "page" : undefined}
+                data-active={isEventsRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="진행 중 이벤트 일정 및 마감 요약"
+              >
+                <span class="leading-none">이벤트</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+              <a
+                href="/sunday"
+                aria-current={isSundayRoute ? "page" : undefined}
+                data-active={isSundayRoute ? "true" : undefined}
+                class="obs-trigger-btn h-11 inline-flex flex-col items-center justify-center gap-1 text-xs sm:text-[13px] font-semibold tracking-tight whitespace-nowrap shrink-0"
+                title="이번 주 썬데이 메이플 혜택·포스터 및 아카이브"
+              >
+                <span class="leading-none">썬데이</span>
+                <span class="obs-trigger-indicator" aria-hidden="true"></span>
+              </a>
+            </nav>
+            <span class="hidden sm:block h-4 w-px bg-[var(--line-inner)] shrink-0" aria-hidden="true"></span>
             {
               currentPatch && (
                 <div id="version-control-wrap" class="relative shrink-0">
@@ -217,7 +285,9 @@ const websiteJsonLdJson = websiteJsonLd
                   <div
                     id="version-menu"
                     role="menu"
-                    class="hidden absolute right-0 top-full mt-2 min-w-[230px] ui-surface-strong rounded-xl px-3.5 py-1 divide-y divide-[var(--line-inner)] shadow-2xl z-50"
+                    data-open="false"
+                    inert
+                    class="absolute right-0 top-full mt-2 min-w-[230px] ui-surface-strong rounded-xl px-3.5 py-1 divide-y divide-[var(--line-inner)] shadow-2xl z-50"
                   >
                     {patches.map((p) => {
                       const active = p.id === currentPatchId;
@@ -258,6 +328,8 @@ const websiteJsonLdJson = websiteJsonLd
                 </div>
               )
             }
+
+            <NotificationBellButton client:idle />
 
             <!-- 윤윤 허브 스타일 가로 슬라이딩 테마 드로어 (시스템 / 다크 / 화이트) -->
             <div id="theme-control-wrap" class="flex items-center justify-end gap-2">
@@ -325,19 +397,19 @@ const websiteJsonLdJson = websiteJsonLd
           class="pointer-events-none absolute top-0 right-0 w-[320px] sm:w-[440px] h-[200px] sm:h-[220px] halftone-corner"
           aria-hidden="true"
         ></div>
-        <div class="relative w-full max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-16">
+        <div class="relative w-full max-w-[1400px] mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-10">
           <slot />
         </div>
       </main>
 
       <!-- 하단 풀-와이드 반투명 독 (윤윤 허브 포맷 그대로 차용) -->
       <footer class="ui-dock-bottom relative z-20 w-full">
-        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-4 sm:py-5">
-          <div
-            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs leading-relaxed ui-ink-sub"
-          >
-            <span class="inline-flex items-center gap-1">
-              <span class="ui-ink-muted">문의:</span>
+        <div class="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[11px] leading-snug ui-ink-muted">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+            <span class="shrink-0">© {currentYear} 윤윤</span>
+            <span aria-hidden="true">·</span>
+            <span class="inline-flex items-center gap-1 shrink-0">
+              <span>문의:</span>
               <button
                 type="button"
                 data-copy-email="contact@yunyun.page"
@@ -346,14 +418,15 @@ const websiteJsonLdJson = websiteJsonLd
                 contact@yunyun.page
               </button>
             </span>
-            <nav aria-label="법적 고지" class="inline-flex items-center gap-4">
-              <a href="/privacy" class="footer-ghost-btn font-medium">개인정보처리방침</a>
-              <a href="/terms" class="footer-ghost-btn font-medium">이용약관</a>
-            </nav>
-            <span class="text-[11px] ui-ink-muted">
-              © {currentYear} 윤윤. All rights reserved.
-            </span>
+            <span aria-hidden="true">·</span>
+            <span class="font-medium tracking-tight shrink-0">Data based on NEXON Open API</span>
+            <span aria-hidden="true" class="hidden sm:inline">·</span>
+            <span class="ko-wrap">메이플 코어는 넥슨(NEXON)과 무관한 비공식 팬 정보 서비스입니다.</span>
           </div>
+          <nav aria-label="법적 고지" class="inline-flex shrink-0 items-center gap-3 ui-ink-sub">
+            <a href="/privacy" class="footer-ghost-btn font-medium">개인정보처리방침</a>
+            <a href="/terms" class="footer-ghost-btn font-medium">이용약관</a>
+          </nav>
         </div>
       </footer>
     </div>
@@ -363,7 +436,7 @@ const websiteJsonLdJson = websiteJsonLd
       id="toast"
       role="status"
       aria-live="polite"
-      class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-[opacity,transform] duration-200 opacity-0 translate-y-2"
+      class="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-50 pointer-events-none invisible transition-[opacity,transform,visibility] duration-200 ease-[var(--motion-ease)] opacity-0 translate-y-[25%]"
     >
       <div class="ui-toast-card text-[13px] font-medium leading-snug tracking-tight ui-ink">
         <span class="ui-toast-accent" aria-hidden="true"></span>
