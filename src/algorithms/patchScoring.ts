@@ -164,7 +164,7 @@ export const IMPORTANCE_TIERS: readonly ImportanceTierRule[] = [
     range: "88~96",
     label: "S · 패치 헤드라인",
     description:
-      "신규 보스, 단일 직업 리마스터·신규 직업, 6차 HEXA 신규 코어·스펙업/강화 시스템, 만렙 확장·신규 지역, 전 유저 경제 대격변(옥션 통합·결정석·마일리지 폐지 등)",
+      "신규 보스, 단일 직업 리마스터·신규 직업, 6차 HEXA 코어·HEXA 스킬·HEXA 스탯 신규 개방/확장 및 강화 시스템, 만렙 확장·신규 지역, 전 유저 경제 대격변(옥션 통합·결정석·마일리지 폐지 등)",
   },
   {
     range: "76~87",
@@ -230,6 +230,7 @@ export const BOUNDARY_ANCHORS: readonly string[] = [
   "경제: 결정석·옥션·마일리지 등 재화 순환 구조 변경(S) ≠ 물약 상점가·잡템 드롭 조정(C)",
   "직업: 신규 직업·직업 리마스터(S) ≠ 다수 직업 광역 밸패(A) ≠ 단일 직업 수치·쿨타임 국소 조정(B)",
   "이벤트: 챌린저스 월드·하이퍼/HEXA/아이템 버닝(A) ≠ 일반 코인샵·출석·미니게임(C)",
+  "HEXA 시스템: 6차 HEXA 코어·HEXA 스킬·HEXA 스탯 신규 개방/확장/개편(S · 단독 카드, balance/meso 등 실질 카테고리) ≠ HEXA 버닝·솔 에르다 광산 등 기간 한정 지원 이벤트(A · 별도 이벤트 카드, 절대 합치지 않음)",
   "오류 수정: 보스 패턴·클라이언트 종료 등 플레이 불가급 치명 오류(B) ≠ 길라잡이·치장·사운드·툴팁·오타(D)",
 ] as const;
 
@@ -266,6 +267,8 @@ export const EXTRACTION_RULES: readonly string[] = [
   `[원자적 분리 & 목차 커버리지]: 원문 주요 목차(경제·밸런스·오류수정·편의성·이벤트·코디·PC방·캐시)가 통째로 누락되지 않도록 영향 대상이나 도메인이 다른 변경점은 1주제·1대상군 개별 카드로 분리하세요. 단, 수치·메커니즘 변화 없는 단순 참고 항목(스토리·오디오·단순 툴팁/이펙트)은 카드를 남발하지 말고 1~2개 "archive" 묶음 카드로 압축하세요.`,
   `[다중 태그 독립 분류 & 배타 규칙]: 하나의 항목이 복수 카테고리에 해당하면 해당하는 태그를 모두 categories 배열에 중복 없이 넣으세요(예: 결정석 제한 → ["economy", "meso"], 콜라보 코디 가챠 → ["cash", "bm", "cosmetic"], 성장 재화 이벤트 → ["reward", "event_routine"]). "archive"는 다른 실질 카테고리와 절대 공존시키지 마세요.`,
   `[대상별 영향(persona_impacts)]: 단일월드(single_world), 멀티월드 보돌(multi_world_boss), 저스펙·메린이(low_spec), 중간스펙(mid_spec), 고스펙(high_spec), 코디 유저(cosmetic), 특정 직업(job_specific) 중 핵심 대상 1~3개만 선별해 작성하세요. "all"은 전 유저 공통 편의성(qol), 전 월드 공통 경제·재화 개편(economy/meso), 단순 참고(archive)처럼 특정 세그먼트에 국한되지 않는 보편 변경에만 사용하세요. 챌린저스 월드(single_world·low_spec 등), 엔드게임·고레벨 제한 시스템(high_spec·mid_spec), PC방 접속 보상(low_spec·mid_spec·high_spec 등), 코디·치장 항목(cosmetic)에는 "all" 단독 태깅을 금지하고 해당하는 구체적 대상군을 지정하세요. 특히 categories에 "cosmetic"이 있거나 cosmetic_meta가 있는 항목은 반드시 "cosmetic" 그룹을 포함하세요. group이 "job_specific"이면 반드시 구체적 직업명(job)을 기입하고, 비숍 시너지 삭제처럼 특정 직업 변경이 파티 메타 전체에 파급되면 high_spec 등 공통 대상도 함께 태깅하세요.`,
+  `[HEXA 코어·HEXA 스킬·HEXA 스탯 단독 분리 및 최상위 중요도]: 6차 영구 시스템인 HEXA 코어(마스터리/스킬/공용/스탯 코어)와 HEXA 스킬 개방·확장·개편은 반드시 S티어(88~96점) 단독 카드로 분리하고 실질 카테고리("balance", "meso", "qol")만 부여하세요. HEXA 버닝·솔 에르다 광산·출석/코인샵 같은 기간 한정 이벤트 카드와 절대 합치지 말고 "event_routine" 태그도 금지합니다.`,
+  `[아라비아 숫자 통일 — 로마 숫자 금지]: 모든 출력 텍스트(title, subtitle, summary, details, warnings, tldr, 스킬·코어명 등)에서 로마 숫자(I, II, III, IV, V, VI / Ⅰ~Ⅻ)를 사용하지 말고 반드시 아라비아 숫자(1, 2, 3, 4, 5, 6)로 표기하세요(예: "스탯 코어 IV" → "스탯 코어 4", "빅뱅 VI" → "빅뱅 6").`,
   `[TL;DR 3줄 구성 & 사후 수정 Diff]: tldr은 정확히 3줄로 01=경제·재화·시스템 핵심, 02=밸런스·오류수정·편의 핵심, 03=이벤트·BM·코디 핵심 순으로 요약하세요. 이전 버전 원문(prevRawText)이 없더라도 공지 상단·본문에 포함된 사후 수정·추가 안내('(20xx년 ... 수정)', '기존/수정' 등)를 diff_from_prev[](changeType: "added"|"modified", updatedAt: "YYYY-MM-DD" 포함)와 해당 카드의 item.diff_from_prev·changeType에 빠짐없이 반영하세요.`,
 ] as const;
 

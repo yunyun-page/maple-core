@@ -277,7 +277,7 @@
           "deltaPct": null
         },
         {
-          "name": "빅뱅 VI/트라이엄프 페더 VI",
+          "name": "빅뱅 6/트라이엄프 페더 6",
           "pct": 100,
           "count": 30,
           "deltaPct": null
@@ -295,7 +295,7 @@
           "deltaPct": null
         },
         {
-          "name": "아르카나 오버라이드 VI",
+          "name": "아르카나 오버라이드 6",
           "pct": 100,
           "count": 30,
           "deltaPct": null
@@ -307,13 +307,13 @@
           "deltaPct": null
         },
         {
-          "name": "엔젤레이 VI",
+          "name": "엔젤레이 6",
           "pct": 100,
           "count": 30,
           "deltaPct": null
         },
         {
-          "name": "엔젤릭 터치 VI/파운틴 포 엔젤 VI/바하뮤트 VI",
+          "name": "엔젤릭 터치 6/파운틴 포 엔젤 6/바하뮤트 6",
           "pct": 100,
           "count": 30,
           "deltaPct": null
@@ -325,7 +325,7 @@
           "deltaPct": null
         },
         {
-          "name": "제네시스 VI/헤븐즈 도어 VI",
+          "name": "제네시스 6/헤븐즈 도어 6",
           "pct": 100,
           "count": 30,
           "deltaPct": null
@@ -600,7 +600,7 @@
       ],
       "hexaCores": [
         {
-          "name": "다크 플레어 VI/쇼다운 챌린지 VI/다크니스 슈리켄",
+          "name": "다크 플레어 6/쇼다운 챌린지 6/다크니스 슈리켄",
           "pct": 100,
           "count": 11,
           "deltaPct": null
@@ -612,7 +612,7 @@
           "deltaPct": null
         },
         {
-          "name": "마크 오브 어쌔신 VI",
+          "name": "마크 오브 어쌔신 6",
           "pct": 100,
           "count": 11,
           "deltaPct": null
@@ -654,19 +654,19 @@
           "deltaPct": null
         },
         {
-          "name": "써든레이드 VI/포 시즌 VI",
+          "name": "써든레이드 6/포 시즌 6",
           "pct": 100,
           "count": 11,
           "deltaPct": null
         },
         {
-          "name": "얼티밋 다크 사이트 VI",
+          "name": "얼티밋 다크 사이트 6",
           "pct": 100,
           "count": 11,
           "deltaPct": null
         },
         {
-          "name": "쿼드러플 스로우 VI",
+          "name": "쿼드러플 스로우 6",
           "pct": 100,
           "count": 11,
           "deltaPct": null
@@ -899,7 +899,7 @@
       ],
       "hexaCores": [
         {
-          "name": "디바이드 VI/샤드 VI/원더 VI",
+          "name": "디바이드 6/샤드 6/원더 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -923,7 +923,7 @@
           "deltaPct": null
         },
         {
-          "name": "매직 서킷 풀드라이브 VI",
+          "name": "매직 서킷 풀드라이브 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -959,7 +959,7 @@
           "deltaPct": null
         },
         {
-          "name": "오더 VI/트레드 VI",
+          "name": "오더 6/트레드 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -971,13 +971,13 @@
           "deltaPct": null
         },
         {
-          "name": "임페일 VI/레조넌스 VI/게더링 VI/블로섬 VI",
+          "name": "임페일 6/레조넌스 6/게더링 6/블로섬 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "크리에이션 VI/테리토리 VI/마커 VI",
+          "name": "크리에이션 6/테리토리 6/마커 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -1228,7 +1228,7 @@
           "deltaPct": null
         },
         {
-          "name": "블레이드 퓨리 VI/써든레이드 VI",
+          "name": "블레이드 퓨리 6/써든레이드 6",
           "pct": 100,
           "count": 9,
           "deltaPct": null
@@ -1246,7 +1246,7 @@
           "deltaPct": null
         },
         {
-          "name": "아수라 VI",
+          "name": "아수라 6",
           "pct": 100,
           "count": 9,
           "deltaPct": null
@@ -1264,7 +1264,7 @@
           "deltaPct": null
         },
         {
-          "name": "얼티밋 다크 사이트 VI",
+          "name": "얼티밋 다크 사이트 6",
           "pct": 100,
           "count": 9,
           "deltaPct": null
@@ -1282,7 +1282,7 @@
           "deltaPct": null
         },
         {
-          "name": "팬텀 블로우 VI",
+          "name": "팬텀 블로우 6",
           "pct": 100,
           "count": 9,
           "deltaPct": null
@@ -1294,7 +1294,7 @@
           "deltaPct": null
         },
         {
-          "name": "히든 블레이드 VI/생자필멸",
+          "name": "히든 블레이드 6/생자필멸",
           "pct": 100,
           "count": 9,
           "deltaPct": null
@@ -1551,13 +1551,13 @@
           "deltaPct": null
         },
         {
-          "name": "아르카나 오버라이드 VI",
+          "name": "아르카나 오버라이드 6",
           "pct": 100,
           "count": 13,
           "deltaPct": null
         },
         {
-          "name": "이그나이트 VI/이프리트 VI/파이어 오라 VI",
+          "name": "이그나이트 6/이프리트 6/파이어 오라 6",
           "pct": 100,
           "count": 13,
           "deltaPct": null
@@ -1587,7 +1587,7 @@
           "deltaPct": null
         },
         {
-          "name": "포이즌 리젼 VI/메테오 VI/메기도 플레임 VI/포이즌 플레어 VI",
+          "name": "포이즌 리젼 6/메테오 6/메기도 플레임 6/포이즌 플레어 6",
           "pct": 100,
           "count": 13,
           "deltaPct": null
@@ -1605,13 +1605,13 @@
           "deltaPct": null
         },
         {
-          "name": "플레임 스윕 VI",
+          "name": "플레임 스윕 6",
           "pct": 100,
           "count": 13,
           "deltaPct": null
         },
         {
-          "name": "플레임 헤이즈 VI/미스트 이럽션 VI",
+          "name": "플레임 헤이즈 6/미스트 이럽션 6",
           "pct": 100,
           "count": 13,
           "deltaPct": null
@@ -1838,13 +1838,13 @@
           "deltaPct": null
         },
         {
-          "name": "망혼강림 VI/망혼검 절기 : 열지 VI/망혼검 절기 : 망탄 VI/망혼검 절기 : 무량겁 VI",
+          "name": "망혼강림 6/망혼검 절기 : 열지 6/망혼검 절기 : 망탄 6/망혼검 절기 : 무량겁 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "망혼검 본초 : 영격 VI/망혼검 2초식 : 연참 VI",
+          "name": "망혼검 본초 : 영격 6/망혼검 2초식 : 연참 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -1856,13 +1856,13 @@
           "deltaPct": null
         },
         {
-          "name": "매화검 2초식 : 쇄매 VI/매화검 3초식 : 예인 VI",
+          "name": "매화검 2초식 : 쇄매 6/매화검 3초식 : 예인 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "매화검 본초 : 선참 VI",
+          "name": "매화검 본초 : 선참 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -1910,7 +1910,7 @@
           "deltaPct": null
         },
         {
-          "name": "화중군자 VI",
+          "name": "화중군자 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -2095,13 +2095,13 @@
       ],
       "hexaCores": [
         {
-          "name": "다크 플레어 VI/크루얼 스탭 VI",
+          "name": "다크 플레어 6/크루얼 스탭 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "메소 익스플로젼 VI",
+          "name": "메소 익스플로젼 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -2143,13 +2143,13 @@
           "deltaPct": null
         },
         {
-          "name": "써든 레이드 VI/베일 오브 섀도우 VI/커버트 쉐도우",
+          "name": "써든 레이드 6/베일 오브 섀도우 6/커버트 쉐도우",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "암살 VI",
+          "name": "암살 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -2161,7 +2161,7 @@
           "deltaPct": null
         },
         {
-          "name": "얼티밋 다크 사이트 VI",
+          "name": "얼티밋 다크 사이트 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -2352,7 +2352,7 @@
       ],
       "hexaCores": [
         {
-          "name": "라이트닝 스피어 VI/크라이오 쇼크",
+          "name": "라이트닝 스피어 6/크라이오 쇼크",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -2388,13 +2388,13 @@
           "deltaPct": null
         },
         {
-          "name": "썬더 스피어 VI/엘퀴네스 VI",
+          "name": "썬더 스피어 6/엘퀴네스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "아르카나 오버라이드 VI",
+          "name": "아르카나 오버라이드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -2406,7 +2406,7 @@
           "deltaPct": null
         },
         {
-          "name": "체인 라이트닝 VI",
+          "name": "체인 라이트닝 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -2430,7 +2430,7 @@
           "deltaPct": null
         },
         {
-          "name": "프로즌 오브 VI/블리자드 VI",
+          "name": "프로즌 오브 6/블리자드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -2645,13 +2645,13 @@
           "deltaPct": null
         },
         {
-          "name": "스톰 윔 VI/아네모이",
+          "name": "스톰 윔 6/아네모이",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -2681,19 +2681,19 @@
           "deltaPct": null
         },
         {
-          "name": "천공의 노래 VI",
+          "name": "천공의 노래 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "트라이플링 윔 VI",
+          "name": "트라이플링 윔 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "페어리 턴 VI/스톰 브링어 VI/몬순 VI",
+          "name": "페어리 턴 6/스톰 브링어 6/몬순 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -2914,7 +2914,7 @@
       ],
       "hexaCores": [
         {
-          "name": "느와르 카르트 VI",
+          "name": "느와르 카르트 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -2926,7 +2926,7 @@
           "deltaPct": null
         },
         {
-          "name": "로즈 카르트 피날레 VI/라모르 카르트",
+          "name": "로즈 카르트 피날레 6/라모르 카르트",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -2968,7 +2968,7 @@
           "deltaPct": null
         },
         {
-          "name": "얼티밋 드라이브 VI",
+          "name": "얼티밋 드라이브 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -2980,13 +2980,13 @@
           "deltaPct": null
         },
         {
-          "name": "템페스트 오브 카드 VI",
+          "name": "템페스트 오브 카드 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "프리드의 가호 VI",
+          "name": "프리드의 가호 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -3207,7 +3207,7 @@
       ],
       "hexaCores": [
         {
-          "name": "레이지 업라이징 VI",
+          "name": "레이지 업라이징 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -3219,13 +3219,13 @@
           "deltaPct": null
         },
         {
-          "name": "레이징 블로우 VI",
+          "name": "레이징 블로우 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "블리츠 실드 VI/블리츠 버스트",
+          "name": "블리츠 실드 6/블리츠 버스트",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -3267,13 +3267,13 @@
           "deltaPct": null
         },
         {
-          "name": "오라 블레이드 VI/퓨리어스 엣지",
+          "name": "오라 블레이드 6/퓨리어스 엣지",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "인사이징 VI/파이널 어택 VI/발할라 VI",
+          "name": "인사이징 6/파이널 어택 6/발할라 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -3476,7 +3476,7 @@
           "deltaPct": null
         },
         {
-          "name": "소울 시커 VI/소울 시커 엑스퍼트 VI",
+          "name": "소울 시커 6/소울 시커 엑스퍼트 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -3494,7 +3494,7 @@
           "deltaPct": null
         },
         {
-          "name": "슈퍼 노바 VI",
+          "name": "슈퍼 노바 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -3524,13 +3524,13 @@
           "deltaPct": null
         },
         {
-          "name": "트리니티 VI",
+          "name": "트리니티 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "판테온 VI",
+          "name": "판테온 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -3542,7 +3542,7 @@
           "deltaPct": null
         },
         {
-          "name": "프라이멀 로어 VI/다카포 페투치아",
+          "name": "프라이멀 로어 6/다카포 페투치아",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -3733,7 +3733,7 @@
       ],
       "hexaCores": [
         {
-          "name": "레이븐 VI/콤보 어썰트 VI/렐릭 마테리얼라이즈",
+          "name": "레이븐 6/콤보 어썰트 6/렐릭 마테리얼라이즈",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -3787,25 +3787,25 @@
           "deltaPct": null
         },
         {
-          "name": "이볼브 VI",
+          "name": "이볼브 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "카디널 디스차지 VI/에디셔널 디스차지 VI",
+          "name": "카디널 디스차지 6/에디셔널 디스차지 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "카디널 블래스트 VI/에디셔널 블래스트 VI",
+          "name": "카디널 블래스트 6/에디셔널 블래스트 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "카디널 트랜지션 VI/엣지 오브 레조넌스 VI/에인션트 아스트라 VI",
+          "name": "카디널 트랜지션 6/엣지 오브 레조넌스 6/에인션트 아스트라 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -3966,13 +3966,13 @@
           "deltaPct": null
         },
         {
-          "name": "돌아오는 증오 VI/황홀한 구속 VI/끝없는 고통 VI",
+          "name": "돌아오는 증오 6/황홀한 구속 6/끝없는 고통 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "매직 서킷 풀드라이브 VI",
+          "name": "매직 서킷 풀드라이브 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4014,7 +4014,7 @@
           "deltaPct": null
         },
         {
-          "name": "잊혀지지 않는 악몽 VI/잊혀지지 않는 흉몽 VI",
+          "name": "잊혀지지 않는 악몽 6/잊혀지지 않는 흉몽 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4026,13 +4026,13 @@
           "deltaPct": null
         },
         {
-          "name": "지워지지 않는 상처 VI/채워지지 않는 굶주림 VI/걷잡을 수 없는 혼돈 VI",
+          "name": "지워지지 않는 상처 6/채워지지 않는 굶주림 6/걷잡을 수 없는 혼돈 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "플레인 차지드라이브 VI/스칼렛 차지드라이브 VI/거스트 차지드라이브 VI/어비스 차지드라이브 VI",
+          "name": "플레인 차지드라이브 6/스칼렛 차지드라이브 6/거스트 차지드라이브 6/어비스 차지드라이브 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4199,19 +4199,19 @@
           "deltaPct": null
         },
         {
-          "name": "솔라 슬래시 VI/루나 디바이드 VI",
+          "name": "솔라 슬래시 6/루나 디바이드 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "솔루나 슬래시 VI/솔루나 파워 II",
+          "name": "솔루나 슬래시 6/솔루나 파워 2",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4235,13 +4235,13 @@
           "deltaPct": null
         },
         {
-          "name": "코스믹 버스트 VI",
+          "name": "코스믹 버스트 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "코스믹 샤워 VI",
+          "name": "코스믹 샤워 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4396,7 +4396,7 @@
           "deltaPct": null
         },
         {
-          "name": "리프 토네이도VI/레전드리 스피어 VI/래쓰 오브 엔릴VI",
+          "name": "리프 토네이도 6/레전드리 스피어 6/래쓰 오브 엔릴 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4438,7 +4438,7 @@
           "deltaPct": null
         },
         {
-          "name": "엘리멘탈 나이트 VI/파이널 어택 VI",
+          "name": "엘리멘탈 나이트 6/파이널 어택 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4450,7 +4450,7 @@
           "deltaPct": null
         },
         {
-          "name": "유니콘 스파이크 VI/거스트 다이브 VI/스트라이크 듀얼샷 VI",
+          "name": "유니콘 스파이크 6/거스트 다이브 6/스트라이크 듀얼샷 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4462,13 +4462,13 @@
           "deltaPct": null
         },
         {
-          "name": "이슈타르의 링 VI",
+          "name": "이슈타르의 링 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "프리드의 가호 VI",
+          "name": "프리드의 가호 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4701,13 +4701,13 @@
           "deltaPct": null
         },
         {
-          "name": "레지스탕스 라인 인팬트리 VI",
+          "name": "레지스탕스 라인 인팬트리 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "로켓 시스템 VI/멜트다운 익스플로젼 VI",
+          "name": "로켓 시스템 6/멜트다운 익스플로젼 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -4719,7 +4719,7 @@
           "deltaPct": null
         },
         {
-          "name": "블레이드 댄싱 VI",
+          "name": "블레이드 댄싱 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -4749,13 +4749,13 @@
           "deltaPct": null
         },
         {
-          "name": "트라이앵글 포메이션 VI/홀로그램 그래피티 : 역장 VI",
+          "name": "트라이앵글 포메이션 6/홀로그램 그래피티 : 역장 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "퍼지롭 매스커레이드 VI",
+          "name": "퍼지롭 매스커레이드 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -4934,7 +4934,7 @@
           "deltaPct": null
         },
         {
-          "name": "서펜트 스톤 VI",
+          "name": "서펜트 스톤 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4952,13 +4952,13 @@
           "deltaPct": null
         },
         {
-          "name": "씨 서펜트 VI/씨 서펜트 인레이지VI/씨 서펜트 버스트VI/전함 노틸러스 VI",
+          "name": "씨 서펜트 6/씨 서펜트 인레이지 6/씨 서펜트 버스트 6/전함 노틸러스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "파이렛 플래그 VI",
+          "name": "파이렛 플래그 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4970,7 +4970,7 @@
           "deltaPct": null
         },
         {
-          "name": "피스트 인레이지 VI",
+          "name": "피스트 인레이지 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -4988,7 +4988,7 @@
           "deltaPct": null
         },
         {
-          "name": "훅 봄버 VI",
+          "name": "훅 봄버 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -5148,7 +5148,7 @@
           "deltaPct": null
         },
         {
-          "name": "문 스트라이크 VI/어퍼 슬래시 VI/쉐도우 레인 VI/인피니트 레조넌스",
+          "name": "문 스트라이크 6/어퍼 슬래시 6/쉐도우 레인 6/인피니트 레조넌스",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5184,7 +5184,7 @@
           "deltaPct": null
         },
         {
-          "name": "윈드 커터 VI/기가 크래시 VI",
+          "name": "윈드 커터 6/기가 크래시 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5208,19 +5208,19 @@
           "deltaPct": null
         },
         {
-          "name": "터닝 드라이브 VI/롤링 커브 VI",
+          "name": "터닝 드라이브 6/롤링 커브 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "트랜센던트 VI",
+          "name": "트랜센던트 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "플래시 어썰터 VI/프론트 슬래시 VI",
+          "name": "플래시 어썰터 6/프론트 슬래시 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5435,13 +5435,13 @@
           "deltaPct": null
         },
         {
-          "name": "귀참 VI",
+          "name": "귀참 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "소혼 장막 VI",
+          "name": "소혼 장막 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5459,7 +5459,7 @@
           "deltaPct": null
         },
         {
-          "name": "여우령 VI",
+          "name": "여우령 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5489,13 +5489,13 @@
           "deltaPct": null
         },
         {
-          "name": "폭류권 VI/사혼 각인 VI/천귀야참",
+          "name": "폭류권 6/사혼 각인 6/천귀야참",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "프리드의 가호 VI",
+          "name": "프리드의 가호 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5698,13 +5698,13 @@
       ],
       "hexaCores": [
         {
-          "name": "다크니스 오멘 VI",
+          "name": "다크니스 오멘 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "도미니언 VI/어비셜 다크니스",
+          "name": "도미니언 6/어비셜 다크니스",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5740,7 +5740,7 @@
           "deltaPct": null
         },
         {
-          "name": "쉐도우 배트 VI/래버너스 배트 VI",
+          "name": "쉐도우 배트 6/래버너스 배트 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5764,7 +5764,7 @@
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5776,7 +5776,7 @@
           "deltaPct": null
         },
         {
-          "name": "퀸터플 스로우 VI",
+          "name": "퀸터플 스로우 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -5991,7 +5991,7 @@
           "deltaPct": null
         },
         {
-          "name": "애로우 플래터 VI/언카운터블 애로우 VI",
+          "name": "애로우 플래터 6/언카운터블 애로우 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -6003,7 +6003,7 @@
           "deltaPct": null
         },
         {
-          "name": "이볼브 VI",
+          "name": "이볼브 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -6015,7 +6015,7 @@
           "deltaPct": null
         },
         {
-          "name": "퀴버 카트리지 VI/피닉스 VI/엑스트라 퀴버 카트리지",
+          "name": "퀴버 카트리지 6/피닉스 6/엑스트라 퀴버 카트리지",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -6033,13 +6033,13 @@
           "deltaPct": null
         },
         {
-          "name": "폭풍의 시 VI",
+          "name": "폭풍의 시 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "플레시 미라주 VI/윈드 오브 프레이 VI",
+          "name": "플레시 미라주 6/윈드 오브 프레이 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -6272,7 +6272,7 @@
           "deltaPct": null
         },
         {
-          "name": "부스트 엔드-헌터즈 타겟팅 VI",
+          "name": "부스트 엔드-헌터즈 타겟팅 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -6290,7 +6290,7 @@
           "deltaPct": null
         },
         {
-          "name": "비욘더 VI",
+          "name": "비욘더 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -6326,19 +6326,19 @@
           "deltaPct": null
         },
         {
-          "name": "프로즌 그라운드 VI/아드레날린 맥시멈 VI/파이널 어택 VI",
+          "name": "프로즌 그라운드 6/아드레날린 맥시멈 6/파이널 어택 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "프리드의 가호 VI",
+          "name": "프리드의 가호 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
         },
         {
-          "name": "하이퍼 부스트 엔드-라스트 스탠드 VI",
+          "name": "하이퍼 부스트 엔드-라스트 스탠드 6",
           "pct": 100,
           "count": 5,
           "deltaPct": null
@@ -6529,7 +6529,7 @@
           "deltaPct": null
         },
         {
-          "name": "멸화염 : 천 VI/지진쇄 : 지 VI/금고봉 : 인 VI",
+          "name": "멸화염 : 천 6/지진쇄 : 지 6/금고봉 : 인 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -6583,25 +6583,25 @@
           "deltaPct": null
         },
         {
-          "name": "파초풍 : 천 VI/토파류 : 지 VI/여의선 : 인 VI",
+          "name": "파초풍 : 천 6/토파류 : 지 6/여의선 : 인 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "화중군자 VI",
+          "name": "화중군자 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "환영 분신부 VI/추적 귀화부 VI",
+          "name": "환영 분신부 6/추적 귀화부 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "흡성와류 VI/권술 : 호접지몽 VI",
+          "name": "흡성와류 6/권술 : 호접지몽 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -6834,7 +6834,7 @@
           "deltaPct": null
         },
         {
-          "name": "디바인 차지 VI/디바인 스티그마 VI/폴링 저스티스",
+          "name": "디바인 차지 6/디바인 스티그마 6/폴링 저스티스",
           "pct": 100,
           "count": 8,
           "deltaPct": null
@@ -6858,19 +6858,19 @@
           "deltaPct": null
         },
         {
-          "name": "블래스트 VI/디바인 저지먼트 VI",
+          "name": "블래스트 6/디바인 저지먼트 6",
           "pct": 100,
           "count": 8,
           "deltaPct": null
         },
         {
-          "name": "블리츠 실드 VI/블리츠 버스트",
+          "name": "블리츠 실드 6/블리츠 버스트",
           "pct": 100,
           "count": 8,
           "deltaPct": null
         },
         {
-          "name": "생츄어리 VI",
+          "name": "생츄어리 6",
           "pct": 100,
           "count": 8,
           "deltaPct": null
@@ -6894,7 +6894,7 @@
           "deltaPct": null
         },
         {
-          "name": "파이널 어택 VI/라이징 저스티스",
+          "name": "파이널 어택 6/라이징 저스티스",
           "pct": 100,
           "count": 8,
           "deltaPct": null
@@ -7043,7 +7043,7 @@
       ],
       "hexaCores": [
         {
-          "name": "궁니르 디센트 VI",
+          "name": "궁니르 디센트 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -7055,7 +7055,7 @@
           "deltaPct": null
         },
         {
-          "name": "다크 임페일 VI/다크 신서시스 VI",
+          "name": "다크 임페일 6/다크 신서시스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -7085,13 +7085,13 @@
           "deltaPct": null
         },
         {
-          "name": "블리츠 실드 VI/블리츠 버스트",
+          "name": "블리츠 실드 6/블리츠 버스트",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "비홀더 쇼크 VI",
+          "name": "비홀더 쇼크 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -7115,7 +7115,7 @@
           "deltaPct": null
         },
         {
-          "name": "파이널 어택 VI/비홀더스 리벤지 VI",
+          "name": "파이널 어택 6/비홀더스 리벤지 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -7372,7 +7372,7 @@
           "deltaPct": null
         },
         {
-          "name": "사우전드 소드 VI/인핸스드 익시드 VI",
+          "name": "사우전드 소드 6/인핸스드 익시드 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -7390,25 +7390,25 @@
           "deltaPct": null
         },
         {
-          "name": "실드 체이싱 VI",
+          "name": "실드 체이싱 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "익시드 : 문라이트 슬래시 VI/오버맥시마이징 익시드",
+          "name": "익시드 : 문라이트 슬래시 6/오버맥시마이징 익시드",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "익시드 : 엑스큐션 VI",
+          "name": "익시드 : 엑스큐션 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "콜 마스테마 VI",
+          "name": "콜 마스테마 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -7623,7 +7623,7 @@
       ],
       "hexaCores": [
         {
-          "name": "롤링 캐논 레인보우 VI",
+          "name": "롤링 캐논 레인보우 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -7635,7 +7635,7 @@
           "deltaPct": null
         },
         {
-          "name": "몽키 퓨리어스 VI/서포트 몽키 VI",
+          "name": "몽키 퓨리어스 6/서포트 몽키 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -7677,19 +7677,19 @@
           "deltaPct": null
         },
         {
-          "name": "캐논 바주카 VI/미니 캐논볼 VI/마그네틱 앵커 VI/전함 노틸러스 VI",
+          "name": "캐논 바주카 6/미니 캐논볼 6/마그네틱 앵커 6/전함 노틸러스 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "캐논 버스터 VI",
+          "name": "캐논 버스터 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
         },
         {
-          "name": "파이렛 플래그 VI",
+          "name": "파이렛 플래그 6",
           "pct": 100,
           "count": 6,
           "deltaPct": null
@@ -7958,13 +7958,13 @@
           "deltaPct": null
         },
         {
-          "name": "용맥 분출 VI/분출 : 너울이는 강 VI/분출 : 돌개바람 VI/분출 : 해돋이 우물 VI",
+          "name": "용맥 분출 6/분출 : 너울이는 강 6/분출 : 돌개바람 6/분출 : 해돋이 우물 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "용맥 흡수 VI/흡수 : 강 웅덩이 물벼락 VI/흡수 : 소소리 바람 VI/흡수 : 햇빛 맹아리 VI",
+          "name": "용맥 흡수 6/흡수 : 강 웅덩이 물벼락 6/흡수 : 소소리 바람 6/흡수 : 햇빛 맹아리 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -7976,13 +7976,13 @@
           "deltaPct": null
         },
         {
-          "name": "잠 깨우기 VI",
+          "name": "잠 깨우기 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "정기 뿌리기 VI",
+          "name": "정기 뿌리기 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -8006,7 +8006,7 @@
           "deltaPct": null
         },
         {
-          "name": "화중군자 VI",
+          "name": "화중군자 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -8185,7 +8185,7 @@
       ],
       "hexaCores": [
         {
-          "name": "드래곤 다이브 VI/다이브 오브 썬더 VI/서클 오브 어스 VI/다이브 오브 어스 VI",
+          "name": "드래곤 다이브 6/다이브 오브 썬더 6/서클 오브 어스 6/다이브 오브 어스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -8203,19 +8203,19 @@
           "deltaPct": null
         },
         {
-          "name": "드래곤 스위프트 VI/서클 오브 썬더 VI/스위프트 오브 썬더 VI/스위프트 오브 윈드 VI",
+          "name": "드래곤 스위프트 6/서클 오브 썬더 6/스위프트 오브 썬더 6/스위프트 오브 윈드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "서클 오브 마나 VI",
+          "name": "서클 오브 마나 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "서클 오브 윈드 VI/드래곤 스파킹 VI/마법 잔해 VI/드래곤 브레스 VI/브레스 오브 어스 VI/브레스 오브 윈드 VI",
+          "name": "서클 오브 윈드 6/드래곤 스파킹 6/마법 잔해 6/드래곤 브레스 6/브레스 오브 어스 6/브레스 오브 윈드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -8263,7 +8263,7 @@
           "deltaPct": null
         },
         {
-          "name": "프리드의 가호 VI",
+          "name": "프리드의 가호 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -8418,7 +8418,7 @@
           "deltaPct": null
         },
         {
-          "name": "데스 블레싱 VI/체이싱 샷 VI/스니키 스나이핑 VI",
+          "name": "데스 블레싱 6/체이싱 샷 6/스니키 스나이핑 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -8430,7 +8430,7 @@
           "deltaPct": null
         },
         {
-          "name": "드래곤 팡 VI/샤프트 브레이크 VI/팬텀 블레이드 VI/리메인 인센스 VI",
+          "name": "드래곤 팡 6/샤프트 브레이크 6/팬텀 블레이드 6/리메인 인센스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -8454,7 +8454,7 @@
           "deltaPct": null
         },
         {
-          "name": "스트라이크 애로우 VI/스캐터링 샷 VI/테어링 나이프 VI/체인 시클 VI",
+          "name": "스트라이크 애로우 6/스캐터링 샷 6/테어링 나이프 6/체인 시클 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -8472,7 +8472,7 @@
           "deltaPct": null
         },
         {
-          "name": "판테온 VI",
+          "name": "판테온 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -8484,7 +8484,7 @@
           "deltaPct": null
         },
         {
-          "name": "폴링 더스트 VI/포이즌 니들 VI",
+          "name": "폴링 더스트 6/포이즌 니들 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -8717,7 +8717,7 @@
           "deltaPct": null
         },
         {
-          "name": "데몬 슬래시 VI/데몬 익스플로젼 VI",
+          "name": "데몬 슬래시 6/데몬 익스플로젼 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -8729,13 +8729,13 @@
           "deltaPct": null
         },
         {
-          "name": "데몬 임팩트 VI",
+          "name": "데몬 임팩트 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
         },
         {
-          "name": "데빌 크라이 VI/메타모포시스 VI",
+          "name": "데빌 크라이 6/메타모포시스 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -8747,7 +8747,7 @@
           "deltaPct": null
         },
         {
-          "name": "서버러스 VI/데모닉 디센트",
+          "name": "서버러스 6/데모닉 디센트",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -8783,7 +8783,7 @@
           "deltaPct": null
         },
         {
-          "name": "콜 마스테마 VI",
+          "name": "콜 마스테마 6",
           "pct": 100,
           "count": 4,
           "deltaPct": null
@@ -8962,7 +8962,7 @@
           "deltaPct": null
         },
         {
-          "name": "기가 슬래셔 VI",
+          "name": "기가 슬래셔 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -8992,7 +8992,7 @@
           "deltaPct": null
         },
         {
-          "name": "소드 스트라이크 VI/윌 오브 소드 VI",
+          "name": "소드 스트라이크 6/윌 오브 소드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -9016,13 +9016,13 @@
           "deltaPct": null
         },
         {
-          "name": "윙비트 VI/페트리파이드 VI",
+          "name": "윙비트 6/페트리파이드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "인퍼널 브레스 VI",
+          "name": "인퍼널 브레스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -9034,7 +9034,7 @@
           "deltaPct": null
         },
         {
-          "name": "판테온 VI",
+          "name": "판테온 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -9183,7 +9183,7 @@
           "deltaPct": null
         },
         {
-          "name": "블레이징 익스팅션 VI",
+          "name": "블레이징 익스팅션 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9207,19 +9207,19 @@
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "오비탈 익스플로젼 VI/피닉스 드라이브 VI",
+          "name": "오비탈 익스플로젼 6/피닉스 드라이브 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "오비탈 플레임 VI",
+          "name": "오비탈 플레임 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9237,7 +9237,7 @@
           "deltaPct": null
         },
         {
-          "name": "인페르노라이즈 VI",
+          "name": "인페르노라이즈 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9470,13 +9470,13 @@
           "deltaPct": null
         },
         {
-          "name": "서먼 슈팅 샷건 VI/서먼 슬래싱 나이프 VI/서먼 릴리싱 봄 VI/서먼 스트라이킹 브릭 VI/체인아츠:테이크다운 VI/프로페셔널 에이전트 VI",
+          "name": "서먼 슈팅 샷건 6/서먼 슬래싱 나이프 6/서먼 릴리싱 봄 6/서먼 스트라이킹 브릭 6/체인아츠:테이크다운 6/프로페셔널 에이전트 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
         },
         {
-          "name": "서먼 커팅 시미터 VI/서먼 스크래칭 클로 VI/서먼 스로잉 윙대거 VI/서먼 비팅 니들배트 VI/체인아츠:크러시 VI",
+          "name": "서먼 커팅 시미터 6/서먼 스크래칭 클로 6/서먼 스로잉 윙대거 6/서먼 비팅 니들배트 6/체인아츠:크러시 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -9500,7 +9500,7 @@
           "deltaPct": null
         },
         {
-          "name": "웨폰 버라이어티 VI",
+          "name": "웨폰 버라이어티 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -9518,7 +9518,7 @@
           "deltaPct": null
         },
         {
-          "name": "체인아츠:스트로크 VI",
+          "name": "체인아츠:스트로크 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -9536,7 +9536,7 @@
           "deltaPct": null
         },
         {
-          "name": "판테온 VI",
+          "name": "판테온 6",
           "pct": 100,
           "count": 3,
           "deltaPct": null
@@ -9697,25 +9697,25 @@
           "deltaPct": null
         },
         {
-          "name": "롱기누스 VI/커스 마크 완성 VI/롱기누스 존 VI",
+          "name": "롱기누스 6/커스 마크 완성 6/롱기누스 존 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "리액션:도미네이션 VI/리액션:디스트럭션 VI/글로리 윙:모탈 윙비트 VI",
+          "name": "리액션:도미네이션 6/리액션:디스트럭션 6/글로리 윙:모탈 윙비트 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "리요 VI/마키나 VI/데우스 VI",
+          "name": "리요 6/마키나 6/데우스 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "매직 서킷 풀드라이브 VI",
+          "name": "매직 서킷 풀드라이브 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9751,7 +9751,7 @@
           "deltaPct": null
         },
         {
-          "name": "크래프트:자벨린 VI/글로리 윙:자벨린 VI",
+          "name": "크래프트:자벨린 6/글로리 윙:자벨린 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9930,13 +9930,13 @@
           "deltaPct": null
         },
         {
-          "name": "래피드 파이어 VI",
+          "name": "래피드 파이어 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "배틀쉽 봄버 VI/봄바드 템페스트 VI",
+          "name": "배틀쉽 봄버 6/봄바드 템페스트 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9960,7 +9960,7 @@
           "deltaPct": null
         },
         {
-          "name": "시즈 봄버 VI/서먼 크루 VI/전함 노틸러스 VI/스트레인지 봄 VI",
+          "name": "시즈 봄버 6/서먼 크루 6/전함 노틸러스 6/스트레인지 봄 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9972,7 +9972,7 @@
           "deltaPct": null
         },
         {
-          "name": "파이렛 플래그 VI",
+          "name": "파이렛 플래그 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -9984,7 +9984,7 @@
           "deltaPct": null
         },
         {
-          "name": "헤드 샷 VI/퍼실레이드 VI",
+          "name": "헤드 샷 6/퍼실레이드 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10187,7 +10187,7 @@
           "deltaPct": null
         },
         {
-          "name": "싸이킥 스매싱 VI",
+          "name": "싸이킥 스매싱 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10199,7 +10199,7 @@
           "deltaPct": null
         },
         {
-          "name": "얼티메이트 : 오프닝 VI/얼티메이트 : 갬빗 VI",
+          "name": "얼티메이트 : 오프닝 6/얼티메이트 : 갬빗 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10211,19 +10211,19 @@
           "deltaPct": null
         },
         {
-          "name": "얼티메이트 : 프레셔 VI/얼티메이트 : 체크 VI",
+          "name": "얼티메이트 : 프레셔 6/얼티메이트 : 체크 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "이계의 잔상 VI",
+          "name": "이계의 잔상 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "텔레키네시스 VI",
+          "name": "텔레키네시스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10378,13 +10378,13 @@
           "deltaPct": null
         },
         {
-          "name": "레지스탕스 라인 인팬트리 VI",
+          "name": "레지스탕스 라인 인팬트리 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "로봇 팩토리 : RM1 VI/플랭커 : B-27 VI/디스토션 필드 VI",
+          "name": "로봇 팩토리 : RM1 6/플랭커 : B-27 6/디스토션 필드 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10396,13 +10396,13 @@
           "deltaPct": null
         },
         {
-          "name": "매시브 파이어 : IRON-B VI",
+          "name": "매시브 파이어 : IRON-B 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "멀티플 옵션 : M-FL VI/멀티플 옵션 : 풀 디플로이 VI",
+          "name": "멀티플 옵션 : M-FL 6/멀티플 옵션 : 풀 디플로이 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10450,7 +10450,7 @@
           "deltaPct": null
         },
         {
-          "name": "호밍 미사일 VI",
+          "name": "호밍 미사일 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10635,13 +10635,13 @@
           "deltaPct": null
         },
         {
-          "name": "벽력 VI",
+          "name": "벽력 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "섬멸 VI/낙뢰",
+          "name": "섬멸 6/낙뢰",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10659,7 +10659,7 @@
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10683,13 +10683,13 @@
           "deltaPct": null
         },
         {
-          "name": "태풍 VI/해신강림 VI",
+          "name": "태풍 6/해신강림 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "해파 VI/해신강체",
+          "name": "해파 6/해신강체",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -10844,19 +10844,19 @@
           "deltaPct": null
         },
         {
-          "name": "레조네이트 VI/디시빙 블레이드 VI",
+          "name": "레조네이트 6/디시빙 블레이드 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "매직 서킷 풀드라이브 VI",
+          "name": "매직 서킷 풀드라이브 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
         },
         {
-          "name": "보이드 러쉬 VI/보이드 블리츠 VI/헥스 : 차크람 스플릿 VI",
+          "name": "보이드 러쉬 6/보이드 블리츠 6/헥스 : 차크람 스플릿 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10892,7 +10892,7 @@
           "deltaPct": null
         },
         {
-          "name": "아츠 : 플러리 VI/아츠 : 크레센텀 VI",
+          "name": "아츠 : 플러리 6/아츠 : 크레센텀 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -10910,7 +10910,7 @@
           "deltaPct": null
         },
         {
-          "name": "헥스 : 차크람 스윕 VI/헥스 : 차크람 퓨리 VI/데스 블로섬 VI",
+          "name": "헥스 : 차크람 스윕 6/헥스 : 차크람 퓨리 6/데스 블로섬 6",
           "pct": 100,
           "count": 1,
           "deltaPct": null
@@ -11107,7 +11107,7 @@
           "deltaPct": null
         },
         {
-          "name": "데들리 차지 VI/파이널 어택 VI",
+          "name": "데들리 차지 6/파이널 어택 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -11137,13 +11137,13 @@
           "deltaPct": null
         },
         {
-          "name": "로얄 가드 VI/인스톨 실드 VI",
+          "name": "로얄 가드 6/인스톨 실드 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "샤이닝 크로스 VI",
+          "name": "샤이닝 크로스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
@@ -11167,13 +11167,13 @@
           "deltaPct": null
         },
         {
-          "name": "시그너스 팔랑크스 VI",
+          "name": "시그너스 팔랑크스 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null
         },
         {
-          "name": "오펜시브 디펜스 VI/소울 마제스티 VI",
+          "name": "오펜시브 디펜스 6/소울 마제스티 6",
           "pct": 100,
           "count": 2,
           "deltaPct": null

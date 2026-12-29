@@ -1,4 +1,5 @@
 import { resolveJobByName } from "@/lib/jobRegistry";
+import { normalizeRomanNumerals } from "@/lib/romanNumerals";
 import type {
   JobPatchEntry,
   NumericDiffToken,
@@ -723,12 +724,17 @@ export function parsePatchJobBalance(
         const kinds = KIND_PRIORITY.filter((k) => kindSet.has(k));
         const iconUrl = lookupSkillIcon(card.skillName, params.skillIconMap);
         const out: SkillChangeCard = {
-          skillName: card.skillName,
-          bullets: card.bullets,
+          skillName: normalizeRomanNumerals(card.skillName),
+          bullets: card.bullets.map((bullet) => ({
+            ...bullet,
+            text: normalizeRomanNumerals(bullet.text),
+          })),
           kinds,
         };
         if (iconUrl) out.iconUrl = iconUrl;
-        if (card.devComment) out.devComment = card.devComment;
+        if (card.devComment) {
+          out.devComment = normalizeRomanNumerals(card.devComment);
+        }
         return out;
       });
 
@@ -742,7 +748,7 @@ export function parsePatchJobBalance(
       publishedAt: params.publishedAt,
       sourceUrl: params.sourceUrl,
       skills,
-      devComments: bucket.devComments,
+      devComments: bucket.devComments.map(normalizeRomanNumerals),
       numericCount,
       functionalCount,
       bugfixCount,
@@ -754,10 +760,22 @@ export function parsePatchJobBalance(
   if (commonBucket.standaloneBullets.length > 0) {
     commonChanges.push({
       title: "공통 변경 사항",
-      bullets: commonBucket.standaloneBullets,
+      bullets: commonBucket.standaloneBullets.map((bullet) => ({
+        ...bullet,
+        text: normalizeRomanNumerals(bullet.text),
+      })),
     });
   }
-  commonChanges.push(...commonBucket.entries);
+  commonChanges.push(
+    ...commonBucket.entries.map((entry) => ({
+      ...entry,
+      title: normalizeRomanNumerals(entry.title),
+      bullets: entry.bullets.map((bullet) => ({
+        ...bullet,
+        text: normalizeRomanNumerals(bullet.text),
+      })),
+    })),
+  );
 
   return {
     patchId: params.patchId,

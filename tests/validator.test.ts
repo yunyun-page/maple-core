@@ -799,4 +799,62 @@ describe("persona group aliases and cosmetic sync", () => {
     expect(alreadyTagged.persona_impacts).toHaveLength(1);
     expect(alreadyTagged.persona_impacts[0].group).toBe("cosmetic");
   });
+
+  it("normalizes Roman numerals to Arabic and promotes permanent HEXA core items to S-tier without event_routine", () => {
+    const { patch, notes } = validateAndNormalizePatch({
+      ...basePatch,
+      title: "클라이언트 1.2.422 업데이트 (스탯 IV)",
+      tldr: ["HEXA 스탯 코어 IV 개방", "빅뱅 VI 상향", "HEXA 버닝 진행"],
+      items: [
+        {
+          id: "hexa-stat-core",
+          baseScore: 72,
+          categories: ["event_routine", "meso"] as const,
+          title: "HEXA 스탯 코어 IV 개방",
+          summary: "스탯 코어 Ⅲ 20레벨 달성 후 스탯 코어 IV 활성화 가능",
+          details: ["HEXA 스탯I ~ HEXA 스탯IV 적용"],
+          persona_impacts: [
+            {
+              group: "high_spec" as const,
+              impact: "buff" as const,
+              reason: "스탯 코어 IV 확장",
+            },
+          ],
+          warnings: ["스탯 코어 Ⅲ 20레벨 필수"],
+          diff_from_prev: null,
+        },
+        {
+          id: "hexa-burning-event",
+          baseScore: 77,
+          categories: ["reward", "event_routine"] as const,
+          title: "HEXA 버닝 및 솔 에르다 광산 이벤트",
+          summary: "기간 한정 페이백 이벤트",
+          details: [],
+          persona_impacts: [],
+          warnings: [],
+          diff_from_prev: null,
+        },
+      ],
+    });
+
+    expect(patch.title).toBe("클라이언트 1.2.422 업데이트 (스탯 4)");
+    expect(patch.tldr[0]).toBe("HEXA 스탯 코어 4 개방");
+    expect(patch.tldr[1]).toBe("빅뱅 6 상향");
+
+    const statCore = patch.items.find((i) => i.id === "hexa-stat-core")!;
+    expect(statCore.title).toBe("HEXA 스탯 코어 4 개방");
+    expect(statCore.summary).toBe(
+      "스탯 코어 3 20레벨 달성 후 스탯 코어 4 활성화 가능",
+    );
+    expect(statCore.details[0]).toBe("HEXA 스탯 1 ~ HEXA 스탯 4 적용");
+    expect(statCore.warnings[0]).toBe("스탯 코어 3 20레벨 필수");
+    expect(statCore.baseScore).toBe(88);
+    expect(statCore.categories).toEqual(["meso"]);
+    expect(notes.some((n) => n.includes("[HEXA S티어 보정]"))).toBe(true);
+    expect(notes.some((n) => n.includes("[HEXA 카테고리 보정]"))).toBe(true);
+
+    const burning = patch.items.find((i) => i.id === "hexa-burning-event")!;
+    expect(burning.baseScore).toBe(77);
+    expect(burning.categories).toEqual(["reward", "event_routine"]);
+  });
 });

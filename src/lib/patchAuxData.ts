@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { BUILD_ID } from "@/lib/buildVersion";
+import {
+  normalizeRomanNumerals,
+  normalizeRomanNumeralsInHtml,
+} from "@/lib/romanNumerals";
 import { isSafeId } from "@/lib/safeId";
 
 export interface MinorPatchBulletView {
@@ -99,7 +103,17 @@ export async function loadPatchTimeline(
   if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.entries)) {
     return null;
   }
-  return parsed;
+  return {
+    ...parsed,
+    entries: parsed.entries.map((entry) => ({
+      ...entry,
+      title: normalizeRomanNumerals(entry.title),
+      bullets: entry.bullets.map((bullet) => ({
+        ...bullet,
+        text: normalizeRomanNumerals(bullet.text),
+      })),
+    })),
+  };
 }
 
 function escapeHtml(value: string): string {
@@ -288,14 +302,16 @@ function convertRawTextToSections(
   flush();
 
   return plainSections.map((plain, index) => {
+    const normalizedTitle = normalizeRomanNumerals(plain.title);
+    const normalizedLines = plain.lines.map(normalizeRomanNumerals);
     const view: PatchReaderSectionView = {
       id: `section-${index + 1}`,
-      title: plain.title,
-      html: `<h2>${escapeHtml(plain.title)}</h2>\n${renderLinesToHtml(plain.lines)}`,
-      textLength: plain.lines.join("\n").trim().length,
+      title: normalizedTitle,
+      html: `<h2>${escapeHtml(normalizedTitle)}</h2>\n${renderLinesToHtml(normalizedLines)}`,
+      textLength: normalizedLines.join("\n").trim().length,
     };
     if (plain.noticeTitle) {
-      view.noticeTitle = plain.noticeTitle;
+      view.noticeTitle = normalizeRomanNumerals(plain.noticeTitle);
     }
     return view;
   });
@@ -313,7 +329,18 @@ async function loadExistingReaderDocument(
   if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.sections)) {
     return null;
   }
-  return parsed;
+  return {
+    ...parsed,
+    title: normalizeRomanNumerals(parsed.title),
+    sections: parsed.sections.map((section) => ({
+      ...section,
+      title: normalizeRomanNumerals(section.title),
+      ...(section.noticeTitle
+        ? { noticeTitle: normalizeRomanNumerals(section.noticeTitle) }
+        : {}),
+      html: normalizeRomanNumeralsInHtml(section.html),
+    })),
+  };
 }
 
 export async function loadPatchReaderDocument(

@@ -7,6 +7,7 @@ import {
   personaWhoLabel,
   revisionKindLabel,
 } from "../lib/labels";
+import { normalizeRomanNumerals } from "../lib/romanNumerals";
 import type { ResolvedItemRevision } from "./revisions";
 import type { PatchSummary } from "../lib/schema";
 
@@ -20,9 +21,9 @@ import type { PatchSummary } from "../lib/schema";
 const CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const CHOSEONG_SET = new Set(Array.from(CHOSEONG));
 
-/** Lowercase and strip whitespace / common separators so spacing variants match. */
+/** Lowercase, normalize Roman numerals to Arabic, and strip whitespace / common separators. */
 export function normalizeSearchText(text: string): string {
-  return text
+  return normalizeRomanNumerals(text)
     .toLowerCase()
     .replace(/[\s·,\./\-()\[\]{}'"'‘’“”~:;!?]/g, "");
 }
@@ -215,6 +216,16 @@ export const SEARCH_SYNONYMS: Record<string, readonly string[]> = {
   dva: ["dva", "디바"],
   몬파핸즈: ["몬스터파크핸즈"],
   아스트라: ["아스트라보조무기", "아스트라"],
+  헥사: ["hexa", "헥사", "6차"],
+  hexa: ["hexa", "헥사", "6차"],
+  "6차": ["6차", "hexa", "헥사"],
+  헥사코어: ["hexa코어", "스탯코어", "마스터리코어", "스킬코어", "공용코어"],
+  헥사스탯: ["hexa스탯", "스탯코어"],
+  헥사스킬: ["hexa스킬", "마스터리코어", "오리진스킬", "어센트스킬"],
+  마스터리코어: ["마스터리코어", "hexa"],
+  스탯코어: ["스탯코어", "hexa스탯", "hexa코어"],
+  솔야누스: ["솔야누스", "공용코어"],
+  야누스: ["솔야누스"],
 
   // 영향(버프/너프)·유저 세그먼트(스펙/플레이 스타일)
   너프: ["하향"],
@@ -247,6 +258,7 @@ export const CHOSEONG_ALIASES: Record<string, readonly string[]> = {
   ㅂㅍ: ["상향"],
   ㄴㅂ: ["저스펙", "메린이"],
   ㅁㄹㅇ: ["메린이", "저스펙"],
+  ㅎㅅ: ["hexa", "헥사"],
 };
 
 const NORMALIZED_SYNONYMS = new Map<string, readonly string[]>(

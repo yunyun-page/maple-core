@@ -493,7 +493,9 @@ ${IMPORTANCE_TIER_LINES}
    - 기존에 유효한 구체적 직업명(job)이 기입된 "job_specific" 항목은 임의로 덮어쓰거나 "all"로 뭉개지 말고 보존하세요.
 6. [warnings[] 카드 1줄 계약 정제]: warnings는 카드 하단 1줄 요약(line-clamp-1)에 표시됩니다. 각 항목은 15자 이내 명사형 제약 조건(예: "메포 불가", "교환 불가", "메이플ID당 1회", "~12/17 02:00", "염색 불가")으로 압축하고 가장 치명적인 제약을 맨 앞에 두세요. 제약 조건이 아닌 일반 홍보·타 섹션 안내 문구는 제거하세요.
 7. [사후 수정 연결 정합화]: root_diff_from_prev에 해당하는 실제 대상 항목에만 간결한 변경 요약(diff_from_prev)과 changeType("added" 또는 "modified")을 연결하고, 무관한 항목은 둘 다 null로 두세요.
-8. [ID 보존]: 입력 items에 존재하는 id만 refinements 배열에 반환하고, 새 항목을 추가하거나 id를 변경하지 마세요.`;
+8. [HEXA 영구 시스템 S티어 및 이벤트 분리]: 6차 영구 시스템인 HEXA 코어·HEXA 스킬·HEXA 스탯(버닝·광산·출석·코인샵·이벤트 제외)은 S티어(88~96점)를 유지하고 실질 카테고리("balance", "meso", "qol")만 남기며, 잘못 붙은 "event_routine"은 제거하세요.
+9. [아라비아 숫자 통일]: 모든 출력에서 로마 숫자(I, II, III, IV, V, VI / Ⅰ~Ⅻ)를 쓰지 말고 아라비아 숫자(1, 2, 3, 4, 5, 6)로 표기하세요.
+10. [ID 보존]: 입력 items에 존재하는 id만 refinements 배열에 반환하고, 새 항목을 추가하거나 id를 변경하지 마세요.`;
 
 export function buildRefinementUserPrompt(patch: PatchSummary): string {
   const compactPayload = {

@@ -603,4 +603,32 @@ describe("searchItems", () => {
       "literal-jamo",
     ]);
   });
+
+  it("matches HEXA core queries across Korean/English synonyms and Roman/Arabic numerals", () => {
+    const hexaItems = [
+      makeItem({
+        id: "hexa-event",
+        title: "HEXA 버닝 및 솔 에르다 광산 이벤트",
+        summary: "솔 에르다 페이백 이벤트",
+      }),
+      makeItem({
+        id: "hexa-stat-4",
+        title: "HEXA 스탯 코어 4 개방",
+        summary: "6차 HEXA 매트릭스의 4번째 스탯 코어가 개방됩니다.",
+        details: ["스탯 코어 3 20레벨 이상 필요"],
+      }),
+    ];
+    const hexaIndex = buildSearchIndex(makePatch(hexaItems), new Map());
+
+    for (const q of [
+      "헥사 코어 4",
+      "헥사 4",
+      "HEXA 스탯 코어 IV",
+      "스탯 코어 Ⅳ",
+      "6차 코어 4",
+    ]) {
+      const results = searchItems(hexaItems, q, hexaIndex).map((i) => i.id);
+      expect(results[0]).toBe("hexa-stat-4");
+    }
+  });
 });

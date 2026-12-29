@@ -11,6 +11,7 @@ import {
   type MapleEventSourceBoard,
   type MapleEventStore,
 } from "@/lib/eventSchema";
+import { normalizeRomanNumerals } from "@/lib/romanNumerals";
 import { isAllowedNexonNoticeUrl } from "@/lib/schema";
 import { DEFAULT_GEMINI_FALLBACK_MODELS } from "./analyzer";
 import {
@@ -229,7 +230,8 @@ const EVENT_SUMMARY_SYSTEM_PROMPT = `당신은 메이플스토리 공식 이벤�
    - summaryLines (2~4문장): 전체 핵심 요약. 단순 목차·공지 제목 반복 금지.
    - requirements (0~5개): 레벨·월드·선행 퀘스트·계정당 제한 등 참여 자격만 (보상 아이템명이나 '이벤트 참여 대상' 헤더 금지).
    - exchangeEnd / exchangeEvidence: 별도 코인샵·보상 수령 마감 기한이 있을 때만 KST ISO 형식과 근거 문구 추출, 없으면 null.
-6. 반드시 지정된 JSON 스키마만 출력하세요.`;
+6. 반드시 지정된 JSON 스키마만 출력하세요.
+7. 모든 출력 텍스트에서 로마 숫자(I, II, III, IV, V, VI / Ⅰ~Ⅻ)를 쓰지 말고 아라비아 숫자(1, 2, 3, 4, 5, 6)로 표기하세요.`;
 
 /** Returns a stable compound key so event and cashshop notice IDs never collide. */
 export function getEventRecordKey(
@@ -936,7 +938,7 @@ function buildEventItem(params: {
     noticeId: params.noticeId,
     sourceBoard: params.sourceBoard,
     eventCategory: params.eventCategory,
-    title: params.title.slice(0, 300),
+    title: normalizeRomanNumerals(params.title).slice(0, 300),
     url: params.url,
     thumbnailUrl,
     ...(posterImages.length > 0 ? { posterImages } : {}),
@@ -944,21 +946,31 @@ function buildEventItem(params: {
     eventStart: params.eventStart,
     eventEnd: params.eventEnd,
     exchangeEnd: params.exchangeEnd,
-    exchangeEvidence: params.exchangeEvidence,
-    summaryLines: params.summaryLines,
-    tasks: params.tasks && params.tasks.length > 0 ? params.tasks : undefined,
+    exchangeEvidence: params.exchangeEvidence
+      ? normalizeRomanNumerals(params.exchangeEvidence)
+      : params.exchangeEvidence,
+    summaryLines: params.summaryLines.map(normalizeRomanNumerals),
+    tasks:
+      params.tasks && params.tasks.length > 0
+        ? params.tasks.map(normalizeRomanNumerals)
+        : undefined,
     specRewards:
       params.specRewards && params.specRewards.length > 0
-        ? params.specRewards
+        ? params.specRewards.map(normalizeRomanNumerals)
         : undefined,
     cosmeticRewards:
       params.cosmeticRewards && params.cosmeticRewards.length > 0
-        ? params.cosmeticRewards
+        ? params.cosmeticRewards.map(normalizeRomanNumerals)
         : undefined,
     costType: params.costType,
-    costSummary: params.costSummary ?? undefined,
-    rewards: combinedRewards.length > 0 ? combinedRewards : undefined,
-    requirements: params.requirements,
+    costSummary: params.costSummary
+      ? normalizeRomanNumerals(params.costSummary)
+      : undefined,
+    rewards:
+      combinedRewards.length > 0
+        ? combinedRewards.map(normalizeRomanNumerals)
+        : undefined,
+    requirements: params.requirements.map(normalizeRomanNumerals),
     contentHash: params.contentHash,
     summarySource: params.summarySource,
     archivedAt: null,
