@@ -148,7 +148,7 @@ describe("parsePatchJobBalance on real raw patch notes", () => {
     const lethe = report.jobs["lethe"];
     expect(lethe).toBeDefined();
     expect(lethe!.skills.map((s) => s.skillName)).toEqual(
-      expect.arrayContaining(["임프린트", "레비테이트", "임프린트 VI"]),
+      expect.arrayContaining(["임프린트", "레비테이트", "임프린트 6"]),
     );
 
     // Common changes preserve shared bullets & named common skills ("솔 헤카테") without leaking individual jobs
@@ -182,7 +182,7 @@ describe("parsePatchJobBalance on real raw patch notes", () => {
         "로봇 팩토리 : RM1",
         "디스토션 필드",
         "그라운드 제로",
-        "V 코어 변경점",
+        "5차 코어 변경점",
         "HEXA 코어 변경점",
       ]),
     );
@@ -220,7 +220,7 @@ describe("parsePatchJobBalance on real raw patch notes", () => {
     const shadower = report.jobs["shadower"];
     expect(shadower).toBeDefined();
     const mesoExp = shadower!.skills.find(
-      (s) => s.skillName === "메소 익스플로젼 VI",
+      (s) => s.skillName === "메소 익스플로젼 6",
     );
     expect(mesoExp!.bullets[0]!.numericDiffs).toEqual([
       { from: "15%p", to: "131%p", direction: "up" },

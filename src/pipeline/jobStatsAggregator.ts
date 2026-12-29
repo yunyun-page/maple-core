@@ -6,6 +6,7 @@ import {
   type JobStatsStore,
 } from "@/lib/jobStatsSchema";
 import type { JobMeta } from "@/lib/jobViewTypes";
+import { normalizeRomanNumerals } from "@/lib/romanNumerals";
 import {
   DEFAULT_FETCH_TIMEOUT_MS,
   NEXON_MAINTENANCE_ERROR_CODE,
@@ -269,7 +270,7 @@ export function aggregateCharacterSamples(
       minLevel: effectiveMinLevel,
       linkSkillsBoss: computeAdoptionList({
         samples: bucket.samples,
-        selector: (s) => s.linkSkillsBoss,
+        selector: (s) => s.linkSkillsBoss.map(normalizeRomanNumerals),
         limit: MAX_LINK_SKILLS,
         previousItems: prevJob?.linkSkillsBoss,
         hasPreviousJobBaseline,
@@ -283,14 +284,14 @@ export function aggregateCharacterSamples(
       }),
       hyperPassives: computeAdoptionList({
         samples: bucket.samples,
-        selector: (s) => s.hyperPassives,
+        selector: (s) => s.hyperPassives.map(normalizeRomanNumerals),
         limit: MAX_HYPER_PASSIVES,
         previousItems: prevJob?.hyperPassives,
         hasPreviousJobBaseline,
       }),
       hexaCores: computeAdoptionList({
         samples: bucket.samples,
-        selector: (s) => s.hexaCores,
+        selector: (s) => s.hexaCores.map(normalizeRomanNumerals),
         limit: MAX_HEXA_CORES,
         previousItems: prevJob?.hexaCores,
         hasPreviousJobBaseline,

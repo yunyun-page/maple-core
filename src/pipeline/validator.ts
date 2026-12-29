@@ -10,6 +10,7 @@ import {
   resolveDiffMeta,
   type PreparedDiffMatcher,
 } from "@/algorithms/revisions";
+import { normalizeRomanNumerals } from "@/lib/romanNumerals";
 import { sanitizeSafeId } from "@/lib/safeId";
 import {
   PatchSummarySchema,
@@ -807,6 +808,57 @@ function sanitizeSubtitle(
   return undefined;
 }
 
+const HEXA_STANDALONE_TITLE_RE =
+  /(?:HEXA|헥사)\s*(?:스탯|코어|스킬)|(?:스탯|마스터리|공용|스킬)\s*코어\s*\d/i;
+const HEXA_EVENT_TITLE_RE =
+  /(?:버닝|광산|출석|코인샵|초기화\s*스크롤\s*지원|이벤트)/i;
+
+function normalizePatchItemRomanNumerals(item: PatchItem): PatchItem {
+  const next: PatchItem = {
+    ...item,
+    title: normalizeRomanNumerals(item.title),
+    summary: normalizeRomanNumerals(item.summary),
+    details: item.details.map(normalizeRomanNumerals),
+    warnings: item.warnings.map(normalizeRomanNumerals),
+    persona_impacts: item.persona_impacts.map((pi) => ({
+      ...pi,
+      reason: normalizeRomanNumerals(pi.reason),
+    })),
+    diff_from_prev: item.diff_from_prev
+      ? normalizeRomanNumerals(item.diff_from_prev)
+      : item.diff_from_prev,
+  };
+  if (item.subtitle) {
+    next.subtitle = normalizeRomanNumerals(item.subtitle);
+  }
+  if (item.balance_analysis) {
+    next.balance_analysis = {
+      ...item.balance_analysis,
+      job: normalizeRomanNumerals(item.balance_analysis.job),
+      skill: normalizeRomanNumerals(item.balance_analysis.skill),
+      verdict: normalizeRomanNumerals(item.balance_analysis.verdict),
+    };
+  }
+  if (item.bm_cost_breakdown) {
+    next.bm_cost_breakdown = {
+      ...item.bm_cost_breakdown,
+      item_name: normalizeRomanNumerals(item.bm_cost_breakdown.item_name),
+      auction_note: item.bm_cost_breakdown.auction_note
+        ? normalizeRomanNumerals(item.bm_cost_breakdown.auction_note)
+        : item.bm_cost_breakdown.auction_note,
+    };
+  }
+  if (item.cosmetic_meta) {
+    next.cosmetic_meta = {
+      ...item.cosmetic_meta,
+      ...(item.cosmetic_meta.shared_scope !== undefined
+        ? { shared_scope: normalizeRomanNumerals(item.cosmetic_meta.shared_scope) }
+        : {}),
+    };
+  }
+  return next;
+}
+
 export function validateAndNormalizePatch(raw: unknown): ValidationResult {
   const notes: string[] = [];
   const preNormalized = preNormalizeRawPatch(raw, notes);
@@ -941,7 +993,32 @@ export function validateAndNormalizePatch(raw: unknown): ValidationResult {
       }
     }
 
-    return next;
+    const normalizedItem = normalizePatchItemRomanNumerals(next);
+
+    // 6차 영구 HEXA 코어·스킬·스탯 항목 S티어 단독 가드레일 (이벤트 카드와 분리)
+    const isHexaPermanentItem =
+      HEXA_STANDALONE_TITLE_RE.test(normalizedItem.title) &&
+      !HEXA_EVENT_TITLE_RE.test(normalizedItem.title);
+    if (isHexaPermanentItem) {
+      if (normalizedItem.baseScore < 88) {
+        notes.push(
+          `[HEXA S티어 보정] ${normalizedItem.id}: ${normalizedItem.baseScore} → 88`,
+        );
+        normalizedItem.baseScore = 88;
+      }
+      if (normalizedItem.categories.includes("event_routine")) {
+        const withoutEvent = normalizedItem.categories.filter(
+          (c) => c !== "event_routine",
+        );
+        normalizedItem.categories =
+          withoutEvent.length > 0 ? withoutEvent : ["balance"];
+        notes.push(
+          `[HEXA 카테고리 보정] ${normalizedItem.id}: event_routine 제거`,
+        );
+      }
+    }
+
+    return normalizedItem;
   });
 
   const fallbackYear = parsed.publishedAt.slice(0, 4);
@@ -950,6 +1027,8 @@ export function validateAndNormalizePatch(raw: unknown): ValidationResult {
     const meta = resolveDiffMeta(d, fallbackYear, referenceDate);
     return {
       ...d,
+      summary: normalizeRomanNumerals(d.summary),
+      detail: normalizeRomanNumerals(d.detail),
       categories: normalizeDiffCategories(d.categories),
       changeType: d.changeType ?? meta.kind,
       ...(d.updatedAt ?? meta.dateIso
@@ -996,6 +1075,12 @@ export function validateAndNormalizePatch(raw: unknown): ValidationResult {
   return {
     patch: {
       ...parsed,
+      title: normalizeRomanNumerals(parsed.title),
+      tldr: [
+        normalizeRomanNumerals(parsed.tldr[0]),
+        normalizeRomanNumerals(parsed.tldr[1]),
+        normalizeRomanNumerals(parsed.tldr[2]),
+      ],
       diff_from_prev: normalizedDiffs,
       items: sortedItems,
     },
