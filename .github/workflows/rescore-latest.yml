@@ -22,6 +22,9 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
+  checks: read
+  actions: write
 
 jobs:
   rescore:
@@ -62,9 +65,12 @@ jobs:
           fi
           npm run rescore -- "${ARGS[@]}"
 
-      - name: Commit and push rescored patch JSON
+      - name: Commit, open PR, and enable auto-merge
         id: commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/patches/
@@ -85,38 +91,23 @@ jobs:
             esac
             echo "patch_ids=$PATCH_IDS" >> "$GITHUB_OUTPUT"
             echo "server=$SERVER" >> "$GITHUB_OUTPUT"
+            BRANCH="bot/rescore-latest-$(date -u +%Y%m%dT%H%M%SZ)-${{ github.run_id }}"
+            git checkout -b "$BRANCH"
             git commit -m "chore(data): rescore patch ${PATCH_IDS:-latest}"
-            push_ok=false
-            for attempt in 1 2 3; do
-              if git push origin HEAD:main; then
-                push_ok=true
-                break
-              fi
-              if [ "$attempt" -lt 3 ]; then
-                git fetch origin main
-                git rebase origin/main
-                npm run rebuild-index
-                git add data/patches/index.json
-                if ! git diff --cached --quiet; then
-                  git commit --amend --no-edit
-                fi
-              fi
-            done
-            if [ "$push_ok" != "true" ]; then
-              echo "::error::푸시 3회 실패"
-              exit 1
+            git push origin "$BRANCH"
+            HEAD_SHA="$(git rev-parse HEAD)"
+            PR_URL="$(gh pr create --base main --head "$BRANCH" --title "chore(data): rescore patch ${PATCH_IDS:-latest}" --body "Pass-2 자동 재분류 결과입니다. 필수 체크(verify, audit) 통과 후 자동 머지 및 배포됩니다.")"
+            PR_NUMBER="$(gh pr view "$PR_URL" --json number -q .number)"
+            sleep 8
+            CHECK_COUNT="$(gh api "repos/${{ github.repository }}/commits/${HEAD_SHA}/check-runs" --jq '.total_count // 0')"
+            if [ "$CHECK_COUNT" -eq 0 ]; then
+              echo "GITHUB_TOKEN PR check-runs 없음 → pr.yml / security-audit.yml 디스패치"
+              gh workflow run pr.yml --ref "$BRANCH"
+              gh workflow run security-audit.yml --ref "$BRANCH"
             fi
+            gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || echo "auto-merge 설정 건너뜀 (auto-merge.yml이 처리)"
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           fi
 
-  deploy:
-    needs: rescore
-    if: needs.rescore.outputs.changed == 'true'
-    uses: ./.github/workflows/deploy.yml
-    # 배포 후 검증(verify:live)은 deploy job 내부에서 같은 체크아웃·node_modules로 실행합니다.
-    with:
-      ref: ${{ needs.rescore.outputs.sha }}
-      server: ${{ needs.rescore.outputs.server }}
-      patch_ids: ${{ needs.rescore.outputs.patch_ids }}
-    secrets: inherit
+  # 머지 후 배포는 auto-merge.yml이 merge_sha로 deploy.yml을 호출하여 처리합니다.

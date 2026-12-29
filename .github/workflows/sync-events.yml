@@ -16,6 +16,9 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
+  checks: read
+  actions: write
 
 jobs:
   sync:
@@ -48,9 +51,12 @@ jobs:
             npm run sync:events
           fi
 
-      - name: Commit and push updated events
+      - name: Commit, open PR, and enable auto-merge
         id: commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/events/events.json
@@ -58,18 +64,23 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             npm run check
+            BRANCH="bot/sync-events-$(date -u +%Y%m%dT%H%M%SZ)-${{ github.run_id }}"
+            git checkout -b "$BRANCH"
             git commit -m "chore(data): sync official events"
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+            git push origin "$BRANCH"
+            HEAD_SHA="$(git rev-parse HEAD)"
+            PR_URL="$(gh pr create --base main --head "$BRANCH" --title "chore(data): sync official events" --body "공식 이벤트 공지 자동 동기화 결과입니다. 필수 체크(verify, audit) 통과 후 자동 머지 및 배포됩니다.")"
+            PR_NUMBER="$(gh pr view "$PR_URL" --json number -q .number)"
+            sleep 8
+            CHECK_COUNT="$(gh api "repos/${{ github.repository }}/commits/${HEAD_SHA}/check-runs" --jq '.total_count // 0')"
+            if [ "$CHECK_COUNT" -eq 0 ]; then
+              echo "GITHUB_TOKEN PR check-runs 없음 → pr.yml / security-audit.yml 디스패치"
+              gh workflow run pr.yml --ref "$BRANCH"
+              gh workflow run security-audit.yml --ref "$BRANCH"
+            fi
+            gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || echo "auto-merge 설정 건너뜀 (auto-merge.yml이 처리)"
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           fi
 
-  deploy:
-    needs: sync
-    if: needs.sync.outputs.changed == 'true'
-    uses: ./.github/workflows/deploy.yml
-    with:
-      ref: ${{ needs.sync.outputs.sha }}
-    secrets: inherit
+  # 머지 후 배포는 auto-merge.yml이 merge_sha로 deploy.yml을 호출하여 처리합니다.

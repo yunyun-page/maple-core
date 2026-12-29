@@ -38,6 +38,9 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
+  checks: read
+  actions: write
 
 jobs:
   ingest:
@@ -126,11 +129,13 @@ jobs:
           path: ${{ runner.temp }}/cf-block-state.json
           key: cf-block-${{ inputs.server }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Commit and push updated patch JSON
+      - name: Commit, open PR, and enable auto-merge
         id: commit
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_SERVER: ${{ inputs.server }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
@@ -148,91 +153,30 @@ jobs:
             PATCH_IDS=$(git diff --cached --name-only -- data/patches/ | grep -E '^data/patches/[^/]+\.json$' | grep -v '^data/patches/index\.json$' | sed -E 's#^data/patches/##; s#\.json$##' | paste -sd ',' - || true)
             if [ -n "$PATCH_IDS" ]; then
               LABEL="$PATCH_IDS"
+              COMMIT_MSG="chore(data): sync patch $LABEL"
             else
               LABEL="rebuild-index-${INPUT_SERVER:-live}"
+              COMMIT_MSG="chore(data): rebuild patch index"
             fi
             echo "patch_ids=$PATCH_IDS" >> "$GITHUB_OUTPUT"
-            # 재생성 인덱스를 보존해 두고(인덱스만 바뀐 경우 복구용), 첫 커밋에서는 제외합니다.
-            cp data/patches/index.json "${RUNNER_TEMP:-/tmp}/rebuilt-index.json"
-            git restore --staged data/patches/index.json
-            git restore data/patches/index.json
-            if git diff --cached --quiet; then
-              # 인덱스만 변경된 경우: 재생성 인덱스만 커밋하고 푸시를 재시도합니다.
-              # rebase 충돌이 인덱스뿐이면 재생성으로 해소합니다.
-              cp "${RUNNER_TEMP:-/tmp}/rebuilt-index.json" data/patches/index.json
-              git add data/patches/index.json
-              git commit -m "chore(data): rebuild patch index"
-              push_ok=false
-              for attempt in 1 2 3; do
-                if git push origin HEAD:main; then
-                  push_ok=true
-                  break
-                fi
-                if [ "$attempt" -eq 3 ]; then
-                  break
-                fi
-                git fetch origin main
-                if ! git rebase origin/main; then
-                  if [ -n "$(git diff --name-only --diff-filter=U | grep -v '^data/patches/index.json$' || true)" ]; then
-                    git rebase --abort
-                    echo "::error::인덱스 외 파일 rebase 충돌로 중단합니다."
-                    exit 1
-                  fi
-                  npm run rebuild-index
-                  git add data/patches/index.json
-                  GIT_EDITOR=true git rebase --continue
-                fi
-                npm run rebuild-index
-                git add data/patches/index.json
-                if ! git diff --cached --quiet; then
-                  git commit --amend --no-edit
-                fi
-              done
-              if [ "$push_ok" != "true" ]; then
-                echo "::error::인덱스 푸시 3회 실패"
-                exit 1
-              fi
-            else
-              # 1) 인덱스 없는 패치/원본 파일만 먼저 커밋합니다.
-              git commit -m "chore(data): sync patch $LABEL"
-              push_ok=false
-              for attempt in 1 2 3; do
-                # 재시도(reset --soft) 이후에는 staged 변경을 다시 커밋한 뒤 리베이스합니다.
-                if ! git diff --cached --quiet; then
-                  git commit -m "chore(data): sync patch $LABEL"
-                fi
-                # 2) 최신 main으로 리베이스합니다. (인덱스는 커밋에 없으므로 충돌하지 않습니다)
-                git fetch origin main
-                if ! git rebase origin/main; then
-                  git rebase --abort
-                  echo "::error::패치 파일 rebase 충돌로 중단합니다."
-                  exit 1
-                fi
-                # 3) 리베이스된 트리 기준으로 인덱스를 재생성해 커밋에 반영합니다.
-                npm run rebuild-index
-                git add data/patches/index.json
-                if ! git diff --cached --quiet; then
-                  git commit --amend --no-edit
-                fi
-                # 4) 푸시합니다. 실패하면 위 과정을 재시도합니다.
-                if git push origin HEAD:main; then
-                  push_ok=true
-                  break
-                fi
-                if [ "$attempt" -lt 3 ]; then
-                  git reset --soft HEAD~1
-                  git restore --staged data/patches/index.json
-                  git restore data/patches/index.json
-                fi
-              done
-              if [ "$push_ok" != "true" ]; then
-                echo "::error::푸시 3회 실패"
-                exit 1
-              fi
+            BRANCH="bot/sync-patch-${INPUT_SERVER:-live}-$(date -u +%Y%m%dT%H%M%SZ)-${{ github.run_id }}"
+            git checkout -b "$BRANCH"
+            git commit -m "$COMMIT_MSG"
+            git push origin "$BRANCH"
+            HEAD_SHA="$(git rev-parse HEAD)"
+            PR_URL="$(gh pr create --base main --head "$BRANCH" --title "$COMMIT_MSG" --body "자동 패치 수집(${INPUT_SERVER:-live}) 결과입니다. 필수 체크(verify, audit) 통과 후 자동 머지 및 배포됩니다.")"
+            PR_NUMBER="$(gh pr view "$PR_URL" --json number -q .number)"
+            sleep 8
+            CHECK_COUNT="$(gh api "repos/${{ github.repository }}/commits/${HEAD_SHA}/check-runs" --jq '.total_count // 0')"
+            if [ "$CHECK_COUNT" -eq 0 ]; then
+              echo "GITHUB_TOKEN PR check-runs 없음 → pr.yml / security-audit.yml 디스패치"
+              gh workflow run pr.yml --ref "$BRANCH"
+              gh workflow run security-audit.yml --ref "$BRANCH"
             fi
+            gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || echo "auto-merge 설정 건너뜀 (auto-merge.yml이 처리)"
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo "- **Git / 배포**: \`chore(data): sync patch $LABEL\` 커밋·푸시 완료 → \`deploy.yml\` 자동 실행" >> "$GITHUB_STEP_SUMMARY"
+            echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+            echo "- **Git / PR**: \`$COMMIT_MSG\` PR #${PR_NUMBER} 생성 완료 (필수 체크 통과 후 \`auto-merge.yml\`이 자동 머지 및 배포)" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Manage ingest alert issue
@@ -253,15 +197,4 @@ jobs:
           ALERT_MESSAGE: ${{ steps.ingest.outputs.alert_message }}
         run: npm run ingest:alert
 
-  deploy:
-    needs: ingest
-    if: needs.ingest.outputs.changed == 'true'
-    uses: ./.github/workflows/deploy.yml
-    # ingest job이 방금 푸시한 커밋을 배포합니다. ref를 넘기지 않으면 재사용
-    # 워크플로가 트리거 커밋(수집 전 SHA)을 체크아웃해 새 패치가 배포에서 누락됩니다.
-    # 배포 후 검증(verify:live)은 deploy job 내부에서 같은 체크아웃·node_modules로 실행합니다.
-    with:
-      ref: ${{ needs.ingest.outputs.sha }}
-      server: ${{ inputs.server }}
-      patch_ids: ${{ needs.ingest.outputs.patch_ids }}
-    secrets: inherit
+  # 머지 후 배포는 auto-merge.yml이 merge_sha로 deploy.yml을 호출하여 처리합니다.
