@@ -59,23 +59,25 @@ describe("workflow SHA guards", () => {
     expect(syncTest).not.toContain("server: live");
   });
 
-  it("reusable sync passes the freshly pushed data commit to deploy, which verifies live per server inside its job", () => {
+  it("reusable sync opens a PR on a temp branch and dispatches checks before auto-merge triggers deploy", () => {
+    const autoMerge = readWorkflow("auto-merge.yml");
     expect(syncReusable).toContain("sha: ${{ steps.commit.outputs.sha }}");
-    expect(syncReusable).toContain("ref: ${{ needs.ingest.outputs.sha }}");
-    expect(syncReusable).toContain("server: ${{ inputs.server }}");
-    expect(syncReusable).toContain("patch_ids: ${{ needs.ingest.outputs.patch_ids }}");
+    expect(syncReusable).toContain("gh pr create --base main --head \"$BRANCH\"");
+    expect(syncReusable).toContain("gh workflow run pr.yml --ref \"$BRANCH\"");
+    expect(syncReusable).toContain("gh workflow run security-audit.yml --ref \"$BRANCH\"");
+    expect(syncReusable).toContain("gh pr merge \"$PR_NUMBER\" --auto --squash --delete-branch");
+    expect(autoMerge).toContain("uses: ./.github/workflows/deploy.yml");
+    expect(autoMerge).toContain("ref: ${{ needs.merge.outputs.merge_sha }}");
     expect(deploy).toContain("verify:live");
     expect(deploy).toContain("--server");
     expect(deploy).toContain("--patch-id");
     expect(deploy).toContain("inputs.server != ''");
   });
 
-  it("reusable sync rebuilds the index and retries push with rebase up to 3 times", () => {
+  it("reusable sync rebuilds the index and opens a PR instead of pushing directly to main", () => {
     expect(syncReusable).toContain("npm run rebuild-index");
-    expect(syncReusable).toContain("git rebase origin/main");
-    expect(syncReusable).toContain("git commit --amend --no-edit");
-    expect(syncReusable).toContain("for attempt in 1 2 3");
-    expect(syncReusable).toContain("git push origin HEAD:main");
+    expect(syncReusable).not.toContain("git push origin HEAD:main");
+    expect(syncReusable).toContain("git push origin \"$BRANCH\"");
   });
 
   it("all workflows pin Node 24 compatible checkout/setup-node actions (@v7) with no deprecated @v4", () => {
@@ -172,7 +174,7 @@ describe("workflow SHA guards", () => {
     expect(syncReusable).toContain("npm run ingest:alert");
     // Alert step must run after commit step so it never blocks or fails commits
     expect(syncReusable.indexOf("name: Manage ingest alert issue")).toBeGreaterThan(
-      syncReusable.indexOf("name: Commit and push updated patch JSON"),
+      syncReusable.indexOf("name: Commit, open PR, and enable auto-merge"),
     );
   });
 
@@ -210,10 +212,12 @@ describe("workflow SHA guards", () => {
     expect(deploy).toContain("timeout-minutes: 15");
   });
 
-  it("rescore caller passes its server and patch ids to the deploy call for in-job verification", () => {
+  it("rescore workflow opens a PR on a temp branch and delegates deployment to auto-merge.yml", () => {
     const rescore = readWorkflow("rescore-latest.yml");
-    expect(rescore).toContain("server: ${{ needs.rescore.outputs.server }}");
-    expect(rescore).toContain("patch_ids: ${{ needs.rescore.outputs.patch_ids }}");
-    expect(rescore).not.toContain("needs: [rescore, deploy]");
+    const autoMerge = readWorkflow("auto-merge.yml");
+    expect(rescore).not.toContain("git push origin HEAD:main");
+    expect(rescore).toContain("gh pr create --base main --head \"$BRANCH\"");
+    expect(rescore).toContain("gh pr merge \"$PR_NUMBER\" --auto --squash --delete-branch");
+    expect(autoMerge).toContain("uses: ./.github/workflows/deploy.yml");
   });
 });
