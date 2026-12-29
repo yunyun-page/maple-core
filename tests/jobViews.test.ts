@@ -312,6 +312,48 @@ describe("jobHubFilter pure helpers", () => {
         role: "전사",
       }).map((j) => j.slug),
     ).toEqual(["hero"]);
+
+    // Typos, extra/omitted spaces, and choseong matching
+    expect(
+      filterJobsForHub({
+        jobs: SAMPLE_JOBS,
+        query: "아크매이지",
+        branch: ALL_FILTER_VALUE,
+        role: ALL_FILTER_VALUE,
+      }).map((j) => j.slug),
+    ).toEqual(["arch-mage-fp"]);
+    expect(
+      filterJobsForHub({
+        jobs: SAMPLE_JOBS,
+        query: "나이트워카",
+        branch: ALL_FILTER_VALUE,
+        role: ALL_FILTER_VALUE,
+      }).map((j) => j.slug),
+    ).toEqual(["night-walker"]);
+    expect(
+      filterJobsForHub({
+        jobs: SAMPLE_JOBS,
+        query: "아크 메이지 불독",
+        branch: ALL_FILTER_VALUE,
+        role: ALL_FILTER_VALUE,
+      }).map((j) => j.slug),
+    ).toEqual(["arch-mage-fp"]);
+    expect(
+      filterJobsForHub({
+        jobs: SAMPLE_JOBS,
+        query: "ㄴㅇㅌㅇㅋ",
+        branch: ALL_FILTER_VALUE,
+        role: ALL_FILTER_VALUE,
+      }).map((j) => j.slug),
+    ).toEqual(["night-walker"]);
+    expect(
+      filterJobsForHub({
+        jobs: SAMPLE_JOBS,
+        query: "ㅎㅇㄹ",
+        branch: ALL_FILTER_VALUE,
+        role: ALL_FILTER_VALUE,
+      }).map((j) => j.slug),
+    ).toEqual(["hero"]);
   });
 
   it("partitions jobs by numeric change, functional/bugfix-only change, and unchanged", () => {

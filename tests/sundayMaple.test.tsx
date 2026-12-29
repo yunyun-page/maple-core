@@ -263,6 +263,15 @@ describe("filterSundayArchive", () => {
   it("returns [] when nothing matches", () => {
     expect(filterSundayArchive(archived, "절대없는검색어")).toEqual([]);
   });
+
+  it("matches whitespace variations, typos, and synonyms", () => {
+    expect(filterSundayArchive(archived, "핑크빈사냥").map((e: SundayEvent) => e.noticeId)).toEqual([3002]);
+    expect(filterSundayArchive(archived, "황 금 라이딩").map((e: SundayEvent) => e.noticeId)).toEqual([3001]);
+    expect(filterSundayArchive(archived, "둘째주").map((e: SundayEvent) => e.noticeId)).toEqual([3002]);
+    expect(filterSundayArchive(archived, "핑크빈 샤냥").map((e: SundayEvent) => e.noticeId)).toEqual([3002]);
+    expect(filterSundayArchive(archived, "황금 라아딩").map((e: SundayEvent) => e.noticeId)).toEqual([3001]);
+    expect(filterSundayArchive(archived, "경쿠").map((e: SundayEvent) => e.noticeId)).toEqual([3002]);
+  });
 });
 
 // --- SundayHub component -------------------------------------------------------

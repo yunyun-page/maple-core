@@ -189,4 +189,29 @@ describe("EventsHub category separation, structured summary & modal interaction"
     });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it("filters events with whitespace-varied and typo search queries", () => {
+    act(() => {
+      root.render(<EventsHub store={SAMPLE_STORE} />);
+    });
+
+    const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(input).not.toBeNull();
+
+    const setVal = (value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      act(() => {
+        setter?.call(input, value);
+        input!.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+
+    for (const q of ["챌린저스월드", "챌린저쓰", "솔야누스", "솔 야누쓰"]) {
+      setVal(q);
+      expect(container.textContent).toContain("챌린저스 월드 시즌 5");
+    }
+  });
 });
