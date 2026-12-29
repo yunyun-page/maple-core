@@ -1,0 +1,146 @@
+name: Auto Merge PR
+
+on:
+  workflow_run:
+    workflows:
+      - "PR Checks"
+      - "Security Dependency Audit"
+    types:
+      - completed
+
+concurrency:
+  group: auto-merge-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    outputs:
+      merged: ${{ steps.auto-merge.outputs.merged || 'false' }}
+      merge_sha: ${{ steps.auto-merge.outputs.merge_sha || '' }}
+    steps:
+      - name: Verify required checks and squash-merge PR
+        id: auto-merge
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+        run: |
+          set -euo pipefail
+
+          PR_NUMBER="$EVENT_PR_NUMBER"
+          if [ -z "$PR_NUMBER" ]; then
+            PR_NUMBER="$(gh api "repos/${REPO}/commits/${HEAD_SHA}/pulls" --jq '[.[] | select(.state == "open" and .base.ref == "main")] | .[0].number // empty')"
+          fi
+
+          if [ -z "$PR_NUMBER" ]; then
+            echo "열린 대상 PR을 찾지 못했습니다 (head_sha=${HEAD_SHA}). 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          PR_JSON=""
+          for attempt in 1 2 3; do
+            PR_JSON="$(gh pr view "$PR_NUMBER" --repo "$REPO" --json number,state,isDraft,baseRefName,headRefOid,mergeable,headRepository)"
+            PR_STATE="$(printf '%s' "$PR_JSON" | jq -r '.state')"
+            PR_MERGEABLE="$(printf '%s' "$PR_JSON" | jq -r '.mergeable')"
+            if [ "$PR_STATE" != "OPEN" ] || [ "$PR_MERGEABLE" != "UNKNOWN" ]; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "mergeable 상태가 UNKNOWN이라 재조회합니다 (${attempt}/3)..."
+              sleep 3
+            fi
+          done
+
+          HEAD_REPO="$(printf '%s' "$PR_JSON" | jq -r '.headRepository.nameWithOwner // ""')"
+          PR_STATE="$(printf '%s' "$PR_JSON" | jq -r '.state')"
+          PR_DRAFT="$(printf '%s' "$PR_JSON" | jq -r '.isDraft')"
+          PR_BASE="$(printf '%s' "$PR_JSON" | jq -r '.baseRefName')"
+          PR_HEAD_SHA="$(printf '%s' "$PR_JSON" | jq -r '.headRefOid')"
+          PR_MERGEABLE="$(printf '%s' "$PR_JSON" | jq -r '.mergeable')"
+
+          if [ "$HEAD_REPO" != "$REPO" ]; then
+            echo "외부 저장소 PR(${HEAD_REPO})은 자동 머지하지 않습니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$PR_STATE" != "OPEN" ]; then
+            echo "PR #${PR_NUMBER} 상태가 OPEN이 아닙니다 (${PR_STATE}). 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$PR_DRAFT" != "false" ]; then
+            echo "PR #${PR_NUMBER}은 Draft 상태입니다. 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$PR_BASE" != "main" ]; then
+            echo "PR #${PR_NUMBER} 대상 브랜치가 main이 아닙니다 (${PR_BASE}). 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$PR_HEAD_SHA" != "$HEAD_SHA" ]; then
+            echo "PR #${PR_NUMBER} head SHA가 변경되었습니다 (expected=${HEAD_SHA}, actual=${PR_HEAD_SHA}). 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$PR_MERGEABLE" != "MERGEABLE" ]; then
+            echo "PR #${PR_NUMBER} mergeable 상태가 MERGEABLE이 아닙니다 (${PR_MERGEABLE}). 건너뜁니다."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CHECKS_JSON="$(gh api "repos/${REPO}/commits/${HEAD_SHA}/check-runs?per_page=100")"
+          for required in verify audit; do
+            RESULT="$(printf '%s' "$CHECKS_JSON" | jq -r --arg name "$required" '
+              [.check_runs[] | select(.name == $name)]
+              | sort_by(.id)
+              | last
+              | if . == null then "missing"
+                elif .status != "completed" then "status:" + .status
+                elif .conclusion != "success" then "conclusion:" + (.conclusion // "null")
+                else "ok"
+                end
+            ')"
+            if [ "$RESULT" != "ok" ]; then
+              echo "필수 체크 '${required}' 미통과 (${RESULT}). 건너뜁니다."
+              echo "merged=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          echo "PR #${PR_NUMBER} (head_sha=${HEAD_SHA}) 필수 체크(verify, audit) 통과. 스쿼시 머지 실행."
+          gh pr merge "$PR_NUMBER" --repo "$REPO" --squash --delete-branch --match-head-commit "$HEAD_SHA"
+
+          MERGE_SHA="$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.merge_commit_sha // empty')"
+          if [ -z "$MERGE_SHA" ]; then
+            echo "::error::PR #${PR_NUMBER} 머지 커밋 SHA를 조회하지 못했습니다."
+            exit 1
+          fi
+
+          echo "PR #${PR_NUMBER} 머지 완료 (merge_sha=${MERGE_SHA})."
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          echo "merge_sha=$MERGE_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: merge
+    if: ${{ needs.merge.outputs.merged == 'true' && needs.merge.outputs.merge_sha != '' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.merge.outputs.merge_sha }}
+    secrets: inherit
