@@ -70,7 +70,7 @@ function makeCounts(
 describe("feedViewSync URL serialization & parsing", () => {
   it("serializes active category, search query, and item while omitting defaults", () => {
     expect(
-      buildFeedUrl("https://maplepatch.yunyun.page/", {
+      buildFeedUrl("https://maplecore.yunyun.page/", {
         category: "all",
         query: "",
         expandedItemId: null,
@@ -78,7 +78,7 @@ describe("feedViewSync URL serialization & parsing", () => {
     ).toBe("/");
 
     expect(
-      buildFeedUrl("https://maplepatch.yunyun.page/", {
+      buildFeedUrl("https://maplecore.yunyun.page/", {
         category: "balance",
         query: "  메카닉  ",
         expandedItemId: "mechanic-remaster",
@@ -87,7 +87,7 @@ describe("feedViewSync URL serialization & parsing", () => {
 
     // Whitespace-only query is omitted from URL
     expect(
-      buildFeedUrl("https://maplepatch.yunyun.page/?category=balance&q=old&item=x", {
+      buildFeedUrl("https://maplecore.yunyun.page/?category=balance&q=old&item=x", {
         category: "all",
         query: "   ",
         expandedItemId: null,
@@ -98,7 +98,7 @@ describe("feedViewSync URL serialization & parsing", () => {
   it("preserves unrelated query params (including _v cache-bust) and hash", () => {
     expect(
       buildFeedUrl(
-        `https://maplepatch.yunyun.page/patches/1.2.421-live?utm_source=guild&${CACHE_BUST_PARAM}=build99#section`,
+        `https://maplecore.yunyun.page/patches/1.2.421-live?utm_source=guild&${CACHE_BUST_PARAM}=build99#section`,
         {
           category: "bm",
           query: "큐브",
@@ -112,8 +112,8 @@ describe("feedViewSync URL serialization & parsing", () => {
 
   it("is compatible with updatePoller _v cache-bust round-trip", () => {
     const filteredUrl =
-      "https://maplepatch.yunyun.page" +
-      buildFeedUrl("https://maplepatch.yunyun.page/patches/1.2.421-live", {
+      "https://maplecore.yunyun.page" +
+      buildFeedUrl("https://maplecore.yunyun.page/patches/1.2.421-live", {
         category: "balance",
         query: "아델",
         expandedItemId: "adele-patch",

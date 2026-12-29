@@ -12,7 +12,7 @@ import {
 import { PushTopicSchema, type PushTopic } from "@/lib/webPush";
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DEFAULT_BASE_URL = "https://maplepatch.yunyun.page";
+const DEFAULT_BASE_URL = "https://maplecore.yunyun.page";
 const MAX_DISPATCH_PAGES = 200;
 const DEFAULT_PAGE_LIMIT = 30;
 

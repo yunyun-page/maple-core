@@ -53,7 +53,7 @@ describe("patch index rebuild", () => {
 
   async function makeTempDir(): Promise<string> {
     const dir = await mkdtemp(
-      path.join(tmpdir(), "maple-patch-index-"),
+      path.join(tmpdir(), "maple-core-index-"),
     );
     tempDirs.push(dir);
     return dir;

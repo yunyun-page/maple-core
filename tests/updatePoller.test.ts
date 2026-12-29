@@ -28,34 +28,34 @@ function createMemoryStorage(): StorageLike {
 describe("updatePoller cache-bust URL helpers", () => {
   it("appends _v query param while preserving existing params and hash", () => {
     expect(
-      buildCacheBustUrl("https://maplepatch.yunyun.page/", "abc123"),
-    ).toBe(`https://maplepatch.yunyun.page/?${CACHE_BUST_PARAM}=abc123`);
+      buildCacheBustUrl("https://maplecore.yunyun.page/", "abc123"),
+    ).toBe(`https://maplecore.yunyun.page/?${CACHE_BUST_PARAM}=abc123`);
 
     expect(
       buildCacheBustUrl(
-        "https://maplepatch.yunyun.page/patches/1.2.209-test?foo=1#top",
+        "https://maplecore.yunyun.page/patches/1.2.209-test?foo=1#top",
         "def456",
       ),
     ).toBe(
-      `https://maplepatch.yunyun.page/patches/1.2.209-test?foo=1&${CACHE_BUST_PARAM}=def456#top`,
+      `https://maplecore.yunyun.page/patches/1.2.209-test?foo=1&${CACHE_BUST_PARAM}=def456#top`,
     );
   });
 
   it("strips _v query param and returns null when absent", () => {
     expect(
       stripCacheBustParam(
-        `https://maplepatch.yunyun.page/patches/1.2.209-test?${CACHE_BUST_PARAM}=abc123`,
+        `https://maplecore.yunyun.page/patches/1.2.209-test?${CACHE_BUST_PARAM}=abc123`,
       ),
     ).toBe("/patches/1.2.209-test");
 
     expect(
       stripCacheBustParam(
-        `https://maplepatch.yunyun.page/patches/1.2.209-test?foo=1&${CACHE_BUST_PARAM}=abc123#sec`,
+        `https://maplecore.yunyun.page/patches/1.2.209-test?foo=1&${CACHE_BUST_PARAM}=abc123#sec`,
       ),
     ).toBe("/patches/1.2.209-test?foo=1#sec");
 
     expect(
-      stripCacheBustParam("https://maplepatch.yunyun.page/patches/1.2.209-test"),
+      stripCacheBustParam("https://maplecore.yunyun.page/patches/1.2.209-test"),
     ).toBeNull();
   });
 });

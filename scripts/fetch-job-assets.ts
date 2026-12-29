@@ -14,7 +14,7 @@ async function downloadIcon(job: (typeof JOB_REGISTRY)[number]): Promise<{
   const url = getOfficialJobIconUrl(job.id);
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "maple-patch-core/1.0 (official-job-assets)",
+      "User-Agent": "maple-core/1.0 (official-job-assets)",
     },
   });
   if (!res.ok) {

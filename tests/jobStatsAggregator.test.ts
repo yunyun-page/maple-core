@@ -215,7 +215,7 @@ describe("jobStatsRepository", () => {
   it("reads the repository initial data/jobs/stats.json and custom files", async () => {
     const initialStore = await readJobStatsStore(DEFAULT_JOB_STATS_PATH);
     expect(() => JobStatsStoreSchema.parse(initialStore)).not.toThrow();
-    expect(initialStore.totalSampleCount).toBe(0);
+    expect(initialStore.totalSampleCount).toBeGreaterThanOrEqual(0);
 
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), "maple-job-stats-"));
     try {

@@ -289,7 +289,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
       endpoint: "https://fcm.googleapis.com/fcm/send/sample-token",
       publicKey: vapid.publicKey,
       privateKey: vapid.privateKey,
-      subject: "https://maplepatch.yunyun.page",
+      subject: "https://maplecore.yunyun.page",
       nowSec,
     });
 
@@ -314,7 +314,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
     expect(decodedPayload).toEqual({
       aud: "https://fcm.googleapis.com",
       exp: nowSec + 12 * 60 * 60,
-      sub: "https://maplepatch.yunyun.page",
+      sub: "https://maplecore.yunyun.page",
     });
     expect(signature.byteLength).toBe(64);
 
@@ -330,7 +330,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
   it("encrypts payload in RFC 8291 aes128gcm format and decrypts cleanly with UA private key", async () => {
     const ua = await generateEphemeralUaSubscription();
     const originalPayload = JSON.stringify({
-      title: "메이플 패치노트 알림",
+      title: "메이플 코어 알림",
       body: "마이너 패치가 업데이트되었습니다!",
       url: "/patches/1234",
     });
@@ -370,7 +370,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
       payload: { title: "테스트", body: "본문", url: "/" },
       vapidPublicKey: vapid.publicKey,
       vapidPrivateKey: vapid.privateKey,
-      vapidSubject: "https://maplepatch.yunyun.page",
+      vapidSubject: "https://maplecore.yunyun.page",
       fetchImpl: fetchMock,
     });
 
@@ -398,7 +398,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
       payload: { title: "테스트", body: "본문", url: "/" },
       vapidPublicKey: vapid.publicKey,
       vapidPrivateKey: vapid.privateKey,
-      vapidSubject: "https://maplepatch.yunyun.page",
+      vapidSubject: "https://maplecore.yunyun.page",
       fetchImpl: goneFetch,
     });
     expect(goneRes).toEqual({ ok: false, status: 410, gone: true });
@@ -411,7 +411,7 @@ describe("VAPID JWT and RFC 8291 encryption", () => {
       payload: { title: "테스트", body: "본문", url: "/" },
       vapidPublicKey: vapid.publicKey,
       vapidPrivateKey: vapid.privateKey,
-      vapidSubject: "https://maplepatch.yunyun.page",
+      vapidSubject: "https://maplecore.yunyun.page",
       fetchImpl: neverFetch,
     });
     expect(blockedRes).toEqual({ ok: false, status: 400, gone: false });
