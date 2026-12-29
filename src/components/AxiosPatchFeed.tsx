@@ -575,13 +575,14 @@ export function AxiosPatchFeed({
   );
 
   // Deferred search index: never built during initial hydration while query is empty.
+  const shouldBuildSearchIndex = searchActivated || hasQuery;
   const searchIndex = useMemo(() => {
-    if (!searchActivated && !hasQuery) return null;
+    if (!shouldBuildSearchIndex) return null;
     if (fullPatch && fullRevisionMap) {
       return buildSearchIndex(fullPatch, fullRevisionMap);
     }
     return buildSearchIndex(summaryToSearchablePatch(patch), new Map());
-  }, [searchActivated, hasQuery, fullPatch, fullRevisionMap, patch]);
+  }, [shouldBuildSearchIndex, fullPatch, fullRevisionMap, patch]);
 
   const filterByCategory = useCallback(
     (next: CategoryFilter, items: readonly FeedItem[]) => {
@@ -1203,9 +1204,10 @@ export function AxiosPatchFeed({
         if (tokenizeSearchQuery(q).length === 0) {
           return byPersona.some((item) => item.id === itemId);
         }
-        const indexForFilter =
-          searchIndex ??
-          buildSearchIndex(summaryToSearchablePatch(patch), new Map());
+        const indexForFilter = buildSearchIndex(
+          summaryToSearchablePatch(patch),
+          new Map(),
+        );
         return searchItems(byPersona, q, indexForFilter).some(
           (item) => item.id === itemId,
         );
@@ -1236,7 +1238,6 @@ export function AxiosPatchFeed({
     patch,
     itemMap,
     filterByCategory,
-    searchIndex,
     categoryCounts,
     activateSearch,
   ]);

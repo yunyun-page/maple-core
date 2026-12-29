@@ -182,7 +182,7 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
         <Profiler id="AxiosPatchFeed" onRender={onFeedRender}>
           <AxiosPatchFeed
             patch={patch}
-            detailDataUrl="/patch-data/test-build/1.2.422-live.json"
+            detailDataUrl="/patch-data/test-build-search-loop/1.2.422-live.json"
           />
         </Profiler>,
       );
@@ -235,7 +235,7 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
         <Profiler id="AxiosPatchFeed" onRender={onFeedRender}>
           <AxiosPatchFeed
             patch={patch}
-            detailDataUrl="/patch-data/test-build/1.2.422-live.json"
+            detailDataUrl="/patch-data/test-build-search-loop/1.2.422-live.json"
           />
         </Profiler>,
       );
@@ -539,5 +539,85 @@ describe("AxiosPatchFeed scroll, hover, and memoization performance", () => {
     for (const id of pendingBeforeUnmount) {
       expect(cancelledRafIds).toContain(id);
     }
+  });
+
+  it("does not loop or clear the search input when typing or when fullPatch loads", async () => {
+    let resolveFetch!: (res: Response) => void;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          }),
+      ),
+    );
+
+    const patch = makePatch(10);
+    const fullPatchPayload = {
+      ...patch,
+      diff_from_prev: [],
+      items: patch.items.map((item, idx) => ({
+        ...item,
+        baseScore: 100 - idx,
+        evidence_quotes: [],
+        sources: [],
+      })),
+    };
+
+    let feedCommits = 0;
+    const onFeedRender: ProfilerOnRenderCallback = () => {
+      feedCommits += 1;
+    };
+
+    act(() => {
+      root.render(
+        <Profiler id="AxiosPatchFeed" onRender={onFeedRender}>
+          <AxiosPatchFeed
+            patch={patch}
+            detailDataUrl="/patch-data/test-build-search-unique/1.2.422-live.json"
+          />
+        </Profiler>,
+      );
+    });
+
+    const input = container.querySelector(
+      'input[type="search"]',
+    ) as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+
+    const valueSetter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    expect(valueSetter).toBeDefined();
+
+    const commitsBeforeTyping = feedCommits;
+
+    act(() => {
+      input!.focus();
+      valueSetter!.call(input!, "항목 1");
+      input!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    expect(input!.value).toBe("항목 1");
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("항목 1");
+    expect(feedCommits - commitsBeforeTyping).toBeLessThanOrEqual(6);
+
+    const commitsBeforeLoad = feedCommits;
+    await act(async () => {
+      resolveFetch(
+        new Response(JSON.stringify(fullPatchPayload), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(input!.value).toBe("항목 1");
+    expect(new URLSearchParams(window.location.search).get("q")).toBe("항목 1");
+    expect(feedCommits - commitsBeforeLoad).toBeLessThanOrEqual(6);
   });
 });
