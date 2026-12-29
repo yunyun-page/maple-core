@@ -1,8 +1,8 @@
 name: Sync Weekly Job Setup Stats
 
 on:
-  # 실행 트리거는 Cloudflare Worker 단일 Cron("5,20,35,50 * * * *")이 workflow_dispatch로 호출합니다.
-  # 매주 화요일 03:20 KST (월요일 18:20 UTC) — 공식 30일 갱신 의무 준수
+  # 실행 트리거는 Cloudflare Worker 단일 Cron("0 * * * *")이 workflow_dispatch로 호출합니다.
+  # 매주 화요일 03:00 KST (월요일 18:00 UTC) — 공식 30일 갱신 의무 준수
   workflow_dispatch:
     inputs:
       sample_per_job:

@@ -41,8 +41,8 @@ npm run ingest -- --url <URL>
 
 - CI/CD는 GitHub Actions로 일원화되어 있습니다 (`pr.yml`, `security-audit.yml`, `deploy.yml`).
 - `main` push 시 Cloudflare Workers에 자동 배포됩니다 (`.github/workflows/deploy.yml`).
-- **하이브리드 스케줄 아키텍처**: Cloudflare Worker 단일 Cron(`"5,20,35,50 * * * *"`)이 모든 스케줄 트리거를 담당합니다.
-  - 정시 푸시 알림(매일 21:05 KST, 일요일 19:05 KST): Worker `scheduled()`에서 D1 조회 + Web Push 직접 실행
+- **하이브리드 스케줄 아키텍처**: Cloudflare Worker 단일 Cron(`"0 * * * *"`)이 모든 스케줄 트리거를 담당합니다.
+  - 정시 푸시 알림(매일 21:00 KST, 일요일 19:00 KST): Worker `scheduled()`에서 D1 조회 + Web Push 직접 실행
   - 무거운 수집·분석 배치(`sync-live.yml`, `sync-test.yml`, `sync-events.yml`, `sync-job-stats.yml`): Worker `scheduled()`가 시간 분기 후 GitHub Actions `workflow_dispatch` API로 즉시 트리거
 - 라이브 반영 여부는 `https://maplecore.yunyun.page/version.json`에서 확인할 수 있습니다.
 

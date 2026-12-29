@@ -179,7 +179,7 @@ export function evaluateScheduledAlerts(
 
 /**
  * Resolves which direct Worker push task and GitHub Actions workflow dispatches
- * should run for a given single Cloudflare Cron tick (`"5,20,35,50 * * * *"`).
+ * should run for a given single Cloudflare Cron tick (`"0 * * * *"`).
  */
 export function resolveScheduledTasks(
   scheduledTimeMs: number,
@@ -189,24 +189,21 @@ export function resolveScheduledTasks(
   const hour = d.getUTCHours();
   const minute = d.getUTCMinutes();
 
-  // Daily 21:05 KST (UTC 12:05) + Sunday 19:05 KST (UTC Sun 10:05)
-  const runPushDispatch =
-    minute === 5 && (hour === 12 || (day === 0 && hour === 10));
-
-  const workflows: ScheduledWorkflowName[] = [];
-
-  if (minute === 20 || minute === 50) {
-    workflows.push("sync-live.yml");
+  if (minute !== 0) {
+    return { runPushDispatch: false, workflows: [] };
   }
-  if (minute === 35) {
-    workflows.push("sync-test.yml");
-  }
-  // Every 3 hours at :05 UTC (02, 05, 08, 11, 14, 17, 20, 23) — never collides with push at 10:05 / 12:05
-  if (minute === 5 && hour % 3 === 2) {
+
+  // Daily 21:00 KST (UTC 12:00) + Sunday 19:00 KST (UTC Sun 10:00)
+  const runPushDispatch = hour === 12 || (day === 0 && hour === 10);
+
+  const workflows: ScheduledWorkflowName[] = ["sync-live.yml", "sync-test.yml"];
+
+  // Every 3 hours at :00 UTC (02, 05, 08, 11, 14, 17, 20, 23) — never collides with push at 10:00 / 12:00
+  if (hour % 3 === 2) {
     workflows.push("sync-events.yml");
   }
-  // Weekly Tuesday 03:20 KST (Monday 18:20 UTC)
-  if (day === 1 && hour === 18 && minute === 20) {
+  // Weekly Tuesday 03:00 KST (Monday 18:00 UTC)
+  if (day === 1 && hour === 18) {
     workflows.push("sync-job-stats.yml");
   }
 
