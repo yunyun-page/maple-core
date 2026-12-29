@@ -16,6 +16,11 @@ import {
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+  compileSearchQuery,
+  createTextSearchFields,
+  scoreSearchFields,
+} from "@/algorithms/search";
+import {
   computeEventStatusAndDday,
   parseKstDeadlineMs,
   sortEventsByUrgency,
@@ -843,25 +848,29 @@ export function EventsHub({ store }: EventsHubProps) {
   }, [categoryScoped]);
 
   const visibleEvents = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const compiledQuery = compileSearchQuery(query);
+    const hasQuery = compiledQuery.primary.length > 0;
     const filtered = categoryScoped
       .filter(({ info }) => info.status === filter)
       .filter(({ event }) => {
-        if (!normalized) return true;
-        const haystack = [
-          event.title,
-          ...event.summaryLines,
-          ...(event.tasks ?? []),
-          ...(event.specRewards ?? []),
-          ...(event.cosmeticRewards ?? []),
-          ...(event.rewards ?? []),
-          event.costSummary ?? "",
-          ...event.requirements,
-          event.exchangeEvidence ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(normalized);
+        if (!hasQuery) return true;
+        const fields = createTextSearchFields([
+          { weight: 100, highPrecision: true, texts: [event.title] },
+          {
+            weight: 35,
+            texts: [
+              ...event.summaryLines,
+              ...(event.tasks ?? []),
+              ...(event.specRewards ?? []),
+              ...(event.cosmeticRewards ?? []),
+              ...(event.rewards ?? []),
+              event.costSummary ?? "",
+              ...event.requirements,
+              event.exchangeEvidence ?? "",
+            ],
+          },
+        ]);
+        return scoreSearchFields(fields, compiledQuery) > 0;
       })
       .map((entry) => entry.event);
     return sortEventsByUrgency(filtered, nowMs);

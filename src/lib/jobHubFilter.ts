@@ -1,3 +1,8 @@
+import {
+  compileSearchQuery,
+  createTextSearchFields,
+  scoreSearchFields,
+} from "@/algorithms/search";
 import type {
   JobMeta,
   JobRole,
@@ -36,14 +41,6 @@ export interface PartitionedJobsResult {
   unchanged: JobMeta[];
 }
 
-function normalizeSearchText(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-function compactSearchText(value: string): string {
-  return value.toLowerCase().replace(/[\s()·,./-]+/g, "");
-}
-
 function isUnfiltered(value: string): boolean {
   const trimmed = value.trim();
   return trimmed === "" || trimmed === ALL_FILTER_VALUE || trimmed === "전체";
@@ -55,8 +52,8 @@ export function filterJobsForHub({
   branch,
   role,
 }: FilterJobsParams): JobMeta[] {
-  const normalizedQuery = normalizeSearchText(query);
-  const compactQuery = compactSearchText(query);
+  const compiledQuery = compileSearchQuery(query);
+  const hasQuery = compiledQuery.primary.length > 0;
   const shouldFilterBranch = !isUnfiltered(branch);
   const shouldFilterRole = !isUnfiltered(role);
 
@@ -67,24 +64,18 @@ export function filterJobsForHub({
     if (shouldFilterRole && job.role !== role) {
       return false;
     }
-    if (!normalizedQuery) {
+    if (!hasQuery) {
       return true;
     }
 
-    const candidates = [job.name, job.slug, ...job.aliases];
-    return candidates.some((candidate) => {
-      const lower = candidate.toLowerCase();
-      if (lower.includes(normalizedQuery)) {
-        return true;
-      }
-      if (
-        compactQuery.length > 0 &&
-        compactSearchText(candidate).includes(compactQuery)
-      ) {
-        return true;
-      }
-      return false;
-    });
+    const fields = createTextSearchFields([
+      {
+        weight: 100,
+        highPrecision: true,
+        texts: [job.name, job.slug, ...job.aliases],
+      },
+    ]);
+    return scoreSearchFields(fields, compiledQuery) > 0;
   });
 }
 

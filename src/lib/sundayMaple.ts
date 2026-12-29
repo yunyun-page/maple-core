@@ -1,3 +1,8 @@
+import {
+  compileSearchQuery,
+  createTextSearchFields,
+  scoreSearchFields,
+} from "@/algorithms/search";
 import type { MapleEventItem } from "./eventSchema";
 import { isHttpsUrl } from "./eventSchema";
 import { parseKstDeadlineMs } from "@/lib/eventUtils";
@@ -201,36 +206,30 @@ export function partitionSundayEvents(
   return { featured, archived, all };
 }
 
-function matchesSundayQuery(
-  value: string | null | undefined,
-  query: string,
-): boolean {
-  return typeof value === "string" && value.toLowerCase().includes(query);
-}
-
 export function filterSundayArchive(
   events: readonly MapleEventItem[],
   query: string,
 ): MapleEventItem[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...events];
+  const compiledQuery = compileSearchQuery(query);
+  if (compiledQuery.primary.length === 0) return [...events];
   return events.filter((event) => {
-    if (
-      matchesSundayQuery(event.title, q) ||
-      matchesSundayQuery(event.publishedAt, q) ||
-      matchesSundayQuery(event.eventStart ?? "", q)
-    ) {
-      return true;
-    }
-    const lists = [
-      event.summaryLines,
-      event.tasks,
-      event.specRewards,
-      event.cosmeticRewards,
-      event.requirements,
-    ];
-    return lists.some((list) =>
-      (list ?? []).some((item) => matchesSundayQuery(item, q)),
-    );
+    const fields = createTextSearchFields([
+      {
+        weight: 100,
+        highPrecision: true,
+        texts: [event.title, event.publishedAt, event.eventStart ?? ""],
+      },
+      {
+        weight: 35,
+        texts: [
+          ...event.summaryLines,
+          ...(event.tasks ?? []),
+          ...(event.specRewards ?? []),
+          ...(event.cosmeticRewards ?? []),
+          ...event.requirements,
+        ],
+      },
+    ]);
+    return scoreSearchFields(fields, compiledQuery) > 0;
   });
 }

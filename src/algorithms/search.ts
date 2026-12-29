@@ -12,20 +12,234 @@ import type { ResolvedItemRevision } from "./revisions";
 import type { PatchSummary } from "../lib/schema";
 
 /**
- * Client-side patch search: whitespace-insensitive multi-token AND matching
- * over weighted fields, bounded Hangul choseong (initial jamo) matching, and a
- * curated MapleStory job/domain synonym map. All pure functions — the index is
- * precomputed once per patch and matching is a substring scan.
+ * Client-side patch search: whitespace-tolerant multi-token AND matching
+ * over weighted fields, bounded Hangul choseong (initial jamo) matching,
+ * phonetic Hangul jamo typo tolerance (Damerau-Levenshtein), compound/extra-space
+ * fallback plans, and a curated MapleStory job/domain synonym map.
  */
 
 const CHOSEONG = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const CHOSEONG_SET = new Set(Array.from(CHOSEONG));
+const JUNGSEONG = [
+  "ㅏ",
+  "ㅔ", // ㅐ -> ㅔ (phonetic canonicalization)
+  "ㅑ",
+  "ㅖ", // ㅒ -> ㅖ
+  "ㅓ",
+  "ㅔ",
+  "ㅕ",
+  "ㅖ",
+  "ㅗ",
+  "ㅗㅏ", // ㅘ
+  "ㅞ", // ㅙ -> ㅞ
+  "ㅞ", // ㅚ -> ㅞ
+  "ㅛ",
+  "ㅜ",
+  "ㅜㅓ", // ㅝ
+  "ㅞ", // ㅞ
+  "ㅜㅣ", // ㅟ
+  "ㅠ",
+  "ㅡ",
+  "ㅡㅣ", // ㅢ
+  "ㅣ",
+] as const;
+const JONGSEONG = [
+  "",
+  "ㄱ",
+  "ㄲ",
+  "ㄱㅅ", // ㄳ
+  "ㄴ",
+  "ㄴㅈ", // ㄵ
+  "ㄴㅎ", // ㄶ
+  "ㄷ",
+  "ㄹ",
+  "ㄹㄱ", // ㄺ
+  "ㄹㅁ", // ㄻ
+  "ㄹㅂ", // ㄼ
+  "ㄹㅅ", // ㄽ
+  "ㄹㅌ", // ㄾ
+  "ㄹㅍ", // ㄿ
+  "ㄹㅎ", // ㅀ
+  "ㅁ",
+  "ㅂ",
+  "ㅂㅅ", // ㅄ
+  "ㅅ",
+  "ㅆ",
+  "ㅇ",
+  "ㅈ",
+  "ㅊ",
+  "ㅋ",
+  "ㅌ",
+  "ㅍ",
+  "ㅎ",
+] as const;
+const STANDALONE_JAMO_CANONICAL: Record<string, string> = {
+  ㅐ: "ㅔ",
+  ㅒ: "ㅖ",
+  ㅙ: "ㅞ",
+  ㅚ: "ㅞ",
+  ㅘ: "ㅗㅏ",
+  ㅝ: "ㅜㅓ",
+  ㅟ: "ㅜㅣ",
+  ㅢ: "ㅡㅣ",
+  ㄳ: "ㄱㅅ",
+  ㄵ: "ㄴㅈ",
+  ㄶ: "ㄴㅎ",
+  ㄺ: "ㄹㄱ",
+  ㄻ: "ㄹㅁ",
+  ㄼ: "ㄹㅂ",
+  ㄽ: "ㄹㅅ",
+  ㄾ: "ㄹㅌ",
+  ㄿ: "ㄹㅍ",
+  ㅀ: "ㄹㅎ",
+  ㅄ: "ㅂㅅ",
+};
+const PURE_ASCII_RE = /^[a-z0-9]+$/;
+const SEPARATOR_SPLIT_RE = /[\s·,\./\-()\[\]{}'"'‘’“”~:;!?]+/;
 
 /** Lowercase, normalize Roman numerals to Arabic, and strip whitespace / common separators. */
 export function normalizeSearchText(text: string): string {
   return normalizeRomanNumerals(text)
     .toLowerCase()
     .replace(/[\s·,\./\-()\[\]{}'"'‘’“”~:;!?]/g, "");
+}
+
+/**
+ * Decompose Hangul syllables into phonetic jamo sequence with vowel canonicalization
+ * (ㅐ≡ㅔ, ㅒ≡ㅖ, ㅙ≡ㅚ≡ㅞ) and compound vowel/final expansion. Keeps ASCII alphanumerics.
+ * E.g. "스탯" & "스텟" both -> "ㅅㅡㅌㅔㅅ".
+ */
+export function decomposeHangulJamo(text: string): string {
+  const norm = normalizeSearchText(text);
+  let out = "";
+  for (let i = 0; i < norm.length; i++) {
+    const ch = norm[i];
+    const code = norm.charCodeAt(i);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const s = code - 0xac00;
+      const cho = Math.floor(s / 588);
+      const jung = Math.floor((s % 588) / 28);
+      const jong = s % 28;
+      out += CHOSEONG[cho] + JUNGSEONG[jung] + JONGSEONG[jong];
+    } else if (STANDALONE_JAMO_CANONICAL[ch] !== undefined) {
+      out += STANDALONE_JAMO_CANONICAL[ch];
+    } else if (
+      (code >= 48 && code <= 57) ||
+      (code >= 97 && code <= 122) ||
+      (code >= 0x3131 && code <= 0x3163)
+    ) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * Bounded Optimal String Alignment (Damerau-Levenshtein) distance.
+ * Counts insertion, deletion, substitution, and adjacent transposition as cost 1.
+ * Returns `maxDist + 1` immediately when distance exceeds `maxDist`.
+ */
+function boundedEditDistance(a: string, b: string, maxDist: number): number {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+
+  let prevPrev = new Int32Array(lb + 1);
+  let prev = new Int32Array(lb + 1);
+  let curr = new Int32Array(lb + 1);
+
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+
+  for (let i = 1; i <= la; i++) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lb; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      let val = Math.min(
+        prev[j] + 1, // deletion
+        curr[j - 1] + 1, // insertion
+        prev[j - 1] + cost, // substitution
+      );
+      if (
+        i > 1 &&
+        j > 1 &&
+        ca === b.charCodeAt(j - 2) &&
+        a.charCodeAt(i - 2) === b.charCodeAt(j - 1)
+      ) {
+        val = Math.min(val, prevPrev[j - 2] + 1); // adjacent transposition
+      }
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prevPrev;
+    prevPrev = prev;
+    prev = curr;
+    curr = tmp;
+  }
+
+  return prev[lb] <= maxDist ? prev[lb] : maxDist + 1;
+}
+
+function getFuzzyMaxDist(
+  qJamo: string,
+  pureChoseong: boolean,
+): { maxDist: number; requireSameFirst: boolean } {
+  if (pureChoseong || qJamo.length < 4) {
+    return { maxDist: -1, requireSameFirst: false };
+  }
+  const len = qJamo.length;
+  if (PURE_ASCII_RE.test(qJamo)) {
+    if (len >= 8) return { maxDist: 2, requireSameFirst: false };
+    if (len >= 5) return { maxDist: 1, requireSameFirst: false };
+    return { maxDist: 1, requireSameFirst: true }; // len === 4 (e.g. hxea -> hexa)
+  }
+  if (len >= 9) return { maxDist: 2, requireSameFirst: false };
+  if (len >= 6) return { maxDist: 1, requireSameFirst: false };
+  if (len === 5) return { maxDist: 1, requireSameFirst: true }; // 헷사 -> 헥사
+  return { maxDist: 0, requireSameFirst: false }; // len === 4: phonetic exact only
+}
+
+/**
+ * Prefix-aware fuzzy match of a query jamo string against a word (or 2-word bigram)
+ * jamo string. Returns the best distance (0..maxDist) or `maxDist + 1` if no match.
+ */
+function fuzzyMatchWordJamo(
+  qJamo: string,
+  wordJamo: string,
+  maxDist: number,
+  requireSameFirst: boolean,
+): number {
+  if (maxDist < 0 || wordJamo.length < 4) return maxDist + 1;
+  if (requireSameFirst && qJamo[0] !== wordJamo[0]) return maxDist + 1;
+
+  const qLen = qJamo.length;
+  const wLen = wordJamo.length;
+  let best = maxDist + 1;
+
+  if (Math.abs(qLen - wLen) <= maxDist) {
+    const d = boundedEditDistance(qJamo, wordJamo, maxDist);
+    if (d <= maxDist && d / Math.max(qLen, wLen) <= 0.25) {
+      best = d;
+    }
+  }
+
+  // Korean particles (보우마스터의, 스타포스를) or compound words: check prefixes
+  if (best > 1 && wLen > qLen) {
+    const minP = Math.max(4, qLen - maxDist);
+    const maxP = Math.min(wLen, qLen + maxDist);
+    for (let pLen = minP; pLen <= maxP; pLen++) {
+      const prefix = wordJamo.slice(0, pLen);
+      const d = boundedEditDistance(qJamo, prefix, Math.min(maxDist, best - 1));
+      if (d <= maxDist && d / Math.max(qLen, pLen) <= 0.25 && d < best) {
+        best = d;
+      }
+    }
+  }
+
+  return best;
 }
 
 /**
@@ -239,6 +453,18 @@ export const SEARCH_SYNONYMS: Record<string, readonly string[]> = {
   보스돌이: ["멀티월드보돌", "주간보스"],
   주보돌이: ["멀티월드보돌", "주간보스"],
   엔드스펙: ["고스펙"],
+
+  // 썬데이·이벤트·강화·보상 약어
+  몬파: ["몬스터파크", "몬파"],
+  어빌: ["어빌리티", "어빌"],
+  스파: ["스타포스"],
+  코젬: ["코어젬스톤", "코젬"],
+  아케인: ["아케인심볼", "아케인리버", "아케인"],
+  어센틱: ["어센틱심볼", "어센틱"],
+  주흔: ["주문의흔적"],
+  선데이: ["썬데이", "선데이"],
+  칠흑: ["칠흑의보스세트", "칠흑"],
+  광휘: ["광휘의보스세트", "광휘"],
 };
 
 /** Curated pure-choseong abbreviations mapped to canonical terms. */
@@ -270,6 +496,32 @@ const NORMALIZED_SYNONYMS = new Map<string, readonly string[]>(
   ),
 );
 
+interface SynonymEntry {
+  key: string;
+  keyJamo: string;
+  targets: readonly string[];
+}
+
+const SYNONYM_ENTRIES: readonly SynonymEntry[] = Array.from(
+  NORMALIZED_SYNONYMS.entries(),
+).map(([key, targets]) => ({
+  key,
+  keyJamo: decomposeHangulJamo(key),
+  targets,
+}));
+
+const SYNONYM_KEYS_BY_JAMO = new Map<string, string[]>();
+for (const entry of SYNONYM_ENTRIES) {
+  if (!entry.keyJamo) continue;
+  const list = SYNONYM_KEYS_BY_JAMO.get(entry.keyJamo);
+  if (list) list.push(entry.key);
+  else SYNONYM_KEYS_BY_JAMO.set(entry.keyJamo, [entry.key]);
+}
+
+const SORTED_SYNONYM_KEYS = [...NORMALIZED_SYNONYMS.keys()]
+  .filter((k) => k.length >= 2)
+  .sort((a, b) => b.length - a.length);
+
 const NORMALIZED_CHOSEONG_ALIASES = new Map<string, readonly string[]>(
   Object.entries(CHOSEONG_ALIASES).map(
     ([k, list]): [string, readonly string[]] => [
@@ -296,12 +548,16 @@ export interface SearchField {
   weight: number;
   /** Normalized text (lowercase, separators stripped). */
   text: string;
+  /** Phonetic Hangul jamo decomposition of `text`. */
+  jamo: string;
   /** Choseong decomposition of the same text. */
   choseong: string;
   /** True for short, high-precision fields (title, job, skill). */
   highPrecision: boolean;
   /** Per-word choseong strings (populated only for highPrecision fields). */
   wordChoseongs: string[];
+  /** Deduplicated word and adjacent 2-word bigram jamo strings (len >= 4). */
+  wordJamos: string[];
 }
 
 export interface SearchIndexEntry {
@@ -312,6 +568,23 @@ export interface SearchIndexEntry {
 }
 
 export type SearchIndex = Map<string, SearchIndexEntry>;
+
+function collectWordJamos(rawJoined: string): string[] {
+  const words = rawJoined
+    .split(SEPARATOR_SPLIT_RE)
+    .map(normalizeSearchText)
+    .filter(Boolean);
+  const seen = new Set<string>();
+  for (let i = 0; i < words.length; i++) {
+    const wj = decomposeHangulJamo(words[i]);
+    if (wj.length >= 4) seen.add(wj);
+    if (i + 1 < words.length) {
+      const bi = decomposeHangulJamo(words[i] + words[i + 1]);
+      if (bi.length >= 4 && bi.length <= 40) seen.add(bi);
+    }
+  }
+  return [...seen];
+}
 
 function addField(
   fields: SearchField[],
@@ -324,18 +597,38 @@ function addField(
   if (!text) return "";
   const wordChoseongs = highPrecision
     ? joined
-        .split(/[\s·,\./\-()\[\]{}'"'‘’“”~:;!?]+/)
+        .split(SEPARATOR_SPLIT_RE)
         .map(decomposeChoseong)
         .filter((w) => w.length >= 2)
     : [];
   fields.push({
     weight,
     text,
+    jamo: decomposeHangulJamo(text),
     choseong: decomposeChoseong(joined),
     highPrecision,
     wordChoseongs,
+    wordJamos: collectWordJamos(joined),
   });
   return text;
+}
+
+/**
+ * Create weighted SearchField entries from arbitrary text groups.
+ * Shared across Patch feed, Events hub, Sunday Maple archive, and Jobs hub.
+ */
+export function createTextSearchFields(
+  groups: ReadonlyArray<{
+    weight: number;
+    highPrecision?: boolean;
+    texts: ReadonlyArray<string | null | undefined>;
+  }>,
+): SearchField[] {
+  const fields: SearchField[] = [];
+  for (const group of groups) {
+    addField(fields, group.weight, Boolean(group.highPrecision), ...group.texts);
+  }
+  return fields;
 }
 
 /**
@@ -450,13 +743,77 @@ export function buildSearchIndex(
 
 interface CompiledQueryToken {
   raw: string;
+  jamo: string;
+  fuzzyMaxDist: number;
+  requireSameFirst: boolean;
   synonyms: readonly string[] | undefined;
+  phoneticSynonyms: readonly string[];
+  fuzzySynonyms1: readonly string[];
+  fuzzySynonyms2: readonly string[];
   isPureChoseong: boolean;
   aliasTargets: readonly string[] | undefined;
   mixedChoseong: string | null;
+  compoundParts: readonly CompiledQueryToken[] | null;
 }
 
-function compileQueryToken(token: string): CompiledQueryToken {
+export interface CompiledSearchQuery {
+  primary: readonly CompiledQueryToken[];
+  merged: readonly CompiledQueryToken[] | null;
+  compact: readonly CompiledQueryToken[] | null;
+  phrase: string;
+}
+
+function isKnownSynonymKey(token: string): boolean {
+  if (NORMALIZED_SYNONYMS.has(token)) return true;
+  const jamo = decomposeHangulJamo(token);
+  return Boolean(jamo && SYNONYM_KEYS_BY_JAMO.has(jamo));
+}
+
+function splitBySynonymPrefix(token: string, depth = 0): string[] | null {
+  if (depth >= 2 || token.length < 4 || NORMALIZED_SYNONYMS.has(token)) {
+    return null;
+  }
+  for (const key of SORTED_SYNONYM_KEYS) {
+    if (key.length >= token.length) continue;
+    if (token.startsWith(key)) {
+      const rest = token.slice(key.length);
+      if (rest.length >= 2) {
+        const sub = splitBySynonymPrefix(rest, depth + 1);
+        return sub ? [key, ...sub] : [key, rest];
+      }
+    }
+    if (token.endsWith(key)) {
+      const head = token.slice(0, token.length - key.length);
+      if (head.length >= 2) {
+        return [head, key];
+      }
+    }
+  }
+  return null;
+}
+
+function decomposeCompoundToken(token: string): string[] | null {
+  const digitParts = token.match(/6차|[0-9]+|[^0-9]+/g);
+  if (digitParts && digitParts.length >= 2) {
+    const out: string[] = [];
+    for (const part of digitParts) {
+      if (part === "6차" || /^[0-9]+$/.test(part)) {
+        out.push(part);
+        continue;
+      }
+      const sub = splitBySynonymPrefix(part);
+      if (sub) out.push(...sub);
+      else out.push(part);
+    }
+    return out;
+  }
+  return splitBySynonymPrefix(token);
+}
+
+function compileQueryToken(
+  token: string,
+  allowCompound = true,
+): CompiledQueryToken {
   const pureChoseong = isPureChoseong(token);
   let mixedChoseong: string | null = null;
   if (!pureChoseong && hasChoseong(token)) {
@@ -465,15 +822,146 @@ function compileQueryToken(token: string): CompiledQueryToken {
       mixedChoseong = decomposed;
     }
   }
+  const jamo = pureChoseong ? "" : decomposeHangulJamo(token);
+  const { maxDist, requireSameFirst } = getFuzzyMaxDist(jamo, pureChoseong);
+  const exactSynonyms = NORMALIZED_SYNONYMS.get(token);
+
+  const phoneticSet = new Set<string>();
+  const fuzzy1Set = new Set<string>();
+  const fuzzy2Set = new Set<string>();
+  const exactSet = new Set<string>(exactSynonyms ?? []);
+
+  if (!pureChoseong && jamo.length >= 4) {
+    for (let i = 0; i < SYNONYM_ENTRIES.length; i++) {
+      const entry = SYNONYM_ENTRIES[i];
+      if (entry.key === token) continue;
+      if (entry.keyJamo === jamo) {
+        for (const t of entry.targets) {
+          if (!exactSet.has(t)) phoneticSet.add(t);
+        }
+        continue;
+      }
+      if (maxDist >= 1 && entry.keyJamo.length >= 4) {
+        const d = boundedEditDistance(jamo, entry.keyJamo, maxDist);
+        if (
+          d <= maxDist &&
+          (!requireSameFirst || jamo[0] === entry.keyJamo[0]) &&
+          d / Math.max(jamo.length, entry.keyJamo.length) <= 0.25
+        ) {
+          const dest = d === 1 ? fuzzy1Set : fuzzy2Set;
+          for (const t of entry.targets) {
+            if (!exactSet.has(t) && !phoneticSet.has(t)) dest.add(t);
+          }
+        }
+      }
+    }
+  }
+
+  let compoundParts: CompiledQueryToken[] | null = null;
+  if (allowCompound && !pureChoseong && token.length >= 3) {
+    const parts = decomposeCompoundToken(token);
+    if (parts && parts.length >= 2) {
+      compoundParts = parts.map((p) => compileQueryToken(p, false));
+    }
+  }
+
   return {
     raw: token,
-    synonyms: NORMALIZED_SYNONYMS.get(token),
+    jamo,
+    fuzzyMaxDist: maxDist,
+    requireSameFirst,
+    synonyms: exactSynonyms,
+    phoneticSynonyms: [...phoneticSet],
+    fuzzySynonyms1: [...fuzzy1Set],
+    fuzzySynonyms2: [...fuzzy2Set],
     isPureChoseong: pureChoseong,
     aliasTargets:
       pureChoseong && token.length >= 2
         ? NORMALIZED_CHOSEONG_ALIASES.get(token)
         : undefined,
     mixedChoseong,
+    compoundParts,
+  };
+}
+
+function buildMergedTokens(rawTokens: readonly string[]): string[] | null {
+  if (rawTokens.length < 2) return null;
+  const out: string[] = [];
+  let changed = false;
+  let i = 0;
+
+  while (i < rawTokens.length) {
+    let matchedSpan = 0;
+    const maxSpan = Math.min(4, rawTokens.length - i);
+    for (let span = maxSpan; span >= 2; span--) {
+      const joined = rawTokens.slice(i, i + span).join("");
+      if (isKnownSynonymKey(joined)) {
+        out.push(joined);
+        i += span;
+        matchedSpan = span;
+        changed = true;
+        break;
+      }
+    }
+    if (matchedSpan > 0) continue;
+
+    // Merge consecutive 1-char non-digit fragments (e.g. "보 우" / "스 탯")
+    if (
+      rawTokens[i].length === 1 &&
+      !/^[0-9]$/.test(rawTokens[i]) &&
+      i + 1 < rawTokens.length &&
+      !/^[0-9]+$/.test(rawTokens[i + 1])
+    ) {
+      let end = i + 1;
+      while (
+        end < rawTokens.length &&
+        rawTokens[end].length === 1 &&
+        !/^[0-9]$/.test(rawTokens[end])
+      ) {
+        end += 1;
+      }
+      out.push(rawTokens.slice(i, end).join(""));
+      i = end;
+      changed = true;
+      continue;
+    }
+
+    out.push(rawTokens[i]);
+    i += 1;
+  }
+
+  return changed ? out : null;
+}
+
+/**
+ * Compile a raw query string once into primary, synonym-merged, and compact
+ * fallback token plans so repeated scoring over many items stays fast.
+ */
+export function compileSearchQuery(query: string): CompiledSearchQuery {
+  const rawTokens = tokenizeSearchQuery(query);
+  if (rawTokens.length === 0) {
+    return { primary: [], merged: null, compact: null, phrase: "" };
+  }
+  const primary = rawTokens.map((t) => compileQueryToken(t, true));
+  const mergedRaw = buildMergedTokens(rawTokens);
+  const compactStr = rawTokens.length >= 2 ? normalizeSearchText(query) : "";
+  const mergedKey = mergedRaw ? mergedRaw.join("\0") : "";
+  const primaryKey = rawTokens.join("\0");
+
+  const merged =
+    mergedRaw && mergedKey !== primaryKey && mergedKey !== compactStr
+      ? mergedRaw.map((t) => compileQueryToken(t, true))
+      : null;
+  const compact =
+    compactStr && compactStr !== primaryKey && compactStr !== mergedKey
+      ? [compileQueryToken(compactStr, true)]
+      : null;
+
+  return {
+    primary,
+    merged,
+    compact,
+    phrase: compactStr,
   };
 }
 
@@ -524,11 +1012,124 @@ function matchFieldWeight(token: CompiledQueryToken, field: SearchField): number
     return field.weight * 0.5;
   }
 
+  // Phonetic Hangul jamo exact substring match (e.g. 스텟 -> 스탯, 핵사 -> 헥사)
+  if (token.jamo.length >= 4 && field.jamo.includes(token.jamo)) {
+    return field.weight * 0.8;
+  }
+
+  // Phonetic synonym match (e.g. 스텟코어 -> 스탯코어)
+  for (let i = 0; i < token.phoneticSynonyms.length; i++) {
+    if (field.text.includes(token.phoneticSynonyms[i])) {
+      return field.weight * 0.75;
+    }
+  }
+
+  // Bounded Damerau-Levenshtein fuzzy match on precomputed word/bigram jamo
+  if (token.fuzzyMaxDist >= 1) {
+    let bestDist = token.fuzzyMaxDist + 1;
+    for (let i = 0; i < field.wordJamos.length; i++) {
+      const d = fuzzyMatchWordJamo(
+        token.jamo,
+        field.wordJamos[i],
+        token.fuzzyMaxDist,
+        token.requireSameFirst,
+      );
+      if (d < bestDist) {
+        bestDist = d;
+        if (bestDist === 1) break;
+      }
+    }
+    if (bestDist <= token.fuzzyMaxDist) {
+      if (bestDist === 1) return field.weight * 0.6;
+      if (bestDist === 2) return field.weight * 0.4;
+    }
+
+    for (let i = 0; i < token.fuzzySynonyms1.length; i++) {
+      if (field.text.includes(token.fuzzySynonyms1[i])) {
+        return field.weight * 0.55;
+      }
+    }
+    for (let i = 0; i < token.fuzzySynonyms2.length; i++) {
+      if (field.text.includes(token.fuzzySynonyms2[i])) {
+        return field.weight * 0.4;
+      }
+    }
+  }
+
+  return 0;
+}
+
+function bestTokenScore(
+  token: CompiledQueryToken,
+  fields: readonly SearchField[],
+): number {
+  let best = 0;
+  for (const field of fields) {
+    if (best >= field.weight) break;
+    const w = matchFieldWeight(token, field);
+    if (w > best) best = w;
+  }
+  return best;
+}
+
+function scorePlan(
+  tokens: readonly CompiledQueryToken[],
+  fields: readonly SearchField[],
+  allowCompound: boolean,
+): number {
+  let total = 0;
+  for (const token of tokens) {
+    let best = bestTokenScore(token, fields);
+    if (best === 0 && allowCompound && token.compoundParts) {
+      let partTotal = 0;
+      let allHit = true;
+      for (const part of token.compoundParts) {
+        const partScore = bestTokenScore(part, fields);
+        if (partScore === 0) {
+          allHit = false;
+          break;
+        }
+        partTotal += partScore;
+      }
+      if (allHit) {
+        best = (partTotal / token.compoundParts.length) * 0.85;
+      }
+    }
+    if (best === 0) return 0; // AND semantics: every token must hit somewhere
+    total += best;
+  }
+  return total;
+}
+
+/**
+ * Score arbitrary weighted SearchFields against a compiled query using
+ * primary -> merged-whitespace -> compact-whitespace fallback plans.
+ * Returns 0 when the query does not match.
+ */
+export function scoreSearchFields(
+  fields: readonly SearchField[],
+  compiledQuery: CompiledSearchQuery,
+): number {
+  if (compiledQuery.primary.length === 0) return 1;
+  const primaryScore = scorePlan(compiledQuery.primary, fields, true);
+  if (primaryScore > 0) return primaryScore;
+
+  if (compiledQuery.merged) {
+    const mergedScore = scorePlan(compiledQuery.merged, fields, true);
+    if (mergedScore > 0) return mergedScore * 0.9;
+  }
+
+  if (compiledQuery.compact) {
+    const compactScore = scorePlan(compiledQuery.compact, fields, true);
+    if (compactScore > 0) return compactScore * 0.85;
+  }
+
   return 0;
 }
 
 /**
- * Filter items by multi-token AND matching and rank by weighted score
+ * Filter items by multi-token AND matching (with Hangul jamo typo tolerance
+ * and extra/omitted whitespace fallbacks) and rank by weighted score
  * (title matches first), falling back to the incoming order on ties.
  * An empty query returns the items in their original order.
  */
@@ -537,32 +1138,21 @@ export function searchItems<T extends { id: string }>(
   query: string,
   index: SearchIndex,
 ): T[] {
-  const tokens = tokenizeSearchQuery(query);
-  if (tokens.length === 0) return [...items];
+  const compiled = compileSearchQuery(query);
+  if (compiled.primary.length === 0) return [...items];
 
-  const compiledTokens = tokens.map(compileQueryToken);
-  const phrase = tokens.length >= 2 ? normalizeSearchText(query) : "";
   const scored: Array<{ item: T; score: number; order: number }> = [];
 
   items.forEach((item, order) => {
     const entry = index.get(item.id);
     if (!entry) return;
 
-    let total = 0;
-    for (const token of compiledTokens) {
-      let best = 0;
-      for (const field of entry.fields) {
-        if (best >= field.weight) break;
-        const w = matchFieldWeight(token, field);
-        if (w > best) best = w;
-      }
-      if (best === 0) return; // AND semantics: every token must hit somewhere
-      total += best;
-    }
+    let total = scoreSearchFields(entry.fields, compiled);
+    if (total === 0) return;
 
-    if (phrase) {
-      if (entry.title.includes(phrase)) total += 40;
-      if (entry.summary.includes(phrase)) total += 15;
+    if (compiled.phrase) {
+      if (entry.title.includes(compiled.phrase)) total += 40;
+      if (entry.summary.includes(compiled.phrase)) total += 15;
     }
 
     scored.push({ item, score: total, order });

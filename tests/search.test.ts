@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildSearchIndex,
   decomposeChoseong,
+  decomposeHangulJamo,
   expandSearchSynonyms,
   normalizeSearchText,
   searchItems,
@@ -630,5 +631,92 @@ describe("searchItems", () => {
       const results = searchItems(hexaItems, q, hexaIndex).map((i) => i.id);
       expect(results[0]).toBe("hexa-stat-4");
     }
+  });
+
+  it("handles Korean phonetic vowels, jamo typos, and Damerau transpositions", () => {
+    expect(decomposeHangulJamo("스탯")).toBe(decomposeHangulJamo("스텟"));
+    expect(decomposeHangulJamo("헥사")).toBe(decomposeHangulJamo("핵사"));
+
+    const typoItems = [
+      makeItem({ id: "hexa-4", title: "HEXA 스탯 코어 4 개방" }),
+      makeItem({ id: "bow", title: "보우마스터 스킬 조정" }),
+      makeItem({ id: "arch", title: "아크메이지(불,독) 개선" }),
+      makeItem({ id: "dual", title: "듀얼블레이드 개선" }),
+      makeItem({ id: "ev", title: "신규 이벤트 안내" }),
+      makeItem({ id: "gene", title: "제네시스 패스 출시" }),
+      makeItem({ id: "da", title: "데몬어벤져 스킬 변경" }),
+      makeItem({ id: "crystal", title: "강렬한 힘의 결정 개편" }),
+    ];
+    const typoIndex = buildSearchIndex(makePatch(typoItems), new Map());
+
+    // Phonetic vowel canonicalization (dist 0)
+    expect(searchItems(typoItems, "스텟코어", typoIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(typoItems, "핵사", typoIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(typoItems, "아크매이지", typoIndex).map((i) => i.id)).toContain("arch");
+    expect(searchItems(typoItems, "듀얼블래이드", typoIndex).map((i) => i.id)).toContain("dual");
+    expect(searchItems(typoItems, "이밴트", typoIndex).map((i) => i.id)).toContain("ev");
+    expect(searchItems(typoItems, "제네페스", typoIndex).map((i) => i.id)).toContain("gene");
+
+    // 1-jamo and 2-jamo typos / IME spill / ASCII transposition
+    expect(searchItems(typoItems, "헷사코어", typoIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(typoItems, "햇사 4", typoIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(typoItems, "보우마스타", typoIndex).map((i) => i.id)).toContain("bow");
+    expect(searchItems(typoItems, "보우마슽어", typoIndex).map((i) => i.id)).toContain("bow");
+    expect(searchItems(typoItems, "데몬어벤저", typoIndex).map((i) => i.id)).toContain("da");
+    expect(searchItems(typoItems, "결전석", typoIndex).map((i) => i.id)).toContain("crystal");
+    expect(searchItems(typoItems, "보우마쓰타", typoIndex).map((i) => i.id)).toContain("bow");
+    expect(searchItems(typoItems, "hxea", typoIndex).map((i) => i.id)).toContain("hexa-4");
+  });
+
+  it("handles extra whitespace inside words/synonyms and omitted spaces between words/numbers", () => {
+    const wsItems = [
+      makeItem({ id: "hexa-4", title: "HEXA 스탯 코어 4 개방", summary: "6차 HEXA 스탯 코어 4" }),
+      makeItem({ id: "bow", title: "보우마스터 스킬 조정", persona_impacts: [{ group: "job_specific", job: "보우마스터", impact: "nerf", reason: "계수 하향" }] }),
+      makeItem({ id: "crystal-nerf", title: "강렬한 힘의 결정 수익 하향", persona_impacts: [{ group: "multi_world_boss", impact: "nerf", reason: "결정석 가격 하락" }] }),
+      makeItem({ id: "newbie-buff", title: "초반 성장 개편", persona_impacts: [{ group: "low_spec", impact: "buff", reason: "저스펙 상향" }] }),
+      makeItem({ id: "ba-mepo", title: "블루 아카이브 코디 컬렉션", warnings: ["메포 불가"] }),
+    ];
+    const wsIndex = buildSearchIndex(makePatch(wsItems), new Map());
+
+    // Extra spaces inside words / synonyms
+    expect(searchItems(wsItems, "결 정 석", wsIndex).map((i) => i.id)).toContain("crystal-nerf");
+    expect(searchItems(wsItems, "결 정 석 너프", wsIndex).map((i) => i.id)).toContain("crystal-nerf");
+    expect(searchItems(wsItems, "헥 사 4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "헥 사 코 어 4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "보우 마스 터", wsIndex).map((i) => i.id)).toContain("bow");
+    expect(searchItems(wsItems, "보 마", wsIndex).map((i) => i.id)).toContain("bow");
+
+    // Omitted spaces between words / numbers / synonyms
+    expect(searchItems(wsItems, "헥사4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "헥사코어4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "헷사코어4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "6차코어4", wsIndex).map((i) => i.id)).toContain("hexa-4");
+    expect(searchItems(wsItems, "보마너프", wsIndex).map((i) => i.id)).toContain("bow");
+    expect(searchItems(wsItems, "뉴비버프", wsIndex).map((i) => i.id)).toContain("newbie-buff");
+    expect(searchItems(wsItems, "블아메포", wsIndex).map((i) => i.id)).toContain("ba-mepo");
+  });
+
+  it("prevents short-word false positives and keeps exact matches ranked above typo matches", () => {
+    const guardItems = [
+      makeItem({ id: "mepo-only", title: "메이플포인트 상품 안내", warnings: ["메포 사용 가능"] }),
+      makeItem({ id: "buff-only", title: "성장 지원 개편", persona_impacts: [{ group: "all", impact: "buff", reason: "상향" }] }),
+      makeItem({ id: "kaling-only", title: "카링 보스 난이도 조정" }),
+    ];
+    const guardIndex = buildSearchIndex(makePatch(guardItems), new Map());
+
+    expect(searchItems(guardItems, "메소", guardIndex)).toEqual([]);
+    expect(searchItems(guardItems, "버그", guardIndex)).toEqual([]);
+    expect(searchItems(guardItems, "카인", guardIndex)).toEqual([]);
+    expect(searchItems(guardItems, "존재하지않는토큰", guardIndex)).toEqual([]);
+
+    const rankItems = [
+      makeItem({ id: "typo", title: "보우마스터 스킬 개편" }),
+      makeItem({ id: "exact", title: "보우마스타 안내" }),
+    ];
+    const rankIndex = buildSearchIndex(makePatch(rankItems), new Map());
+    expect(searchItems(rankItems, "보우마스타", rankIndex).map((i) => i.id)).toEqual([
+      "exact",
+      "typo",
+    ]);
   });
 });
