@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -120,18 +120,32 @@ describe("workflow SHA guards", () => {
     expect(minuteField).not.toBe("0");
   });
 
-  it("sync workflows avoid congested minute-0 cron schedules and use 6-hour fallbacks backed by Cloudflare Cron Triggers", () => {
-    expect(syncLive).not.toMatch(/cron:\s*"0\s/);
-    expect(syncTest).not.toMatch(/cron:\s*"0\s/);
-    expect(syncLive).toContain('cron: "17 */6 * * *"');
-    expect(syncTest).toContain('cron: "37 */6 * * *"');
+  it("uses a single Cloudflare Cron hybrid scheduler while sync workflows run on workflow_dispatch only", () => {
+    expect(
+      existsSync(path.join(process.cwd(), ".github/workflows/dispatch-push.yml")),
+    ).toBe(false);
+
+    for (const name of [
+      "sync-live.yml",
+      "sync-test.yml",
+      "sync-events.yml",
+      "sync-job-stats.yml",
+    ]) {
+      const wf = readWorkflow(name);
+      expect(wf).toContain("workflow_dispatch:");
+      expect(wf).not.toMatch(/^\s*schedule:/m);
+    }
 
     const wranglerConfig = readFileSync(
       path.join(process.cwd(), "wrangler.jsonc"),
       "utf-8",
     );
-    expect(wranglerConfig).toContain('"17,47 * * * *"');
-    expect(wranglerConfig).toContain('"7,37 * * * *"');
+    expect(wranglerConfig).toContain('"5,20,35,50 * * * *"');
+
+    expect(deploy).not.toContain("wrangler secret bulk");
+    expect(deploy).not.toContain("VAPID_PRIVATE_KEY");
+    expect(deploy).not.toContain("INTERNAL_NOTIFY_SECRET");
+    expect(deploy).not.toContain("GITHUB_DISPATCH_TOKEN");
   });
 
   it("reusable sync persists Cloudflare 403 consecutive block streak via Node 24 cache actions", () => {

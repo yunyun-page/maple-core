@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONTENT_SECURITY_POLICY } from "@/lib/csp";
-import worker, { type ScheduledController } from "@/worker";
+import worker, {
+  MissingDispatchTokenError,
+  type ExecutionContext,
+  type ScheduledController,
+} from "@/worker";
+import { resolveScheduledTasks } from "@/lib/pushScheduler";
 import {
   collectInlineScriptHashes,
   extractInlineScriptHashesFromHtml,
@@ -53,11 +58,18 @@ function createMockEnv(overrides?: { GITHUB_DISPATCH_TOKEN?: string }) {
   };
 }
 
-function createScheduledController(cron: string): ScheduledController {
+function createScheduledController(isoTime: string): ScheduledController {
   return {
-    cron,
-    scheduledTime: Date.parse("2026-12-20T00:17:00Z"),
+    cron: "5,20,35,50 * * * *",
+    scheduledTime: Date.parse(isoTime),
     noRetry: vi.fn(),
+  };
+}
+
+function createExecutionContext(): ExecutionContext {
+  return {
+    waitUntil: vi.fn(),
+    passThroughOnException: vi.fn(),
   };
 }
 
@@ -325,137 +337,114 @@ describe("build-time CSP hash synchronization helpers", () => {
   });
 });
 
-describe("Cloudflare Worker scheduled cron dispatch", () => {
+describe("resolveScheduledTasks (single Cloudflare Cron dispatcher)", () => {
+  it("routes every scheduled slot cleanly without colliding push and event sync", () => {
+    // Daily 21:05 KST = 12:05 UTC (Wednesday)
+    expect(resolveScheduledTasks(Date.parse("2026-12-30T12:05:00Z"))).toEqual({
+      runPushDispatch: true,
+      workflows: [],
+    });
+
+    // Sunday 19:05 KST = 10:05 UTC (Sunday)
+    expect(resolveScheduledTasks(Date.parse("2026-12-27T10:05:00Z"))).toEqual({
+      runPushDispatch: true,
+      workflows: [],
+    });
+
+    // :20 / :50 -> sync-live.yml
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T00:20:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-live.yml"],
+    });
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T00:50:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-live.yml"],
+    });
+
+    // :35 -> sync-test.yml
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T00:35:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-test.yml"],
+    });
+
+    // Every 3h at :05 UTC (hour % 3 === 2) -> sync-events.yml
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T02:05:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-events.yml"],
+    });
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T11:05:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-events.yml"],
+    });
+
+    // Tuesday 03:20 KST = Monday 18:20 UTC -> sync-live.yml + sync-job-stats.yml
+    expect(resolveScheduledTasks(Date.parse("2026-12-28T18:20:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-live.yml", "sync-job-stats.yml"],
+    });
+
+    // Idle :05 slot (e.g. UTC 03:05) -> no-op
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T03:05:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: [],
+    });
+  });
+});
+
+describe("Cloudflare Worker hybrid scheduled handler", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("dispatches sync-live.yml on main for the 17,47 cron when no active runs exist", async () => {
-    const fetchMock = vi.fn(
-      async (input: string | URL | Request, _init?: RequestInit) => {
-        const url = typeof input === "string" ? input : input.toString();
-        if (url.includes("/runs?")) {
-          return new Response(
-            JSON.stringify({ total_count: 0, workflow_runs: [] }),
-            {
-              status: 200,
-              headers: { "Content-Type": "application/json" },
-            },
-          );
-        }
-        if (url.endsWith("/dispatches")) {
-          return new Response(null, { status: 204 });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      },
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_live" });
-    await worker.scheduled(createScheduledController("17,47 * * * *"), env);
-
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(fetchMock.mock.calls[0][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/runs?status=in_progress&per_page=1",
-    );
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/runs?status=queued&per_page=1",
-    );
-    expect(fetchMock.mock.calls[2][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/dispatches",
-    );
-    const dispatchInit = fetchMock.mock.calls[2][1];
-    expect(dispatchInit?.method).toBe("POST");
-    expect(dispatchInit?.body).toBe(JSON.stringify({ ref: "main" }));
-    expect(dispatchInit?.headers).toMatchObject({
-      Authorization: "Bearer ghp_test_live",
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-    });
-
-    expect(logSpy).toHaveBeenCalledTimes(1);
-    const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      event: "cron_dispatch",
-      cron: "17,47 * * * *",
-      workflow: "sync-live.yml",
-      activeRunCheck: "none",
-      activeRunStatus: 200,
-      dispatchStatus: 204,
-      outcome: "dispatched",
-    });
-  });
-
-  it("dispatches sync-test.yml on main for the 7,37 cron when no active runs exist", async () => {
+  it("dispatches sync-live.yml via ctx.waitUntil when no active runs exist", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.includes("/runs?")) {
         return new Response(
           JSON.stringify({ total_count: 0, workflow_runs: [] }),
-          { status: 200 },
+          { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
-      return new Response(null, { status: 204 });
+      if (url.endsWith("/dispatches")) {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
-    await worker.scheduled(createScheduledController("7,37 * * * *"), env);
+    const ctx = createExecutionContext();
+    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_live" });
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:20:00Z"),
+      env,
+      ctx,
+    );
 
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[2][0]).toBe(
-      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-test.yml/dispatches",
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/dispatches",
     );
-    const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "7,37 * * * *",
-      workflow: "sync-test.yml",
-      activeRunCheck: "none",
-      dispatchStatus: 204,
+    expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toMatchObject({
+      event: "cron_dispatch",
+      workflow: "sync-live.yml",
       outcome: "dispatched",
     });
   });
 
-  it("skips dispatch when an in_progress run already exists", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(
-        JSON.stringify({ total_count: 1, workflow_runs: [{ id: 101 }] }),
-        { status: 200 },
-      );
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
-    await worker.scheduled(createScheduledController("17,47 * * * *"), env);
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "17,47 * * * *",
-      workflow: "sync-live.yml",
-      activeRunCheck: "active_in_progress",
-      activeRunStatus: 200,
-      dispatchStatus: null,
-      outcome: "skipped_active_run",
-    });
-  });
-
-  it("skips dispatch when a queued run already exists", async () => {
+  it("skips workflow dispatch when an active in_progress or queued run already exists", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("status=in_progress")) {
+      if (url.includes("status=queued")) {
         return new Response(
-          JSON.stringify({ total_count: 0, workflow_runs: [] }),
+          JSON.stringify({ total_count: 1, workflow_runs: [{ id: 42 }] }),
           { status: 200 },
         );
       }
       return new Response(
-        JSON.stringify({ total_count: 1, workflow_runs: [{ id: 202 }] }),
+        JSON.stringify({ total_count: 0, workflow_runs: [] }),
         { status: 200 },
       );
     });
@@ -463,137 +452,115 @@ describe("Cloudflare Worker scheduled cron dispatch", () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
     const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
-    await worker.scheduled(createScheduledController("7,37 * * * *"), env);
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:35:00Z"),
+      env,
+      createExecutionContext(),
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const parsed = JSON.parse(String(logSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "7,37 * * * *",
+    expect(JSON.parse(String(logSpy.mock.calls[0][0]))).toMatchObject({
       workflow: "sync-test.yml",
       activeRunCheck: "active_queued",
-      activeRunStatus: 200,
-      dispatchStatus: null,
       outcome: "skipped_active_run",
     });
   });
 
-  it("fails loudly with noRetry when GITHUB_DISPATCH_TOKEN is missing", async () => {
+  it("fails loudly with noRetry when GITHUB_DISPATCH_TOKEN is missing for workflow slots", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const controller = createScheduledController("17,47 * * * *");
+    const controller = createScheduledController("2026-12-29T02:05:00Z");
 
     const { env } = createMockEnv();
-    await expect(worker.scheduled(controller, env)).rejects.toThrow(
-      "GITHUB_DISPATCH_TOKEN",
-    );
+    await expect(
+      worker.scheduled(controller, env, createExecutionContext()),
+    ).rejects.toBeInstanceOf(MissingDispatchTokenError);
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(controller.noRetry).toHaveBeenCalledTimes(1);
-    expect(errorSpy).toHaveBeenCalledTimes(1);
-    const parsed = JSON.parse(String(errorSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "17,47 * * * *",
-      workflow: "sync-live.yml",
-      activeRunCheck: "skipped",
-      dispatchStatus: null,
+    expect(JSON.parse(String(errorSpy.mock.calls[0][0]))).toMatchObject({
+      workflow: "sync-events.yml",
       outcome: "missing_token",
     });
   });
 
-  it("logs warning and skips unknown cron expressions", async () => {
+  it("runs direct scheduled push evaluation on 21:05 KST without requiring GITHUB_DISPATCH_TOKEN", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    const { env } = createMockEnv(); // no GITHUB_DISPATCH_TOKEN and no D1 -> safe no-op
     await expect(
-      worker.scheduled(createScheduledController("0 * * * *"), env),
+      worker.scheduled(
+        createScheduledController("2026-12-30T12:05:00Z"),
+        env,
+        createExecutionContext(),
+      ),
     ).resolves.toBeUndefined();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    const parsed = JSON.parse(String(warnSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "0 * * * *",
-      workflow: null,
-      activeRunCheck: "skipped",
-      outcome: "unknown_cron",
-    });
   });
 
-  it("handles non-2xx GitHub active-run check responses without throwing or dispatching", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response("Bad credentials", { status: 401 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
+  it("handles non-2xx active-run check, 5xx dispatch, and network errors without throwing", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
 
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_expired" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Bad credentials", { status: 401 })),
+    );
     await expect(
-      worker.scheduled(createScheduledController("17,47 * * * *"), env),
+      worker.scheduled(
+        createScheduledController("2026-12-29T00:20:00Z"),
+        env,
+        createExecutionContext(),
+      ),
     ).resolves.toBeUndefined();
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    const parsed = JSON.parse(String(errorSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "17,47 * * * *",
-      workflow: "sync-live.yml",
-      activeRunCheck: "error",
-      activeRunStatus: 401,
-      dispatchStatus: null,
+    expect(JSON.parse(String(errorSpy.mock.calls.at(-1)?.[0]))).toMatchObject({
       outcome: "active_check_failed",
+      activeRunStatus: 401,
     });
-  });
 
-  it("handles GitHub 5xx dispatch responses without throwing", async () => {
-    const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("/runs?")) {
-        return new Response(
-          JSON.stringify({ total_count: 0, workflow_runs: [] }),
-          { status: 200 },
-        );
-      }
-      return new Response("Service Unavailable", { status: 503 });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/runs?")) {
+          return new Response(
+            JSON.stringify({ total_count: 0, workflow_runs: [] }),
+            { status: 200 },
+          );
+        }
+        return new Response("Service Unavailable", { status: 503 });
+      }),
+    );
     await expect(
-      worker.scheduled(createScheduledController("17,47 * * * *"), env),
+      worker.scheduled(
+        createScheduledController("2026-12-29T00:20:00Z"),
+        env,
+        createExecutionContext(),
+      ),
     ).resolves.toBeUndefined();
-
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    const parsed = JSON.parse(String(errorSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "17,47 * * * *",
-      workflow: "sync-live.yml",
-      activeRunCheck: "none",
-      activeRunStatus: 200,
-      dispatchStatus: 503,
+    expect(JSON.parse(String(errorSpy.mock.calls.at(-1)?.[0]))).toMatchObject({
       outcome: "dispatch_failed",
+      dispatchStatus: 503,
     });
-  });
 
-  it("catches unexpected network errors without unhandled rejections", async () => {
-    const fetchMock = vi.fn(async () => {
-      throw new TypeError("network down");
-    });
-    vi.stubGlobal("fetch", fetchMock);
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("network down");
+      }),
+    );
     await expect(
-      worker.scheduled(createScheduledController("7,37 * * * *"), env),
+      worker.scheduled(
+        createScheduledController("2026-12-29T00:35:00Z"),
+        env,
+        createExecutionContext(),
+      ),
     ).resolves.toBeUndefined();
-
-    const parsed = JSON.parse(String(errorSpy.mock.calls[0][0]));
-    expect(parsed).toMatchObject({
-      cron: "7,37 * * * *",
-      workflow: "sync-test.yml",
-      activeRunCheck: "error",
-      dispatchStatus: null,
+    expect(JSON.parse(String(errorSpy.mock.calls.at(-1)?.[0]))).toMatchObject({
       outcome: "error",
       error: "network down",
     });

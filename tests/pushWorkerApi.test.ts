@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
+  dispatchScheduledPushPayload,
   handlePushApiRequest,
   type D1DatabaseLike,
   type D1PreparedStatementLike,
@@ -7,13 +8,7 @@ import {
   type PushApiEnv,
 } from "@/lib/pushWorkerApi";
 import { base64UrlEncode } from "@/lib/webPush";
-import {
-  dispatchDiscordWebhook,
-  dispatchNotificationPaginated,
-  evaluateScheduledAlerts,
-  parseDispatchArgs,
-  type DispatchPayload,
-} from "../scripts/dispatch-push";
+import { evaluateScheduledAlerts } from "@/lib/pushScheduler";
 import type { MapleEventItem } from "@/lib/eventSchema";
 
 interface StoredSubscription {
@@ -225,7 +220,6 @@ function makeEnv(db: InMemoryPushD1): PushApiEnv {
     VAPID_PUBLIC_KEY: vapidPublicKey,
     VAPID_PRIVATE_KEY: vapidPrivateKey,
     VAPID_SUBJECT: "https://maplecore.yunyun.page",
-    INTERNAL_NOTIFY_SECRET: "super-secret-dispatch-token",
   };
 }
 
@@ -410,8 +404,8 @@ describe("handlePushApiRequest", () => {
       env,
     );
 
-    // Unauthorized without valid secret
-    const unauthRes = await handlePushApiRequest(
+    // Internal HTTP dispatch endpoint is removed (push runs directly inside scheduled())
+    const removedRes = await handlePushApiRequest(
       makeJsonRequest("/api/internal/push-dispatch", "POST", {
         eventKey: "minor_patch:99",
         topic: "minor_patch",
@@ -420,23 +414,7 @@ describe("handlePushApiRequest", () => {
       }),
       env,
     );
-    expect(unauthRes.status).toBe(401);
-
-    const wrongTokenRes = await handlePushApiRequest(
-      makeJsonRequest(
-        "/api/internal/push-dispatch",
-        "POST",
-        {
-          eventKey: "minor_patch:99",
-          topic: "minor_patch",
-          title: "패치",
-          body: "내용",
-        },
-        { Authorization: "Bearer wrong-token" },
-      ),
-      env,
-    );
-    expect(wrongTokenRes.status).toBe(401);
+    expect(removedRes.status).toBe(404);
 
     const fetchMock = vi.fn<typeof fetch>(async (input) => {
       const target = String(input);
@@ -449,89 +427,79 @@ describe("handlePushApiRequest", () => {
     // KST 02:00 (UTC 17:00) => quiet hours active:
     // A skipped (quiet_hours), B removed (410), C skipped (topic disabled)
     const quietMs = Date.parse("2026-12-27T17:00:00Z");
-    const quietRes = await handlePushApiRequest(
-      makeJsonRequest(
-        "/api/internal/push-dispatch",
-        "POST",
-        {
-          eventKey: "minor_patch:99",
-          topic: "minor_patch",
-          title: "패치",
-          body: "내용",
-        },
-        { Authorization: `Bearer ${env.INTERNAL_NOTIFY_SECRET}` },
-      ),
+    const quietRes = await dispatchScheduledPushPayload(
       env,
-      fetchMock,
-      quietMs,
+      {
+        eventKey: "minor_patch:99",
+        topic: "minor_patch",
+        title: "패치",
+        body: "내용",
+        url: "/patches/99",
+      },
+      { fetchImpl: fetchMock, nowMs: quietMs },
     );
-    expect(quietRes.status).toBe(200);
-    expect(await quietRes.json()).toEqual({
+    expect(quietRes).toEqual({
+      eventKey: "minor_patch:99",
+      topic: "minor_patch",
+      pages: 1,
       sent: 0,
       skipped: 2,
       removed: 1,
       failed: 0,
-      nextCursor: null,
-      done: true,
+      truncated: false,
     });
     // B was cleaned up from D1
     expect(db.subscriptions.size).toBe(2);
 
     // Daytime KST 14:00 (UTC 05:00) => A receives push, C still skipped
     const daytimeMs = Date.parse("2026-12-27T05:00:00Z");
-    const dayRes = await handlePushApiRequest(
-      makeJsonRequest(
-        "/api/internal/push-dispatch",
-        "POST",
-        {
-          eventKey: "minor_patch:99",
-          topic: "minor_patch",
-          title: "패치",
-          body: "내용",
-        },
-        { Authorization: `Bearer ${env.INTERNAL_NOTIFY_SECRET}` },
-      ),
+    const dayRes = await dispatchScheduledPushPayload(
       env,
-      fetchMock,
-      daytimeMs,
+      {
+        eventKey: "minor_patch:99",
+        topic: "minor_patch",
+        title: "패치",
+        body: "내용",
+        url: "/patches/99",
+      },
+      { fetchImpl: fetchMock, nowMs: daytimeMs },
     );
-    expect(await dayRes.json()).toEqual({
+    expect(dayRes).toEqual({
+      eventKey: "minor_patch:99",
+      topic: "minor_patch",
+      pages: 1,
       sent: 1,
       skipped: 1,
       removed: 0,
       failed: 0,
-      nextCursor: null,
-      done: true,
+      truncated: false,
     });
 
     // Re-running same eventKey deduplicates A via push_deliveries
-    const dupRes = await handlePushApiRequest(
-      makeJsonRequest(
-        "/api/internal/push-dispatch",
-        "POST",
-        {
-          eventKey: "minor_patch:99",
-          topic: "minor_patch",
-          title: "패치",
-          body: "내용",
-        },
-        { Authorization: `Bearer ${env.INTERNAL_NOTIFY_SECRET}` },
-      ),
+    const dupRes = await dispatchScheduledPushPayload(
       env,
-      fetchMock,
-      daytimeMs,
+      {
+        eventKey: "minor_patch:99",
+        topic: "minor_patch",
+        title: "패치",
+        body: "내용",
+        url: "/patches/99",
+      },
+      { fetchImpl: fetchMock, nowMs: daytimeMs },
     );
-    expect(await dupRes.json()).toEqual({
+    expect(dupRes).toEqual({
+      eventKey: "minor_patch:99",
+      topic: "minor_patch",
+      pages: 1,
       sent: 0,
       skipped: 2,
       removed: 0,
       failed: 0,
-      nextCursor: null,
-      done: true,
+      truncated: false,
     });
   });
 
-  it("paginates through all subscriptions with cursor via dispatchNotificationPaginated", async () => {
+  it("paginates through all subscriptions with cursor via dispatchScheduledPushPayload", async () => {
     const db = new InMemoryPushD1();
     const env = makeEnv(db);
     const deliveredEndpoints: string[] = [];
@@ -553,29 +521,21 @@ describe("handlePushApiRequest", () => {
       return new Response("", { status: 201 });
     });
 
-    const apiBridgeFetch: typeof fetch = async (input, init) => {
-      const req = new Request(String(input), init);
-      return handlePushApiRequest(
-        req,
-        env,
-        pushServiceFetch,
-        Date.parse("2026-12-27T05:00:00Z"),
-      );
-    };
-
-    const summary = await dispatchNotificationPaginated({
-      baseUrl: "https://maplecore.yunyun.page",
-      secret: env.INTERNAL_NOTIFY_SECRET!,
-      limit: 2,
-      fetchImpl: apiBridgeFetch,
-      payload: {
+    const summary = await dispatchScheduledPushPayload(
+      env,
+      {
         eventKey: "minor_patch:paginated",
         topic: "minor_patch",
         title: "페이지네이션 테스트",
         body: "모든 구독자에게 정확히 1회 발송",
         url: "/patches/1",
       },
-    });
+      {
+        pageSize: 2,
+        fetchImpl: pushServiceFetch,
+        nowMs: Date.parse("2026-12-27T05:00:00Z"),
+      },
+    );
 
     expect(summary).toEqual({
       eventKey: "minor_patch:paginated",
@@ -591,35 +551,7 @@ describe("handlePushApiRequest", () => {
   });
 });
 
-describe("dispatch-push CLI scheduling and argument parsing", () => {
-  it("parses explicit CLI arguments and rejects incomplete explicit invocations", () => {
-    const parsed = parseDispatchArgs([
-      "--topic",
-      "minor_patch",
-      "--event-key",
-      "minor:100",
-      "--title",
-      "긴급 패치",
-      "--body",
-      "버그 수정",
-      "--url",
-      "/patches/100",
-      "--dry-run",
-    ]);
-    expect(parsed.dryRun).toBe(true);
-    expect(parsed.explicit).toEqual({
-      topic: "minor_patch",
-      eventKey: "minor:100",
-      title: "긴급 패치",
-      body: "버그 수정",
-      url: "/patches/100",
-    });
-
-    expect(() =>
-      parseDispatchArgs(["--topic", "minor_patch", "--title", "only-title"]),
-    ).toThrow();
-  });
-
+describe("pushScheduler alert evaluation", () => {
   it("evaluates event D-3/D-1, exchange D-1, weekly reset (Wed 21:00 KST), and Sunday Maple (Sun 19:00 KST)", () => {
     const sampleEvents: MapleEventItem[] = [
       {
@@ -788,67 +720,5 @@ describe("dispatch-push CLI scheduling and argument parsing", () => {
       reminder?.url === "/sunday" || reminder?.url === "/sunday/1453",
     ).toBe(true);
     expect(reminder?.url).toContain("/sunday");
-  });
-
-  it("dispatchDiscordWebhook posts formatted content with an HMAC signature header when a secret is provided", async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(null, { status: 204 }));
-    const payload: DispatchPayload = {
-      eventKey: "sunday_maple_notice:1453:hash-v1",
-      topic: "sunday_maple",
-      title: "썬데이 메이플 일요일 혜택",
-      body: "일요일 한정 황금 라이딩 혜택 안내",
-      url: "/sunday/1453",
-    };
-
-    await dispatchDiscordWebhook({
-      webhookUrl: "https://discord.com/api/webhooks/123456789/abc-token",
-      payload,
-      webhookSecret: "webhook-secret-for-tests",
-      fetchImpl,
-    });
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [calledUrl, init] = fetchImpl.mock.calls[0]!;
-    expect(String(calledUrl)).toBe("https://discord.com/api/webhooks/123456789/abc-token");
-    expect(init?.method).toBe("POST");
-
-    const headers = new Headers(init?.headers);
-    expect(headers.get("Content-Type")).toContain("application/json");
-    expect(headers.get("x-webhook-signature")).toMatch(/^sha256=[a-f0-9]{64}$/);
-
-    const parsed = JSON.parse(String(init?.body)) as { content: string };
-    expect(parsed.content).toContain(payload.title);
-    expect(parsed.content).toContain(payload.body);
-    expect(parsed.content).toContain("/sunday/1453");
-  });
-
-  it("dispatchDiscordWebhook omits the signature header when no webhookSecret is provided", async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(null, { status: 204 }));
-    const payload: DispatchPayload = {
-      eventKey: "sunday_maple_notice:1453:hash-v1",
-      topic: "sunday_maple",
-      title: "썬데이 메이플 일요일 혜택",
-      body: "일요일 한정 황금 라이딩 혜택 안내",
-      url: "/sunday/1453",
-    };
-
-    await dispatchDiscordWebhook({
-      webhookUrl: "https://discord.com/api/webhooks/123456789/abc-token",
-      payload,
-      fetchImpl,
-    });
-
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [, init] = fetchImpl.mock.calls[0]!;
-    expect(init?.method).toBe("POST");
-    expect(new Headers(init?.headers).get("x-webhook-signature")).toBeNull();
-
-    const parsed = JSON.parse(String(init?.body)) as { content: string };
-    expect(parsed.content).toContain(payload.title);
-    expect(parsed.content).toContain(payload.body);
   });
 });

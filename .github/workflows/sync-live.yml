@@ -1,10 +1,7 @@
 name: Sync Live Patch Notes
 
 on:
-  schedule:
-    # 30분 주기 기본 스케줄은 Cloudflare Worker Cron Trigger(wrangler.jsonc)가 workflow_dispatch로 호출합니다.
-    # 토큰 만료 등 장애 시 복구용으로 비정각 6시간 주기 폴백만 유지합니다.
-    - cron: "17 */6 * * *"
+  # 실행 트리거는 Cloudflare Worker 단일 Cron("5,20,35,50 * * * *")이 workflow_dispatch로 호출합니다.
   workflow_dispatch:
     inputs:
       url:

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   DEFAULT_PUSH_PREFERENCES,
-  PushDispatchRequestSchema,
   PushPreferencesSchema,
   PushSubscriptionPayloadSchema,
   isAllowedPushEndpoint,
@@ -11,7 +10,9 @@ import {
   sendWebPushNotification,
   sha256Hex,
   type PushPreferences,
+  type PushTopic,
 } from "./webPush";
+import type { DispatchPayload } from "./pushScheduler";
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 const DEFAULT_VAPID_SUBJECT = "https://maplecore.yunyun.page";
@@ -43,7 +44,6 @@ export interface PushApiEnv {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
-  INTERNAL_NOTIFY_SECRET?: string;
 }
 
 interface SubscriptionRow {
@@ -88,25 +88,6 @@ function getVapidConfig(env: PushApiEnv): {
     privateKey: env.VAPID_PRIVATE_KEY?.trim() ?? "",
     subject: env.VAPID_SUBJECT?.trim() || DEFAULT_VAPID_SUBJECT,
   };
-}
-
-/**
- * Constant-time string comparison using fixed-length SHA-256 digests
- * so neither timing nor string length leaks the secret.
- */
-async function timingSafeEqualStrings(a: string, b: string): Promise<boolean> {
-  if (!a || !b) return false;
-  const [digestA, digestB] = await Promise.all([
-    crypto.subtle.digest("SHA-256", textEncoder.encode(a)),
-    crypto.subtle.digest("SHA-256", textEncoder.encode(b)),
-  ]);
-  const bytesA = new Uint8Array(digestA);
-  const bytesB = new Uint8Array(digestB);
-  let diff = 0;
-  for (let i = 0; i < bytesA.length; i++) {
-    diff |= bytesA[i] ^ bytesB[i];
-  }
-  return diff === 0;
 }
 
 async function readJsonBody(
@@ -365,163 +346,175 @@ async function handleTestPush(
   return jsonResponse({ ok: true, status: sendRes.status });
 }
 
-async function handleInternalDispatch(
-  request: Request,
+export interface ScheduledPushDispatchResult {
+  eventKey: string;
+  topic: PushTopic;
+  pages: number;
+  sent: number;
+  skipped: number;
+  removed: number;
+  failed: number;
+  truncated: boolean;
+}
+
+/**
+ * Directly dispatches a scheduled push notification from inside the Worker
+ * `scheduled()` handler by paginating over D1 subscriptions (no HTTP hop or
+ * INTERNAL_NOTIFY_SECRET needed).
+ */
+export async function dispatchScheduledPushPayload(
   env: PushApiEnv,
-  fetchImpl?: typeof fetch,
-  nowMs?: number,
-): Promise<Response> {
-  const expectedSecret = env.INTERNAL_NOTIFY_SECRET?.trim();
-  if (!expectedSecret) {
-    return jsonResponse({ error: "internal dispatch not configured" }, 503);
+  payload: DispatchPayload,
+  options?: {
+    fetchImpl?: typeof fetch;
+    nowMs?: number;
+    pageSize?: number;
+    maxPages?: number;
+  },
+): Promise<ScheduledPushDispatchResult> {
+  if (!isPushConfigured(env) || !env.DB || !isSafeNotificationUrl(payload.url)) {
+    return {
+      eventKey: payload.eventKey,
+      topic: payload.topic,
+      pages: 0,
+      sent: 0,
+      skipped: 0,
+      removed: 0,
+      failed: 0,
+      truncated: false,
+    };
   }
 
-  const authHeader = request.headers.get("Authorization") ?? "";
-  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
-  const token = match?.[1]?.trim() ?? "";
-  const isAuthorized = await timingSafeEqualStrings(token, expectedSecret);
-  if (!isAuthorized) {
-    return jsonResponse({ error: "unauthorized" }, 401);
-  }
-
-  if (!isPushConfigured(env) || !env.DB) {
-    return jsonResponse({ error: "push notifications not configured" }, 503);
-  }
-
-  const bodyResult = await readJsonBody(request);
-  if (!bodyResult.ok) return bodyResult.response;
-
-  const parsed = PushDispatchRequestSchema.safeParse(bodyResult.data);
-  if (!parsed.success) {
-    return jsonResponse({ error: "invalid dispatch payload" }, 400);
-  }
-
-  const dispatch = parsed.data;
-  if (!isSafeNotificationUrl(dispatch.url)) {
-    return jsonResponse({ error: "invalid notification url" }, 400);
-  }
-
-  const limit = dispatch.limit;
+  const limit = Math.min(Math.max(1, options?.pageSize ?? 30), 30);
+  const maxPages = Math.max(1, options?.maxPages ?? 200);
   const fetchLimit = limit + 1;
-  const queryResult = dispatch.cursor
-    ? await env.DB.prepare(
-        `SELECT endpoint_hash, endpoint_url, p256dh, auth, prefs_json
-           FROM push_subscriptions
-          WHERE endpoint_hash > ?
-          ORDER BY endpoint_hash ASC
-          LIMIT ?`,
-      )
-        .bind(dispatch.cursor, fetchLimit)
-        .all<SubscriptionRow>()
-    : await env.DB.prepare(
-        `SELECT endpoint_hash, endpoint_url, p256dh, auth, prefs_json
-           FROM push_subscriptions
-          ORDER BY endpoint_hash ASC
-          LIMIT ?`,
-      )
-        .bind(fetchLimit)
-        .all<SubscriptionRow>();
-
-  const rows = queryResult.results ?? [];
-  const hasMore = rows.length > limit;
-  const batch = hasMore ? rows.slice(0, limit) : rows;
-  const nextCursor =
-    hasMore && batch.length > 0 ? batch[batch.length - 1].endpoint_hash : null;
-  const done = !hasMore;
-
-  const effectiveNowMs = nowMs ?? Date.now();
+  const effectiveNowMs = options?.nowMs ?? Date.now();
   const quietNow = isKstQuietHours(effectiveNowMs);
   const vapid = getVapidConfig(env);
+  const fetchImpl = options?.fetchImpl;
 
+  let cursor: string | null = null;
+  let pages = 0;
   let sent = 0;
   let skipped = 0;
   let removed = 0;
   let failed = 0;
+  let done = false;
 
-  for (const row of batch) {
-    const prefs = parseStoredPreferences(row.prefs_json);
-    if (!prefs[dispatch.topic]) {
-      skipped += 1;
-      continue;
-    }
-
-    if (!dispatch.ignoreQuietHours && prefs.quiet_hours && quietNow) {
-      skipped += 1;
-      continue;
-    }
-
-    const delivered = await env.DB.prepare(
-      `SELECT 1 AS delivered
-         FROM push_deliveries
-        WHERE endpoint_hash = ? AND event_key = ?`,
-    )
-      .bind(row.endpoint_hash, dispatch.eventKey)
-      .first<{ delivered: number }>();
-
-    if (delivered) {
-      skipped += 1;
-      continue;
-    }
-
-    let sendRes: { ok: boolean; status: number; gone: boolean };
-    try {
-      sendRes = await sendWebPushNotification({
-        endpoint: row.endpoint_url,
-        p256dh: row.p256dh,
-        auth: row.auth,
-        payload: {
-          title: dispatch.title,
-          body: dispatch.body,
-          url: dispatch.url,
-          tag: dispatch.tag ?? dispatch.eventKey,
-          topic: dispatch.topic,
-          eventKey: dispatch.eventKey,
-        },
-        vapidPublicKey: vapid.publicKey,
-        vapidPrivateKey: vapid.privateKey,
-        vapidSubject: vapid.subject,
-        fetchImpl,
-      });
-    } catch {
-      failed += 1;
-      continue;
-    }
-
-    if (sendRes.ok) {
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO push_deliveries (endpoint_hash, event_key, sent_at)
-         VALUES (?, ?, ?)`,
-      )
-        .bind(
-          row.endpoint_hash,
-          dispatch.eventKey,
-          new Date(effectiveNowMs).toISOString(),
+  while (!done && pages < maxPages) {
+    pages += 1;
+    const queryResult: D1ResultLike<SubscriptionRow> = cursor
+      ? await env.DB.prepare(
+          `SELECT endpoint_hash, endpoint_url, p256dh, auth, prefs_json
+             FROM push_subscriptions
+            WHERE endpoint_hash > ?
+            ORDER BY endpoint_hash ASC
+            LIMIT ?`,
         )
-        .run();
-      sent += 1;
-    } else if (sendRes.gone) {
-      await deleteSubscriptionByHash(env.DB, row.endpoint_hash);
-      removed += 1;
-    } else {
-      failed += 1;
+          .bind(cursor, fetchLimit)
+          .all<SubscriptionRow>()
+      : await env.DB.prepare(
+          `SELECT endpoint_hash, endpoint_url, p256dh, auth, prefs_json
+             FROM push_subscriptions
+            ORDER BY endpoint_hash ASC
+            LIMIT ?`,
+        )
+          .bind(fetchLimit)
+          .all<SubscriptionRow>();
+
+    const rows: SubscriptionRow[] = queryResult.results ?? [];
+    const hasMore: boolean = rows.length > limit;
+    const batch: SubscriptionRow[] = hasMore ? rows.slice(0, limit) : rows;
+    cursor =
+      hasMore && batch.length > 0 ? batch[batch.length - 1].endpoint_hash : null;
+    done = !hasMore;
+
+    for (const row of batch) {
+      const prefs = parseStoredPreferences(row.prefs_json);
+      if (!prefs[payload.topic]) {
+        skipped += 1;
+        continue;
+      }
+
+      if (!payload.ignoreQuietHours && prefs.quiet_hours && quietNow) {
+        skipped += 1;
+        continue;
+      }
+
+      const delivered = await env.DB.prepare(
+        `SELECT 1 AS delivered
+           FROM push_deliveries
+          WHERE endpoint_hash = ? AND event_key = ?`,
+      )
+        .bind(row.endpoint_hash, payload.eventKey)
+        .first<{ delivered: number }>();
+
+      if (delivered) {
+        skipped += 1;
+        continue;
+      }
+
+      let sendRes: { ok: boolean; status: number; gone: boolean };
+      try {
+        sendRes = await sendWebPushNotification({
+          endpoint: row.endpoint_url,
+          p256dh: row.p256dh,
+          auth: row.auth,
+          payload: {
+            title: payload.title,
+            body: payload.body,
+            url: payload.url,
+            tag: payload.tag ?? payload.eventKey,
+            topic: payload.topic,
+            eventKey: payload.eventKey,
+          },
+          vapidPublicKey: vapid.publicKey,
+          vapidPrivateKey: vapid.privateKey,
+          vapidSubject: vapid.subject,
+          fetchImpl,
+        });
+      } catch {
+        failed += 1;
+        continue;
+      }
+
+      if (sendRes.ok) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO push_deliveries (endpoint_hash, event_key, sent_at)
+           VALUES (?, ?, ?)`,
+        )
+          .bind(
+            row.endpoint_hash,
+            payload.eventKey,
+            new Date(effectiveNowMs).toISOString(),
+          )
+          .run();
+        sent += 1;
+      } else if (sendRes.gone) {
+        await deleteSubscriptionByHash(env.DB, row.endpoint_hash);
+        removed += 1;
+      } else {
+        failed += 1;
+      }
     }
   }
 
-  return jsonResponse({
+  return {
+    eventKey: payload.eventKey,
+    topic: payload.topic,
+    pages,
     sent,
     skipped,
     removed,
     failed,
-    nextCursor,
-    done,
-  });
+    truncated: !done,
+  };
 }
 
 export async function handlePushApiRequest(
   request: Request,
   env: PushApiEnv,
   fetchImpl?: typeof fetch,
-  nowMs?: number,
 ): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
@@ -557,12 +550,6 @@ export async function handlePushApiRequest(
         return jsonResponse({ error: "method not allowed" }, 405);
       }
       return handleTestPush(request, env, fetchImpl);
-
-    case "/api/internal/push-dispatch":
-      if (method !== "POST") {
-        return jsonResponse({ error: "method not allowed" }, 405);
-      }
-      return handleInternalDispatch(request, env, fetchImpl, nowMs);
 
     default:
       return jsonResponse({ error: "not found" }, 404);
