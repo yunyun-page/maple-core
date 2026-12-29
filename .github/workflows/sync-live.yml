@@ -1,7 +1,7 @@
 name: Sync Live Patch Notes
 
 on:
-  # 실행 트리거는 Cloudflare Worker 단일 Cron("5,20,35,50 * * * *")이 workflow_dispatch로 호출합니다.
+  # 실행 트리거는 Cloudflare Worker 단일 Cron("0 * * * *")이 workflow_dispatch로 호출합니다.
   workflow_dispatch:
     inputs:
       url:

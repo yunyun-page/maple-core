@@ -140,7 +140,7 @@ describe("workflow SHA guards", () => {
       path.join(process.cwd(), "wrangler.jsonc"),
       "utf-8",
     );
-    expect(wranglerConfig).toContain('"5,20,35,50 * * * *"');
+    expect(wranglerConfig).toContain('"0 * * * *"');
 
     expect(deploy).not.toContain("wrangler secret bulk");
     expect(deploy).not.toContain("VAPID_PRIVATE_KEY");
