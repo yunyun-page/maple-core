@@ -1,9 +1,7 @@
 name: Sync Test Patch Notes
 
 on:
-  schedule:
-    # 무거운 스크래핑·LLM 분석 배치는 GitHub Actions schedule에서 직접 실행합니다 (비정각 37분).
-    - cron: "37 * * * *"
+  # 실행 트리거는 Cloudflare Worker 단일 Cron("5,20,35,50 * * * *")이 workflow_dispatch로 호출합니다.
   workflow_dispatch:
     inputs:
       url:
