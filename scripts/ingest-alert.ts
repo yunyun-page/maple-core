@@ -158,7 +158,7 @@ function githubHeaders(token: string): Record<string, string> {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json",
-    "User-Agent": "maple-patch-core-ingest-alert",
+    "User-Agent": "maple-core-ingest-alert",
   };
 }
 

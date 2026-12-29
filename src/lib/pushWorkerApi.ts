@@ -14,7 +14,7 @@ import {
 } from "./webPush";
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
-const DEFAULT_VAPID_SUBJECT = "https://maplepatch.yunyun.page";
+const DEFAULT_VAPID_SUBJECT = "https://maplecore.yunyun.page";
 const textEncoder = new TextEncoder();
 
 export interface D1MetaLike {
@@ -336,10 +336,10 @@ async function handleTestPush(
     p256dh: row.p256dh,
     auth: row.auth,
     payload: {
-      title: "메이플 패치노트 알림 테스트",
+      title: "메이플 코어 알림 테스트",
       body: "브라우저 푸시 알림이 정상적으로 연결되었습니다.",
       url: "/",
-      tag: "maple-patch-test",
+      tag: "maple-core-test",
     },
     vapidPublicKey: vapid.publicKey,
     vapidPrivateKey: vapid.privateKey,

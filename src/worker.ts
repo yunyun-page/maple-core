@@ -278,50 +278,11 @@ function jsonError(message: string, status: number): Response {
   );
 }
 
-const LEGACY_HOST = "maplepatch.yunyun.page";
-const LEGACY_SUNDAY_HOST = "sundaynotification.yunyun.page";
-const CANONICAL_HOST = "maplecore.yunyun.page";
-
 async function handleWorkerFetch(
   request: Request,
   env: Env,
 ): Promise<Response> {
   const url = new URL(request.url);
-
-  if (url.hostname.toLowerCase() === LEGACY_HOST) {
-    const target = `https://${CANONICAL_HOST}${url.pathname}${url.search}`;
-    return withSecurityHeaders(
-      new Response(null, {
-        status: 301,
-        headers: {
-          Location: target,
-          "Cache-Control": "public, max-age=3600",
-        },
-      }),
-    );
-  }
-
-  if (url.hostname.toLowerCase() === LEGACY_SUNDAY_HOST) {
-    const eventDetailMatch = /^\/events\/(\d+)\/?$/.exec(url.pathname);
-    let targetPath: string;
-    if (eventDetailMatch) {
-      targetPath = `/sunday/${eventDetailMatch[1]}`;
-    } else if (url.pathname === "/privacy" || url.pathname === "/privacy/") {
-      targetPath = "/privacy";
-    } else {
-      targetPath = "/sunday";
-    }
-    const target = `https://${CANONICAL_HOST}${targetPath}${url.search}`;
-    return withSecurityHeaders(
-      new Response(null, {
-        status: 301,
-        headers: {
-          Location: target,
-          "Cache-Control": "public, max-age=3600",
-        },
-      }),
-    );
-  }
 
   if (
     url.pathname.startsWith("/api/push/") ||

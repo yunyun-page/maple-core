@@ -1,7 +1,7 @@
 # 메이플 코어 (`maple-core`)
 
 메이플스토리 패치노트·직업 변경·진행 이벤트·썬데이 메이플을 한눈에 정리하는 정적 브리핑 사이트입니다.
-[https://maplepatch.yunyun.page](https://maplepatch.yunyun.page)에서 확인할 수 있습니다.
+[https://maplecore.yunyun.page](https://maplecore.yunyun.page)에서 확인할 수 있습니다.
 
 ## 주요 페이지
 
@@ -41,7 +41,7 @@ npm run ingest -- --url <URL>
 
 - `main` push 시 Cloudflare Workers에 자동 배포됩니다 (`.github/workflows/deploy.yml`).
 - Cron Trigger와 GitHub Actions로 본섭/테섭 패치를 자동 수집합니다 (`.github/workflows/_sync-patch.yml`).
-- 라이브 반영 여부는 `https://maplepatch.yunyun.page/version.json`에서 확인할 수 있습니다.
+- 라이브 반영 여부는 `https://maplecore.yunyun.page/version.json`에서 확인할 수 있습니다.
 
 ### Secrets
 

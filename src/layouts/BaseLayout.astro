@@ -40,7 +40,7 @@ const isPatchesRoute = pathname.startsWith("/patches");
 const isJobsRoute = pathname.startsWith("/jobs");
 const isEventsRoute = pathname.startsWith("/events");
 const isSundayRoute = pathname.startsWith("/sunday");
-const siteBase = Astro.site ?? "https://maplepatch.yunyun.page";
+const siteBase = Astro.site ?? "https://maplecore.yunyun.page";
 const canonicalUrl = new URL(pathname, siteBase).toString();
 
 const ogImageUrl = ogImage

@@ -87,7 +87,7 @@ describe("PatchRepository & patch dataset integrity", () => {
   });
 
   it("returns null for missing files but throws on corrupt patch JSON", async () => {
-    const dir = await mkdtemp(path.join(tmpdir(), "maple-patch-"));
+    const dir = await mkdtemp(path.join(tmpdir(), "maple-core-"));
     const repo = new FilePatchRepository(dir);
     expect(await repo.getPatchById("missing-1")).toBeNull();
 

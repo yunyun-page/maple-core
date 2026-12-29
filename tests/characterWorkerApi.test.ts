@@ -69,7 +69,7 @@ describe("formatCombatPowerKorean", () => {
 
 describe("handleCharacterLookupRequest", () => {
   it("returns 503 with configured: false when NEXON_OPEN_API_KEY is missing", async () => {
-    const req = new Request("https://maplepatch.yunyun.page/api/character?name=테스트");
+    const req = new Request("https://maplecore.yunyun.page/api/character?name=테스트");
     const res = await handleCharacterLookupRequest(req, {}, { cache: null });
 
     expect(res.status).toBe(503);
@@ -83,7 +83,7 @@ describe("handleCharacterLookupRequest", () => {
 
   it("rejects non-GET methods and invalid character names", async () => {
     const postRes = await handleCharacterLookupRequest(
-      new Request("https://maplepatch.yunyun.page/api/character?name=테스트", {
+      new Request("https://maplecore.yunyun.page/api/character?name=테스트", {
         method: "POST",
       }),
       { NEXON_OPEN_API_KEY: "test-key" },
@@ -92,7 +92,7 @@ describe("handleCharacterLookupRequest", () => {
     expect(postRes.status).toBe(405);
 
     const emptyRes = await handleCharacterLookupRequest(
-      new Request("https://maplepatch.yunyun.page/api/character?name=%20%20"),
+      new Request("https://maplecore.yunyun.page/api/character?name=%20%20"),
       { NEXON_OPEN_API_KEY: "test-key" },
       { cache: null },
     );
@@ -100,7 +100,7 @@ describe("handleCharacterLookupRequest", () => {
 
     const tooLongRes = await handleCharacterLookupRequest(
       new Request(
-        `https://maplepatch.yunyun.page/api/character?name=${"a".repeat(25)}`,
+        `https://maplecore.yunyun.page/api/character?name=${"a".repeat(25)}`,
       ),
       { NEXON_OPEN_API_KEY: "test-key" },
       { cache: null },
@@ -108,7 +108,7 @@ describe("handleCharacterLookupRequest", () => {
     expect(tooLongRes.status).toBe(400);
 
     const ctrlRes = await handleCharacterLookupRequest(
-      new Request("https://maplepatch.yunyun.page/api/character?name=abc%00def"),
+      new Request("https://maplecore.yunyun.page/api/character?name=abc%00def"),
       { NEXON_OPEN_API_KEY: "test-key" },
       { cache: null },
     );
@@ -146,7 +146,7 @@ describe("handleCharacterLookupRequest", () => {
     });
 
     const req = new Request(
-      "https://maplepatch.yunyun.page/api/character?name=%EB%8B%A8%ED%92%8D%EC%9A%A9%EC%82%AC",
+      "https://maplecore.yunyun.page/api/character?name=%EB%8B%A8%ED%92%8D%EC%9A%A9%EC%82%AC",
     );
     const firstRes = await handleCharacterLookupRequest(
       req,
@@ -188,7 +188,7 @@ describe("handleCharacterLookupRequest", () => {
   });
 
   it("maps 404 not found, 429 rate limit, and 503 maintenance errors accurately", async () => {
-    const req = new Request("https://maplepatch.yunyun.page/api/character?name=없는캐릭");
+    const req = new Request("https://maplecore.yunyun.page/api/character?name=없는캐릭");
 
     const notFoundFetch = vi.fn<typeof fetch>(async () =>
       Response.json(

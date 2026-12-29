@@ -224,7 +224,7 @@ function makeEnv(db: InMemoryPushD1): PushApiEnv {
     DB: db,
     VAPID_PUBLIC_KEY: vapidPublicKey,
     VAPID_PRIVATE_KEY: vapidPrivateKey,
-    VAPID_SUBJECT: "https://maplepatch.yunyun.page",
+    VAPID_SUBJECT: "https://maplecore.yunyun.page",
     INTERNAL_NOTIFY_SECRET: "super-secret-dispatch-token",
   };
 }
@@ -235,7 +235,7 @@ function makeJsonRequest(
   body?: unknown,
   headers?: Record<string, string>,
 ): Request {
-  return new Request(`https://maplepatch.yunyun.page${path}`, {
+  return new Request(`https://maplecore.yunyun.page${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -262,7 +262,7 @@ beforeAll(async () => {
 describe("handlePushApiRequest", () => {
   it("reports VAPID availability and returns 503 on subscribe when unconfigured", async () => {
     const disabledRes = await handlePushApiRequest(
-      new Request("https://maplepatch.yunyun.page/api/push/vapid-public-key"),
+      new Request("https://maplecore.yunyun.page/api/push/vapid-public-key"),
       {},
     );
     expect(disabledRes.status).toBe(200);
@@ -280,7 +280,7 @@ describe("handlePushApiRequest", () => {
 
     const db = new InMemoryPushD1();
     const enabledRes = await handlePushApiRequest(
-      new Request("https://maplepatch.yunyun.page/api/push/vapid-public-key"),
+      new Request("https://maplecore.yunyun.page/api/push/vapid-public-key"),
       makeEnv(db),
     );
     expect(enabledRes.status).toBe(200);
@@ -564,7 +564,7 @@ describe("handlePushApiRequest", () => {
     };
 
     const summary = await dispatchNotificationPaginated({
-      baseUrl: "https://maplepatch.yunyun.page",
+      baseUrl: "https://maplecore.yunyun.page",
       secret: env.INTERNAL_NOTIFY_SECRET!,
       limit: 2,
       fetchImpl: apiBridgeFetch,
