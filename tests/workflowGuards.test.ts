@@ -120,18 +120,22 @@ describe("workflow SHA guards", () => {
     expect(minuteField).not.toBe("0");
   });
 
-  it("sync workflows avoid congested minute-0 cron schedules and use 6-hour fallbacks backed by Cloudflare Cron Triggers", () => {
+  it("runs heavy patch sync schedules on GitHub Actions (non-minute-0) without Cloudflare Cron Triggers or bulk secret sync", () => {
     expect(syncLive).not.toMatch(/cron:\s*"0\s/);
     expect(syncTest).not.toMatch(/cron:\s*"0\s/);
-    expect(syncLive).toContain('cron: "17 */6 * * *"');
-    expect(syncTest).toContain('cron: "37 */6 * * *"');
+    expect(syncLive).toContain('cron: "17 * * * *"');
+    expect(syncTest).toContain('cron: "37 * * * *"');
 
     const wranglerConfig = readFileSync(
       path.join(process.cwd(), "wrangler.jsonc"),
       "utf-8",
     );
-    expect(wranglerConfig).toContain('"17,47 * * * *"');
-    expect(wranglerConfig).toContain('"7,37 * * * *"');
+    expect(wranglerConfig).not.toContain('"triggers"');
+    expect(wranglerConfig).not.toContain('"crons"');
+
+    expect(deploy).not.toContain("wrangler secret bulk");
+    expect(deploy).not.toContain("VAPID_PRIVATE_KEY");
+    expect(deploy).not.toContain("GITHUB_DISPATCH_TOKEN");
   });
 
   it("reusable sync persists Cloudflare 403 consecutive block streak via Node 24 cache actions", () => {
