@@ -1,6 +1,15 @@
+const COMMIT_SHA_RE = /^[0-9a-f]{7,40}$/i;
+const NUMERIC_TIMESTAMP_RE = /^\d{10,}$/;
+
+export function isValidCommitSha(value: string): boolean {
+  return COMMIT_SHA_RE.test(value) && !NUMERIC_TIMESTAMP_RE.test(value);
+}
+
 export interface LiveVerificationInput {
   expectedSha: string;
   buildId: string | null;
+  /** version.json 응답 HTTP 상태. 제공된 경우에만 200을 요구합니다. */
+  versionStatus?: number;
   /**
    * 라이브 buildId가 기대 커밋을 포함(동일하거나 후손)하는지 여부.
    * true: 다른 워크플로가 더 최신 커밋을 배포한 경우를 포함해 통과.
@@ -29,6 +38,20 @@ export function evaluateLiveVerification(
 
   if (!input.expectedSha) {
     errors.push("기대 커밋 SHA가 비어 있습니다.");
+  } else if (!isValidCommitSha(input.expectedSha)) {
+    errors.push("기대 커밋 SHA 형식이 올바르지 않습니다.");
+  }
+
+  if (input.versionStatus !== undefined && input.versionStatus !== 200) {
+    errors.push(`라이브 version.json 응답이 HTTP ${input.versionStatus}입니다.`);
+  }
+
+  if (
+    input.buildId &&
+    isValidCommitSha(input.expectedSha) &&
+    !isValidCommitSha(input.buildId)
+  ) {
+    errors.push("라이브 buildId가 커밋 SHA 형식이 아닙니다.");
   }
 
   if (!input.buildId) {

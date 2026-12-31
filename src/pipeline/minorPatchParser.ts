@@ -288,14 +288,26 @@ function extractAppliedAtLabel(
   return undefined;
 }
 
+export function normalizeMinorPatchDate(value: string): string | null {
+  const match = value
+    .trim()
+    .match(/^(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+  if (!match) return null;
+  const candidate = `${match[1]}-${pad2(match[2])}-${pad2(match[3])}`;
+  const parsed = new Date(`${candidate}T00:00:00.000Z`);
+  if (
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== candidate
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
 function normalizePublishedAt(date: string): string {
   const trimmed = date.trim();
   if (!trimmed) return "";
-  const match = trimmed.match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
-  if (match) {
-    return `${match[1]}-${pad2(match[2])}-${pad2(match[3])}`;
-  }
-  return trimmed;
+  return normalizeMinorPatchDate(trimmed) ?? trimmed;
 }
 
 export function extractMinorPatchEntry(params: {
@@ -358,7 +370,16 @@ export function buildMinorPatchTimeline(
   const latestUpdatedLabel =
     latest?.appliedAtLabel ??
     (latest?.publishedAt ? latest.publishedAt : null);
-  const updatedAt = latest?.publishedAt || new Date().toISOString();
+  const updatedAt = sorted
+    .map((entry) => normalizeMinorPatchDate(entry.publishedAt))
+    .filter((date): date is string => date !== null)
+    .sort()
+    .at(-1);
+  if (!updatedAt) {
+    throw new Error(
+      `마이너 패치 타임라인에 유효한 YYYY-MM-DD 날짜가 없습니다: ${patchId}`,
+    );
+  }
 
   return {
     patchId,

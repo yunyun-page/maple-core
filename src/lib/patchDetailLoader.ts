@@ -1,4 +1,4 @@
-import type { PatchSummary } from "@/lib/schema";
+import { PatchSummarySchema, type PatchSummary } from "@/lib/schema";
 
 const fullPatchPromiseCache = new Map<string, Promise<PatchSummary>>();
 const fullPatchValueCache = new Map<string, PatchSummary>();
@@ -29,15 +29,11 @@ export function fetchFullPatch(
     if (!res.ok) {
       throw new Error(`Failed to fetch patch data (HTTP ${res.status})`);
     }
-    const data = (await res.json()) as PatchSummary;
-    if (
-      !data ||
-      typeof data !== "object" ||
-      data.id !== expectedPatchId ||
-      !Array.isArray(data.items)
-    ) {
+    const parsed = PatchSummarySchema.safeParse(await res.json());
+    if (!parsed.success || parsed.data.id !== expectedPatchId) {
       throw new Error("Invalid patch detail payload");
     }
+    const data = parsed.data;
     fullPatchValueCache.set(url, data);
     return data;
   })().catch((err) => {

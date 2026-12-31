@@ -159,6 +159,24 @@ describe("extractEventImageUrls", () => {
   });
 });
 
+describe("computeEventContentHash", () => {
+  it("includes event metadata in the AI cache fingerprint", () => {
+    const metadata = {
+      publishedAt: "2026-01-01",
+      eventStart: "2026-01-01T10:00+09:00",
+      eventEnd: "2026-01-10T23:59+09:00",
+      fallbackYear: 2026,
+    };
+    const before = computeEventContentHash("이벤트", "본문", [], metadata);
+    const after = computeEventContentHash("이벤트", "본문", [], {
+      ...metadata,
+      eventEnd: "2026-01-11T23:59+09:00",
+    });
+
+    expect(after).not.toBe(before);
+  });
+});
+
 describe("mergeEventStore", () => {
   it("preserves archived records and refreshes fetched noticeIds", () => {
     const archived = makeItem({
@@ -314,6 +332,12 @@ describe("syncEventsFromApi", () => {
         "겨울 이벤트 안내",
         htmlToPlainText(DETAIL_HTML),
         [],
+        {
+          publishedAt: "2026-01-01",
+          eventStart: "2026-01-01T10:00+09:00",
+          eventEnd: "2026-01-10T23:59+09:00",
+          fallbackYear: 2026,
+        },
       ),
     );
 

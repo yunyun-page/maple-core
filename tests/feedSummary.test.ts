@@ -277,4 +277,19 @@ describe("fetchFullPatch lazy loader cache & retry", () => {
     expect(loaded.id).toBe(full.id);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+
+  it("rejects schema-invalid patch payloads without caching them", async () => {
+    const url = buildPatchDataUrl("1.2.421-live", "build-invalid");
+    const fetcher = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({ id: "1.2.421-live", items: "not-an-array" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as unknown as typeof fetch;
+
+    await expect(
+      fetchFullPatch(url, "1.2.421-live", fetcher),
+    ).rejects.toThrow("Invalid patch detail payload");
+    expect(getCachedFullPatch(url)).toBeNull();
+  });
 });

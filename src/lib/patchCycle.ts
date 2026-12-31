@@ -1,5 +1,11 @@
 import type { PatchIndexEntry } from "./schema";
 
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+export function getKstDateIso(now: Date = new Date()): string {
+  return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 export type PatchLifecycleStatus = "active" | "live_standing" | "ended";
 
 export interface PatchLifecycleInfo {
@@ -139,7 +145,7 @@ export function shouldPauseLiveSyncDuringTestWeek(params: {
   if (params.force) {
     return { paused: false, activeTestPatch: null };
   }
-  const todayIso = params.todayIso ?? new Date().toISOString().slice(0, 10);
+  const todayIso = params.todayIso ?? getKstDateIso();
   const activeTest = findActiveTestworldPatch(params.existingEntries, todayIso);
   if (!activeTest) {
     return { paused: false, activeTestPatch: null };

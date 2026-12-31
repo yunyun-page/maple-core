@@ -17,7 +17,7 @@ on:
         type: string
         default: ""
       patch_ids:
-        description: "검증 대상 패치 ID 목록(쉼표 구분, 비우면 전체)"
+        description: "검증 대상 패치 ID 목록(쉼표 구분, 비우면 배포 커밋의 변경된 패치·aux 전체)"
         required: false
         type: string
         default: ""
@@ -67,6 +67,33 @@ jobs:
             exit 1
           fi
           echo "checked_out_sha=$ACTUAL_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve verification targets from the deployed commit
+        id: verify-targets
+        env:
+          EXPECTED_SHA: ${{ steps.resolve-ref.outputs.checked_out_sha }}
+          INPUT_PATCH_IDS: ${{ inputs.patch_ids }}
+        run: |
+          set -euo pipefail
+          CHANGED_FILES="$(
+            git diff --name-only "${EXPECTED_SHA}^" "${EXPECTED_SHA}" -- \
+              'data/patches/*.json' 'data/patches/index.json' 'data/patch-aux/*.json'
+          )"
+          COMPUTED_PATCH_IDS="$(
+            printf '%s\n' "$CHANGED_FILES" |
+              sed -E 's#^data/(patches|patch-aux)/##; s#\.json$##; s#\.timeline$##; s#\.reader$##' |
+              awk 'NF && $0 != "index"' | sort -u | paste -sd ',' -
+          )"
+          VERIFY_ALL=false
+          if printf '%s\n' "$CHANGED_FILES" | grep -Fqx 'data/patches/index.json'; then
+            VERIFY_ALL=true
+          fi
+          PATCH_IDS="$(
+            printf '%s\n' "$INPUT_PATCH_IDS" "$COMPUTED_PATCH_IDS" |
+              tr ',' '\n' | sed '/^[[:space:]]*$/d' | sort -u | paste -sd ',' -
+          )"
+          echo "patch_ids=$PATCH_IDS" >> "$GITHUB_OUTPUT"
+          echo "verify_all=$VERIFY_ALL" >> "$GITHUB_OUTPUT"
 
       # 본섭/테섭 워크플로가 병렬로 배포를 호출할 때, 늦게 도착한 낡은 ref가
       # 이미 올라간 최신 main을 덮어쓰지 않도록 뒤처진 ref는 배포를 건너뜁니다.
@@ -122,14 +149,22 @@ jobs:
         run: npx wrangler deploy
 
       - name: Verify live deployment
-        if: ${{ inputs.server != '' }}
         env:
           DEPLOY_OUTDATED: ${{ steps.check-stale-ref.outputs.outdated || 'false' }}
           DEPLOY_SHA: ${{ steps.resolve-ref.outputs.checked_out_sha }}
           DEPLOY_SERVER: ${{ inputs.server }}
-          DEPLOY_PATCH_IDS: ${{ inputs.patch_ids }}
+          DEPLOY_PATCH_IDS: ${{ steps.verify-targets.outputs.patch_ids }}
+          DEPLOY_VERIFY_ALL: ${{ steps.verify-targets.outputs.verify_all }}
         run: |
-          ARGS=(--sha "$DEPLOY_SHA" --server "$DEPLOY_SERVER" --patch-id "$DEPLOY_PATCH_IDS")
+          ARGS=(--sha "$DEPLOY_SHA")
+          if [ -n "$DEPLOY_SERVER" ]; then
+            ARGS+=(--server "$DEPLOY_SERVER")
+          fi
+          if [ "$DEPLOY_VERIFY_ALL" = "true" ]; then
+            ARGS+=(--all)
+          elif [ -n "$DEPLOY_PATCH_IDS" ]; then
+            ARGS+=(--patch-id "$DEPLOY_PATCH_IDS")
+          fi
           if [ "$DEPLOY_OUTDATED" = "true" ]; then
             echo "[verify] 선행 deploy가 낡은 ref로 건너뛰어졌습니다(outdated=true). 후속 배포 반영을 기다리기 위해 검증 대기 예산을 180초로 연장합니다."
             ARGS+=(--max-attempts 13 --interval-seconds 15)

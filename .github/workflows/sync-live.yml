@@ -49,4 +49,11 @@ jobs:
       prev: ${{ inputs.prev }}
       force: ${{ inputs.force }}
       model: ${{ inputs.model }}
-    secrets: inherit
+    secrets:
+      SYNC_APP_ID: ${{ secrets.SYNC_APP_ID }}
+      SYNC_APP_PRIVATE_KEY: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
+      INGEST_CRAWL_PROXY_URL: ${{ secrets.INGEST_CRAWL_PROXY_URL }}
+      INGEST_ALERT_WEBHOOK_URL: ${{ secrets.INGEST_ALERT_WEBHOOK_URL }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

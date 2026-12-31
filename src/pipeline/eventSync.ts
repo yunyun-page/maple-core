@@ -22,7 +22,7 @@ import {
 } from "./nexonApi";
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const CONTENT_HASH_VERSION = "v2";
+const CONTENT_HASH_VERSION = "v3";
 const MAX_AI_TEXT_CHARS = 18_000;
 const MULTIMODAL_TEXT_THRESHOLD = 1_000;
 const MAX_MULTIMODAL_IMAGES = 4;
@@ -297,15 +297,29 @@ export function extractEventImageUrls(html: string): string[] {
   return urls;
 }
 
+export interface EventContentHashMetadata {
+  publishedAt?: string;
+  eventStart?: string | null;
+  eventEnd?: string | null;
+  fallbackYear?: number;
+}
+
 /** Computes a deterministic content fingerprint for AI summary caching. */
 export function computeEventContentHash(
   title: string,
   plainText: string,
   imageUrls: string[],
+  metadata: EventContentHashMetadata = {},
 ): string {
+  const metadataInput = JSON.stringify({
+    publishedAt: metadata.publishedAt ?? "",
+    eventStart: metadata.eventStart ?? "",
+    eventEnd: metadata.eventEnd ?? "",
+    fallbackYear: metadata.fallbackYear ?? "",
+  });
   const digest = createHash("sha256")
     .update(
-      `${CONTENT_HASH_VERSION}\n${title.trim()}\n---\n${plainText}\n---\n${imageUrls.join("\n")}`,
+      `${CONTENT_HASH_VERSION}\n${EVENT_SUMMARY_SYSTEM_PROMPT}\n---\n${title.trim()}\n---\n${plainText}\n---\n${imageUrls.join("\n")}\n---\n${metadataInput}`,
     )
     .digest("hex");
   return `${CONTENT_HASH_VERSION}:${digest}`;
@@ -675,12 +689,23 @@ async function fetchInlineImagePart(
   fetchImpl: typeof fetch,
 ): Promise<{ inlineData: { mimeType: string; data: string } } | null> {
   try {
+    const parsedUrl = new URL(url);
+    if (
+      parsedUrl.protocol !== "https:" ||
+      !ALLOWED_EVENT_IMAGE_HOSTS.has(parsedUrl.hostname.toLowerCase()) ||
+      parsedUrl.username ||
+      parsedUrl.password ||
+      parsedUrl.port
+    ) {
+      return null;
+    }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
     let response: Response;
     try {
       response = await fetchImpl(url, {
         signal: controller.signal,
+        redirect: "error",
         headers: {
           "User-Agent": "maple-core/1.0 (+https://maplecore.yunyun.page)",
         },
@@ -1152,13 +1177,19 @@ export async function syncEventsFromApi(options: {
   ): Promise<MapleEventItem | null> => {
     const plainText = htmlToPlainText(notice.contents);
     const imageUrls = extractEventImageUrls(notice.contents);
+    const fallbackYear =
+      Number(notice.publishedAt.slice(0, 4)) || new Date().getUTCFullYear();
     const contentHash = computeEventContentHash(
       notice.title,
       plainText,
       imageUrls,
+      {
+        publishedAt: notice.publishedAt,
+        eventStart: notice.eventStart,
+        eventEnd: notice.eventEnd,
+        fallbackYear,
+      },
     );
-    const fallbackYear =
-      Number(notice.publishedAt.slice(0, 4)) || new Date().getUTCFullYear();
     const ruleExchange = extractExchangeDeadline(plainText, fallbackYear);
     const inferred = inferEventCategoryAndCost({
       sourceBoard: notice.sourceBoard,

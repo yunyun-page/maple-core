@@ -889,6 +889,7 @@ async function crawlFetchWithProxyFallback(params: {
   const directRes = await fetchImpl(params.url, {
     headers: CRAWL_HEADERS,
     signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
+    redirect: "error",
   });
 
   if (directRes.ok) {
@@ -961,6 +962,7 @@ export async function fetchMinorNoticesForVersion(
     apiKey?: string;
     fetchImpl?: typeof fetch;
     proxyOptions?: CrawlProxyOptions;
+    onError?: (error: Error) => void;
   },
 ): Promise<MinorPatchEntry[]> {
   const fetchImpl = options?.fetchImpl ?? fetch;
@@ -969,9 +971,10 @@ export async function fetchMinorNoticesForVersion(
   try {
     notices = await listNotices(options?.apiKey, fetchImpl);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const error = err instanceof Error ? err : new Error(String(err));
+    options?.onError?.(error);
     console.warn(
-      `[fetcher] 일반 공지 목록 조회 실패 — 마이너 패치 타임라인을 건너뜁니다: ${message}`,
+      `[fetcher] 일반 공지 목록 조회 실패 — 마이너 패치 타임라인을 건너뜁니다: ${error.message}`,
     );
     return [];
   }
@@ -1008,9 +1011,10 @@ export async function fetchMinorNoticesForVersion(
       });
       if (entry) entries.push(entry);
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const error = err instanceof Error ? err : new Error(String(err));
+      options?.onError?.(error);
       console.warn(
-        `[fetcher] 마이너 패치 공지 상세 조회 실패 (notice_id=${item.notice_id}): ${message}`,
+        `[fetcher] 마이너 패치 공지 상세 조회 실패 (notice_id=${item.notice_id}): ${error.message}`,
       );
     }
   }

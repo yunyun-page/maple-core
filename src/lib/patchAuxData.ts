@@ -6,6 +6,11 @@ import {
   normalizeRomanNumeralsInHtml,
 } from "@/lib/romanNumerals";
 import { isSafeId } from "@/lib/safeId";
+import {
+  MinorPatchTimelineSchema,
+  PatchReaderDocumentSchema,
+} from "@/lib/minorPatchSchema";
+import { isAllowedNexonNoticeUrl } from "@/lib/schema";
 
 export interface MinorPatchBulletView {
   text: string;
@@ -75,6 +80,14 @@ async function readTextIfExists(filePath: string): Promise<string | null> {
   }
 }
 
+function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 function resolveInside(baseDir: string, fileName: string): string | null {
   const baseResolved = path.resolve(baseDir);
   const filePath = path.resolve(baseResolved, fileName);
@@ -99,13 +112,12 @@ export async function loadPatchTimeline(
 
   const raw = await readTextIfExists(filePath);
   if (raw === null) return null;
-  const parsed = JSON.parse(raw) as MinorPatchTimelineView | null;
-  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.entries)) {
-    return null;
-  }
+  const parsed = MinorPatchTimelineSchema.safeParse(parseJson(raw));
+  if (!parsed.success) return null;
+  const document = parsed.data;
   return {
-    ...parsed,
-    entries: parsed.entries.map((entry) => ({
+    ...document,
+    entries: document.entries.map((entry) => ({
       ...entry,
       title: normalizeRomanNumerals(entry.title),
       bullets: entry.bullets.map((bullet) => ({
@@ -325,14 +337,13 @@ async function loadExistingReaderDocument(
   if (!filePath) return null;
   const raw = await readTextIfExists(filePath);
   if (raw === null) return null;
-  const parsed = JSON.parse(raw) as PatchReaderDocumentView | null;
-  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.sections)) {
-    return null;
-  }
+  const parsed = PatchReaderDocumentSchema.safeParse(parseJson(raw));
+  if (!parsed.success) return null;
+  const document = parsed.data;
   return {
-    ...parsed,
-    title: normalizeRomanNumerals(parsed.title),
-    sections: parsed.sections.map((section) => ({
+    ...document,
+    title: normalizeRomanNumerals(document.title),
+    sections: document.sections.map((section) => ({
       ...section,
       title: normalizeRomanNumerals(section.title),
       ...(section.noticeTitle
@@ -366,18 +377,30 @@ export async function loadPatchReaderDocument(
   let meta: RawPatchMeta = {};
   const metaRaw = await readTextIfExists(metaPath);
   if (metaRaw !== null) {
-    meta = JSON.parse(metaRaw) as RawPatchMeta;
+    const parsedMeta = parseJson(metaRaw);
+    if (parsedMeta && typeof parsedMeta === "object" && !Array.isArray(parsedMeta)) {
+      meta = parsedMeta as RawPatchMeta;
+    }
   }
 
   const title = meta.title || `${patchId} 업데이트 안내`;
   const sourceNotices: Array<{ title: string; url: string }> = [];
   if (Array.isArray(meta.sourceNotices)) {
     for (const n of meta.sourceNotices) {
-      if (n && typeof n.title === "string" && typeof n.url === "string") {
+      if (
+        n &&
+        typeof n === "object" &&
+        typeof n.title === "string" &&
+        typeof n.url === "string" &&
+        isAllowedNexonNoticeUrl(n.url)
+      ) {
         sourceNotices.push({ title: n.title, url: n.url });
       }
     }
-  } else if (typeof meta.sourceUrl === "string" && meta.sourceUrl) {
+  } else if (
+    typeof meta.sourceUrl === "string" &&
+    isAllowedNexonNoticeUrl(meta.sourceUrl)
+  ) {
     sourceNotices.push({ title, url: meta.sourceUrl });
   }
 
