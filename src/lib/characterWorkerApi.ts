@@ -5,6 +5,26 @@ export interface CharacterApiEnv {
   NEXON_OPEN_API_KEY?: string;
 }
 
+export interface CharacterUnionSummary {
+  level: number;
+  grade: string;
+  artifactLevel: number | null;
+  raiderStats: string[];
+}
+
+export interface CharacterDojangSummary {
+  bestFloor: number;
+  bestTimeSeconds: number | null;
+  recordDate: string | null;
+}
+
+export interface CharacterSymbolSummary {
+  name: string;
+  icon: string | null;
+  level: number;
+  force: string | null;
+}
+
 export interface CharacterLookupResult {
   characterName: string;
   worldName: string;
@@ -15,6 +35,9 @@ export interface CharacterLookupResult {
   combatPower: number | null;
   inferredTier: ProgressionTier;
   characterImageUrl: string | null;
+  union?: CharacterUnionSummary | null;
+  dojang?: CharacterDojangSummary | null;
+  symbols?: CharacterSymbolSummary[];
   fetchedAt: string;
   cached: boolean;
 }
@@ -61,6 +84,29 @@ interface NexonStatEntry {
 interface NexonCharacterStatPayload {
   final_stat?: unknown;
 }
+
+interface NexonUnionPayload {
+  union_level?: unknown;
+  union_grade?: unknown;
+  union_artifact_level?: unknown;
+}
+
+interface NexonUnionRaiderPayload {
+  union_raider_stat?: unknown;
+}
+
+interface NexonDojangPayload {
+  dojang_best_floor?: unknown;
+  dojang_best_time?: unknown;
+  date_dojang_record?: unknown;
+}
+
+interface NexonSymbolEquipmentPayload {
+  symbol?: unknown;
+}
+
+const MAX_RAIDER_STATS = 15;
+const MAX_SYMBOLS = 12;
 
 /**
  * Transparent deterministic tier inference from level and combat power.
@@ -186,6 +232,116 @@ function extractCombatPower(payload: NexonCharacterStatPayload): number | null {
     }
   }
   return null;
+}
+
+function toFiniteInt(raw: unknown): number | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "string" && !raw.trim()) return null;
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+  return Math.floor(parsed);
+}
+
+export function formatDojangTime(seconds: number | null | undefined): string | null {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    return null;
+  }
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const paddedSecs = String(secs).padStart(2, "0");
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${paddedSecs}`;
+  }
+  return `${minutes}:${paddedSecs}`;
+}
+
+export function extractUnionSummary(
+  unionPayload: unknown,
+  raiderPayload: unknown,
+): CharacterUnionSummary | null {
+  if (!unionPayload || typeof unionPayload !== "object") return null;
+  const union = unionPayload as NexonUnionPayload;
+  const level = toFiniteInt(union.union_level);
+  if (level === null) return null;
+  const grade =
+    typeof union.union_grade === "string" ? union.union_grade.trim() : "";
+  const artifactLevel = toFiniteInt(union.union_artifact_level);
+  const raiderStats: string[] = [];
+  if (raiderPayload && typeof raiderPayload === "object") {
+    const rawStats = (raiderPayload as NexonUnionRaiderPayload).union_raider_stat;
+    if (Array.isArray(rawStats)) {
+      for (const entry of rawStats) {
+        if (typeof entry !== "string") continue;
+        const trimmed = entry.trim();
+        if (!trimmed) continue;
+        raiderStats.push(trimmed);
+        if (raiderStats.length >= MAX_RAIDER_STATS) break;
+      }
+    }
+  }
+  return { level, grade, artifactLevel, raiderStats };
+}
+
+export function extractDojangSummary(payload: unknown): CharacterDojangSummary | null {
+  if (!payload || typeof payload !== "object") return null;
+  const dojang = payload as NexonDojangPayload;
+  const bestFloor = toFiniteInt(dojang.dojang_best_floor);
+  if (bestFloor === null || bestFloor <= 0) return null;
+  const bestTimeSeconds = toFiniteInt(dojang.dojang_best_time);
+  const recordDate =
+    typeof dojang.date_dojang_record === "string" &&
+    dojang.date_dojang_record.trim()
+      ? dojang.date_dojang_record.trim()
+      : null;
+  return { bestFloor, bestTimeSeconds, recordDate };
+}
+
+export function extractSymbolSummaries(payload: unknown): CharacterSymbolSummary[] {
+  if (!payload || typeof payload !== "object") return [];
+  const rawSymbols = (payload as NexonSymbolEquipmentPayload).symbol;
+  if (!Array.isArray(rawSymbols)) return [];
+  const summaries: CharacterSymbolSummary[] = [];
+  for (const item of rawSymbols) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as {
+      symbol_name?: unknown;
+      symbol_icon?: unknown;
+      symbol_level?: unknown;
+      symbol_force?: unknown;
+    };
+    if (typeof entry.symbol_name !== "string" || !entry.symbol_name.trim()) {
+      continue;
+    }
+    const level = toFiniteInt(entry.symbol_level) ?? 0;
+    const force =
+      typeof entry.symbol_force === "string" && entry.symbol_force.trim()
+        ? entry.symbol_force.trim()
+        : null;
+    summaries.push({
+      name: entry.symbol_name.trim(),
+      icon: sanitizeImageUrl(entry.symbol_icon),
+      level,
+      force,
+    });
+    if (summaries.length >= MAX_SYMBOLS) break;
+  }
+  return summaries;
+}
+
+async function fetchOptionalPayload(
+  fetchImpl: typeof fetch,
+  url: string,
+  headers: Record<string, string>,
+): Promise<unknown> {
+  try {
+    const res = await fetchImpl(url, { method: "GET", headers });
+    if (!res.ok) return null;
+    return (await res.json()) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 async function readNexonErrorCode(res: Response): Promise<string | null> {
@@ -364,6 +520,26 @@ export async function handleCharacterLookupRequest(
   }
 
   const encodedOcid = encodeURIComponent(ocid);
+  const optionalUnion = fetchOptionalPayload(
+    fetchImpl,
+    `${NEXON_OPEN_API_BASE}/user/union?ocid=${encodedOcid}`,
+    nexonHeaders,
+  );
+  const optionalUnionRaider = fetchOptionalPayload(
+    fetchImpl,
+    `${NEXON_OPEN_API_BASE}/user/union-raider?ocid=${encodedOcid}`,
+    nexonHeaders,
+  );
+  const optionalDojang = fetchOptionalPayload(
+    fetchImpl,
+    `${NEXON_OPEN_API_BASE}/character/dojang?ocid=${encodedOcid}`,
+    nexonHeaders,
+  );
+  const optionalSymbols = fetchOptionalPayload(
+    fetchImpl,
+    `${NEXON_OPEN_API_BASE}/character/symbol-equipment?ocid=${encodedOcid}`,
+    nexonHeaders,
+  );
   let basicRes: Response;
   let statRes: Response;
   try {
@@ -431,6 +607,16 @@ export async function handleCharacterLookupRequest(
     level: characterLevel,
     combatPower,
   });
+  const [unionPayload, unionRaiderPayload, dojangPayload, symbolPayload] =
+    await Promise.all([
+      optionalUnion,
+      optionalUnionRaider,
+      optionalDojang,
+      optionalSymbols,
+    ]);
+  const union = extractUnionSummary(unionPayload, unionRaiderPayload);
+  const dojang = extractDojangSummary(dojangPayload);
+  const symbols = extractSymbolSummaries(symbolPayload);
 
   const result: CharacterLookupResult = {
     characterName: resolvedNameFromApi,
@@ -442,6 +628,9 @@ export async function handleCharacterLookupRequest(
     combatPower,
     inferredTier,
     characterImageUrl,
+    union,
+    dojang,
+    symbols,
     fetchedAt: new Date().toISOString(),
     cached: false,
   };
