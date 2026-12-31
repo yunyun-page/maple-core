@@ -1,4 +1,5 @@
 import eventsStore from "../data/events/events.json";
+import patchIndexData from "../data/patches/index.json";
 import { CONTENT_SECURITY_POLICY } from "./lib/csp";
 import {
   handleCharacterLookupRequest,
@@ -8,6 +9,7 @@ import type { MapleEventItem } from "./lib/eventSchema";
 import {
   evaluateScheduledAlerts,
   resolveScheduledTasks,
+  type PrecheckWorkflowName,
   type ScheduledWorkflowName,
 } from "./lib/pushScheduler";
 import {
@@ -15,6 +17,14 @@ import {
   handlePushApiRequest,
   type PushApiEnv,
 } from "./lib/pushWorkerApi";
+import {
+  checkEventsChanged,
+  checkLivePatchChanged,
+  checkTestworldPatchChanged,
+  isActiveTestworldWindow,
+  type PatchIndexLike,
+  type PrecheckResult,
+} from "./lib/workerPrecheck";
 
 interface Env extends PushApiEnv, CharacterApiEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -36,7 +46,24 @@ const GITHUB_API_BASE = "https://api.github.com";
 const GITHUB_REPO = "yunyun-page/maple-core";
 const GITHUB_REF = "main";
 const GITHUB_USER_AGENT = "maple-core-worker";
-const ACTIVE_RUN_STATUSES = ["in_progress", "queued"] as const;
+const ACTIVE_RUN_STATUS_SET = new Set([
+  "in_progress",
+  "queued",
+  "waiting",
+  "requested",
+  "pending",
+]);
+const FAILURE_CONCLUSION_SET = new Set([
+  "failure",
+  "timed_out",
+  "startup_failure",
+]);
+const FAILURE_BACKOFF_MS = 10 * 60 * 1000;
+const BOT_BRANCH_PREFIX: Partial<Record<ScheduledWorkflowName, string>> = {
+  "sync-events.yml": "bot/sync-events-",
+  "sync-live.yml": "bot/sync-patch-live-",
+  "sync-test.yml": "bot/sync-patch-test-",
+};
 
 type ActiveRunCheckResult =
   | "none"
@@ -48,6 +75,9 @@ type ActiveRunCheckResult =
 type DispatchOutcome =
   | "dispatched"
   | "skipped_active_run"
+  | "skipped_failure_backoff"
+  | "skipped_open_pr"
+  | "skipped_deploy_in_progress"
   | "missing_token"
   | "active_check_failed"
   | "dispatch_failed"
@@ -94,115 +124,178 @@ function buildGitHubHeaders(token: string, withJsonBody = false): HeadersInit {
   return headers;
 }
 
+interface GitHubWorkflowRun {
+  status?: string;
+  conclusion?: string | null;
+  updated_at?: string;
+  created_at?: string;
+}
+
+interface GitHubPullRequest {
+  head?: {
+    ref?: string;
+  };
+}
+
+interface DispatchOptions {
+  usePipelineGuard?: boolean;
+}
+
+async function fetchLatestWorkflowRun(
+  workflow: string,
+  token: string,
+): Promise<
+  | { ok: true; status: number; run: GitHubWorkflowRun | null }
+  | { ok: false; status: number | null; error?: string }
+> {
+  try {
+    const runsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/actions/workflows/${encodeURIComponent(workflow)}/runs?per_page=1`;
+    const res = await fetch(runsUrl, {
+      method: "GET",
+      headers: buildGitHubHeaders(token),
+    });
+    if (!res.ok) {
+      await res.text().catch(() => "");
+      return { ok: false, status: res.status };
+    }
+    const payload = (await res.json()) as {
+      workflow_runs?: GitHubWorkflowRun[];
+    };
+    const run = Array.isArray(payload.workflow_runs)
+      ? (payload.workflow_runs[0] ?? null)
+      : null;
+    return { ok: true, status: res.status, run };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function hasOpenBotPullRequest(
+  branchPrefix: string,
+  token: string,
+): Promise<boolean> {
+  try {
+    const pullsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/pulls?state=open&per_page=20`;
+    const res = await fetch(pullsUrl, {
+      method: "GET",
+      headers: buildGitHubHeaders(token),
+    });
+    if (!res.ok) {
+      await res.text().catch(() => "");
+      return false;
+    }
+    const pulls = (await res.json()) as GitHubPullRequest[];
+    return (
+      Array.isArray(pulls) &&
+      pulls.some((pr) => pr.head?.ref?.startsWith(branchPrefix))
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function dispatchWorkflow(
   controller: ScheduledController,
   workflow: ScheduledWorkflowName,
   token: string,
+  options: DispatchOptions = {},
 ): Promise<void> {
   const scheduledIso = new Date(controller.scheduledTime).toISOString();
+  const latestRunRes = await fetchLatestWorkflowRun(workflow, token);
 
-  interface ActiveRunCheck {
-    status: string;
-    res: Response;
-    payload?: { total_count?: unknown; workflow_runs?: unknown };
-    jsonError?: unknown;
-  }
-
-  let checks: ActiveRunCheck[];
-  try {
-    checks = await Promise.all(
-      ACTIVE_RUN_STATUSES.map(async (status) => {
-        const runsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/actions/workflows/${encodeURIComponent(workflow)}/runs?status=${status}&per_page=1`;
-        const runsRes = await fetch(runsUrl, {
-          method: "GET",
-          headers: buildGitHubHeaders(token),
-        });
-        let payload:
-          | { total_count?: unknown; workflow_runs?: unknown }
-          | undefined;
-        let jsonError: unknown;
-        try {
-          payload = (await runsRes.json()) as {
-            total_count?: unknown;
-            workflow_runs?: unknown;
-          };
-        } catch (err) {
-          jsonError = err;
-        }
-        return { status, res: runsRes, payload, jsonError };
-      }),
-    );
-  } catch (err) {
+  if (!latestRunRes.ok) {
     logCronDispatch("error", {
       event: "cron_dispatch",
       cron: controller.cron,
       scheduledTime: scheduledIso,
       workflow,
       activeRunCheck: "error",
-      activeRunStatus: null,
+      activeRunStatus: latestRunRes.status,
       dispatchStatus: null,
-      outcome: "error",
-      error: err instanceof Error ? err.message : String(err),
+      outcome: latestRunRes.status === null ? "error" : "active_check_failed",
+      ...(latestRunRes.error ? { error: latestRunRes.error } : {}),
     });
     return;
   }
 
-  const lastActiveRunStatus = checks[checks.length - 1]?.res.status ?? null;
+  const latestRun = latestRunRes.run;
+  const runStatus = latestRun?.status ?? "";
+  if (ACTIVE_RUN_STATUS_SET.has(runStatus)) {
+    logCronDispatch("log", {
+      event: "cron_dispatch",
+      cron: controller.cron,
+      scheduledTime: scheduledIso,
+      workflow,
+      activeRunCheck:
+        runStatus === "in_progress" ? "active_in_progress" : "active_queued",
+      activeRunStatus: latestRunRes.status,
+      dispatchStatus: null,
+      outcome: "skipped_active_run",
+    });
+    return;
+  }
 
-  for (const check of checks) {
-    if (!check.res.ok) {
-      await check.res.text().catch(() => "");
-      logCronDispatch("error", {
-        event: "cron_dispatch",
-        cron: controller.cron,
-        scheduledTime: scheduledIso,
-        workflow,
-        activeRunCheck: "error",
-        activeRunStatus: check.res.status,
-        dispatchStatus: null,
-        outcome: "active_check_failed",
-      });
-      return;
+  if (options.usePipelineGuard) {
+    if (latestRun?.conclusion && FAILURE_CONCLUSION_SET.has(latestRun.conclusion)) {
+      const completedAtMs = Date.parse(
+        latestRun.updated_at ?? latestRun.created_at ?? "",
+      );
+      if (
+        Number.isFinite(completedAtMs) &&
+        controller.scheduledTime - completedAtMs < FAILURE_BACKOFF_MS
+      ) {
+        logCronDispatch("log", {
+          event: "cron_dispatch",
+          cron: controller.cron,
+          scheduledTime: scheduledIso,
+          workflow,
+          activeRunCheck: "none",
+          activeRunStatus: latestRunRes.status,
+          dispatchStatus: null,
+          outcome: "skipped_failure_backoff",
+        });
+        return;
+      }
     }
 
-    if (check.jsonError !== undefined) {
-      logCronDispatch("error", {
-        event: "cron_dispatch",
-        cron: controller.cron,
-        scheduledTime: scheduledIso,
-        workflow,
-        activeRunCheck: "error",
-        activeRunStatus: check.res.status,
-        dispatchStatus: null,
-        outcome: "active_check_failed",
-        error:
-          check.jsonError instanceof Error
-            ? check.jsonError.message
-            : String(check.jsonError),
-      });
-      return;
-    }
+    const branchPrefix = BOT_BRANCH_PREFIX[workflow];
+    const [openPrExists, deployRunRes] = await Promise.all([
+      branchPrefix ? hasOpenBotPullRequest(branchPrefix, token) : Promise.resolve(false),
+      fetchLatestWorkflowRun("deploy.yml", token),
+    ]);
 
-    const activeCount =
-      typeof check.payload?.total_count === "number"
-        ? check.payload.total_count
-        : Array.isArray(check.payload?.workflow_runs)
-          ? check.payload.workflow_runs.length
-          : 0;
-
-    if (activeCount > 0) {
+    if (openPrExists) {
       logCronDispatch("log", {
         event: "cron_dispatch",
         cron: controller.cron,
         scheduledTime: scheduledIso,
         workflow,
-        activeRunCheck:
-          check.status === "in_progress"
-            ? "active_in_progress"
-            : "active_queued",
-        activeRunStatus: check.res.status,
+        activeRunCheck: "none",
+        activeRunStatus: latestRunRes.status,
         dispatchStatus: null,
-        outcome: "skipped_active_run",
+        outcome: "skipped_open_pr",
+      });
+      return;
+    }
+
+    if (
+      deployRunRes.ok &&
+      deployRunRes.run?.status &&
+      ACTIVE_RUN_STATUS_SET.has(deployRunRes.run.status)
+    ) {
+      logCronDispatch("log", {
+        event: "cron_dispatch",
+        cron: controller.cron,
+        scheduledTime: scheduledIso,
+        workflow,
+        activeRunCheck: "none",
+        activeRunStatus: latestRunRes.status,
+        dispatchStatus: null,
+        outcome: "skipped_deploy_in_progress",
       });
       return;
     }
@@ -224,7 +317,7 @@ async function dispatchWorkflow(
         scheduledTime: scheduledIso,
         workflow,
         activeRunCheck: "none",
-        activeRunStatus: lastActiveRunStatus,
+        activeRunStatus: latestRunRes.status,
         dispatchStatus: dispatchRes.status,
         outcome: "dispatch_failed",
       });
@@ -237,7 +330,7 @@ async function dispatchWorkflow(
       scheduledTime: scheduledIso,
       workflow,
       activeRunCheck: "none",
-      activeRunStatus: lastActiveRunStatus,
+      activeRunStatus: latestRunRes.status,
       dispatchStatus: dispatchRes.status,
       outcome: "dispatched",
     });
@@ -248,7 +341,7 @@ async function dispatchWorkflow(
       scheduledTime: scheduledIso,
       workflow,
       activeRunCheck: "none",
-      activeRunStatus: lastActiveRunStatus,
+      activeRunStatus: latestRunRes.status,
       dispatchStatus: null,
       outcome: "error",
       error: err instanceof Error ? err.message : String(err),
@@ -293,27 +386,106 @@ async function handleScheduledPushDispatch(
   }
 }
 
+async function runPrecheckForWorkflow(
+  workflow: PrecheckWorkflowName,
+  env: Env,
+): Promise<PrecheckResult> {
+  if (workflow === "sync-events.yml") {
+    const events = (eventsStore as unknown as { events: MapleEventItem[] }).events;
+    return checkEventsChanged(events, env.NEXON_OPEN_API_KEY);
+  }
+  const patchIndex = patchIndexData as unknown as PatchIndexLike[];
+  if (workflow === "sync-live.yml") {
+    return checkLivePatchChanged(patchIndex, env.NEXON_OPEN_API_KEY);
+  }
+  return checkTestworldPatchChanged(patchIndex);
+}
+
 async function handleScheduled(
   controller: ScheduledController,
   env: Env,
 ): Promise<void> {
+  const scheduledDate = new Date(controller.scheduledTime);
+  const scheduledIso = scheduledDate.toISOString();
+  const hour = scheduledDate.getUTCHours();
+  const minute = scheduledDate.getUTCMinutes();
   const plan = resolveScheduledTasks(controller.scheduledTime);
-  if (!plan.runPushDispatch && plan.workflows.length === 0) {
-    return;
-  }
 
   if (plan.runPushDispatch) {
     await handleScheduledPushDispatch(controller, env);
   }
 
-  if (plan.workflows.length === 0) {
+  const dispatchTargets = new Map<ScheduledWorkflowName, DispatchOptions>();
+  for (const workflow of plan.workflows) {
+    dispatchTargets.set(workflow, { usePipelineGuard: false });
+  }
+
+  if (plan.precheckWorkflows.length > 0) {
+    const patchIndex = patchIndexData as unknown as PatchIndexLike[];
+    const results = await Promise.all(
+      plan.precheckWorkflows.map(async (workflow) => ({
+        workflow,
+        result: await runPrecheckForWorkflow(workflow, env),
+      })),
+    );
+
+    for (const { workflow, result } of results) {
+      if (result.status !== "unchanged") {
+        const level =
+          result.status === "error" || result.status === "missing_api_key"
+            ? "warn"
+            : "log";
+        console[level](
+          JSON.stringify({
+            event: "cron_precheck",
+            cron: controller.cron,
+            scheduledTime: scheduledIso,
+            workflow,
+            ...result,
+          }),
+        );
+      }
+
+      if (result.status === "changed") {
+        if (!dispatchTargets.has(workflow)) {
+          dispatchTargets.set(workflow, { usePipelineGuard: true });
+        }
+        continue;
+      }
+
+      if (workflow === "sync-events.yml") {
+        if (result.status === "missing_api_key" && minute === 0 && hour % 3 === 2) {
+          dispatchTargets.set(workflow, { usePipelineGuard: false });
+        }
+      } else if (workflow === "sync-live.yml") {
+        if (result.status === "missing_api_key" && minute === 0) {
+          dispatchTargets.set(workflow, { usePipelineGuard: false });
+        }
+      } else if (workflow === "sync-test.yml") {
+        if (
+          (result.status === "blocked_403" || result.status === "error") &&
+          minute === 0
+        ) {
+          dispatchTargets.set(workflow, { usePipelineGuard: false });
+        } else if (
+          result.status === "unchanged" &&
+          minute === 0 &&
+          isActiveTestworldWindow(patchIndex, controller.scheduledTime)
+        ) {
+          dispatchTargets.set(workflow, { usePipelineGuard: true });
+        }
+      }
+    }
+  }
+
+  if (dispatchTargets.size === 0) {
     return;
   }
 
+  const workflows = [...dispatchTargets.keys()];
   const token = env.GITHUB_DISPATCH_TOKEN?.trim();
   if (!token) {
-    const scheduledIso = new Date(controller.scheduledTime).toISOString();
-    for (const workflow of plan.workflows) {
+    for (const workflow of workflows) {
       logCronDispatch("error", {
         event: "cron_dispatch",
         cron: controller.cron,
@@ -325,12 +497,12 @@ async function handleScheduled(
         outcome: "missing_token",
       });
     }
-    throw new MissingDispatchTokenError(plan.workflows);
+    throw new MissingDispatchTokenError(workflows);
   }
 
   await Promise.all(
-    plan.workflows.map((workflow) =>
-      dispatchWorkflow(controller, workflow, token),
+    [...dispatchTargets.entries()].map(([workflow, options]) =>
+      dispatchWorkflow(controller, workflow, token, options),
     ),
   );
 }
