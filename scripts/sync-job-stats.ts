@@ -58,7 +58,7 @@ export function parseSyncJobStatsArgs(argv: string[]): SyncJobStatsCliArgs {
   return {
     samplePerJob: parsePositiveInt(
       readFlagValue(argv, "--sample-per-job"),
-      100,
+      15,
       "--sample-per-job",
     ),
     minLevel: parsePositiveInt(

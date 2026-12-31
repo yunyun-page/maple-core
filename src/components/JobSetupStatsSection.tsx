@@ -1,7 +1,9 @@
 import {
   BarChart3,
   Clock,
+  Gauge,
   Hexagon,
+  Layers,
   Link2,
   Sparkles,
   Zap,
@@ -179,14 +181,17 @@ export function JobSetupStatsSection({
         <div className="space-y-3 text-xs sm:text-sm ui-ink-sub">
           <p className="ko-wrap leading-relaxed">
             {jobName ? `${jobName} ` : ""}상위 랭커의 링크 스킬·어빌리티·하이퍼
-            패시브·HEXA 코어 채택률 통계는 NEXON Open API 서비스 단계 APP 키 연동
-            후 주 1회 자동 집계됩니다.
+            패시브·HEXA 코어·하이퍼 스탯·5차 코어·HEXA 스탯 채택률 통계는 NEXON
+            Open API 서비스 단계 APP 키 연동 후 주 1회 자동 집계됩니다.
           </p>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="story-badge-tag">보스 링크 스킬 TOP</span>
             <span className="story-badge-tag">어빌리티 옵션 TOP</span>
             <span className="story-badge-tag">하이퍼 패시브 TOP</span>
             <span className="story-badge-tag">HEXA 코어 TOP</span>
+            <span className="story-badge-tag">하이퍼 스탯 TOP</span>
+            <span className="story-badge-tag">5차 코어 TOP</span>
+            <span className="story-badge-tag">HEXA 스탯 TOP</span>
           </div>
         </div>
       </section>
@@ -270,6 +275,27 @@ export function JobSetupStatsSection({
           subtitle="장착 중인 6차 HEXA 코어 기준"
           icon={<Hexagon className="h-4 w-4" />}
           items={stats.hexaCores}
+        />
+
+        <AdoptionChartCard
+          title="하이퍼 스탯 채택률 TOP"
+          subtitle="현재 적용 중인 하이퍼 스탯 프리셋 기준"
+          icon={<Gauge className="h-4 w-4" />}
+          items={stats.hyperStats ?? []}
+        />
+
+        <AdoptionChartCard
+          title="5차 코어 채택률 TOP"
+          subtitle="레벨 1 이상 보유 중인 V매트릭스 코어 기준"
+          icon={<Layers className="h-4 w-4" />}
+          items={stats.vCores ?? []}
+        />
+
+        <AdoptionChartCard
+          title="HEXA 스탯 채택률 TOP"
+          subtitle="HEXA 스탯 코어 메인 스탯 기준"
+          icon={<Hexagon className="h-4 w-4" />}
+          items={stats.hexaStats ?? []}
         />
       </div>
     </section>
