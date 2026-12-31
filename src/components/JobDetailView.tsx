@@ -22,6 +22,7 @@ import { JobSetupStatsSection } from "./JobSetupStatsSection";
 import { JobGuideSection } from "./JobGuideSection";
 import { SkillIcon } from "./SkillIcon";
 import type { JobGuide } from "@/lib/jobGuideSchema";
+import type { JobOfficialIntro } from "@/lib/jobIntroSchema";
 import type { JobSetupStats } from "@/lib/jobStatsSchema";
 import type {
   JobDetailData,
@@ -35,6 +36,7 @@ interface JobDetailViewProps {
   data: JobDetailData;
   setupStats?: JobSetupStats | null;
   guide?: JobGuide | null;
+  officialIntro?: JobOfficialIntro | null;
 }
 
 function formatDate(value: string): string {
@@ -172,6 +174,7 @@ export function JobDetailView({
   data,
   setupStats = null,
   guide = null,
+  officialIntro = null,
 }: JobDetailViewProps) {
   const { job, history, minorFixes } = data;
   const [selectedPatchId, setSelectedPatchId] = useState<string | null>(
@@ -267,6 +270,11 @@ export function JobDetailView({
                 >
                   {job.name}
                 </h1>
+                {officialIntro?.tagline && (
+                  <p className="text-sm font-semibold text-[var(--accent)]">
+                    {officialIntro.tagline}
+                  </p>
+                )}
                 {job.aliases.length > 0 && (
                   <p className="text-xs ui-ink-muted">
                     약어·별칭: {job.aliases.slice(0, 5).join(", ")}
@@ -282,6 +290,12 @@ export function JobDetailView({
               </div>
             </div>
           </div>
+
+          {officialIntro?.description && (
+            <p className="ko-wrap max-w-3xl text-xs leading-relaxed ui-ink-sub sm:text-sm">
+              {officialIntro.description}
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2.5 border-t pt-4 ui-divider">
             <a
