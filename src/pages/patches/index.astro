@@ -13,6 +13,7 @@ import { patchRepository } from "@/lib/repository";
 import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
 import {
   findActiveTestworldPatch,
+  getKstDateIso,
   resolvePatchLifecycle,
 } from "@/lib/patchCycle";
 
@@ -20,16 +21,17 @@ const [patches, latest] = await Promise.all([
   patchRepository.listPatches(),
   patchRepository.getLatestPatch(),
 ]);
+const referenceDate = getKstDateIso();
 const latestFeed = latest ? projectPatchFeedSummary(latest) : null;
 const latestDataUrl = latest ? buildPatchDataUrl(latest.id) : null;
 const latestReaderDataUrl = latest ? buildPatchReaderDataUrl(latest.id) : null;
 const latestTimeline = latest ? await loadPatchTimeline(latest.id) : null;
 const latestLifecycle = latest
-  ? resolvePatchLifecycle(latest, patches)
+  ? resolvePatchLifecycle(latest, patches, referenceDate)
   : undefined;
 const activeTestPatch =
   latest && latest.server === "live"
-    ? findActiveTestworldPatch(patches)
+    ? findActiveTestworldPatch(patches, referenceDate)
     : null;
 ---
 

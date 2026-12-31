@@ -22,7 +22,10 @@ import {
   type FetchedPatchNotice,
 } from "@/pipeline/fetcher";
 import { extractVersionFromTitle } from "@/pipeline/nexonApi";
-import { buildMinorPatchTimeline } from "@/pipeline/minorPatchParser";
+import {
+  buildMinorPatchTimeline,
+  normalizeMinorPatchDate,
+} from "@/pipeline/minorPatchParser";
 import { sanitizePatchReaderHtml } from "@/pipeline/readerSanitizer";
 import {
   MinorPatchTimelineSchema,
@@ -34,10 +37,12 @@ import { analyzePatch, type LlmRefinementMeta } from "@/pipeline/analyzer";
 import { rebuildPatchIndexFile } from "@/lib/patchIndex";
 import {
   findPrecedingTestworldPatch,
+  getKstDateIso,
   shouldPauseLiveSyncDuringTestWeek,
 } from "@/lib/patchCycle";
 import {
   PatchIndexSchema,
+  PatchSummarySchema,
   isAllowedNexonNoticeUrl,
   type PatchIndexEntry,
 } from "@/lib/schema";
@@ -140,7 +145,7 @@ export function parseArgs(argv: string[]): CliArgs {
     noAutoPrev: Boolean(map.get("no-auto-prev")),
     publishedAt: dateExplicit
       ? String(map.get("date"))
-      : new Date().toISOString().slice(0, 10),
+      : getKstDateIso(),
     dateExplicit,
     latest,
     noticeId,
@@ -852,8 +857,10 @@ async function loadPatchIndexEntries(
   if (!indexRaw) return [];
   try {
     return PatchIndexSchema.parse(JSON.parse(indexRaw));
-  } catch {
-    return [];
+  } catch (err) {
+    throw new Error(
+      `패치 인덱스를 읽거나 검증할 수 없습니다: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 }
 
@@ -919,13 +926,15 @@ async function loadPreservedSourceNotices(
     };
     if (!Array.isArray(parsed.sourceNotices)) return [];
     return parsed.sourceNotices.filter(
-      (item): item is { title: string; url: string } =>
-        Boolean(
-          item &&
-            typeof item === "object" &&
-            typeof (item as { title?: unknown }).title === "string" &&
-            typeof (item as { url?: unknown }).url === "string",
-        ),
+      (item): item is { title: string; url: string } => {
+        if (!item || typeof item !== "object") return false;
+        const candidate = item as { title?: unknown; url?: unknown };
+        return (
+          typeof candidate.title === "string" &&
+          typeof candidate.url === "string" &&
+          isAllowedNexonNoticeUrl(candidate.url)
+        );
+      },
     );
   } catch {
     return [];
@@ -1070,16 +1079,24 @@ async function syncAuxArtifactsForPatch(params: {
   server: "live" | "test";
   fetched: FetchedPatchNotice;
   isLocalFile: boolean;
-}): Promise<{ timelineUpdated: boolean; minorCount: number; readerUpdated: boolean }> {
+}): Promise<{
+  timelineUpdated: boolean;
+  minorCount: number;
+  readerUpdated: boolean;
+  errors: string[];
+}> {
   const { auxDir, patchId, version, server, fetched, isLocalFile } = params;
   await mkdir(auxDir, { recursive: true });
 
   let timelineUpdated = false;
   let minorCount = 0;
+  const auxErrors: string[] = [];
 
   if (server === "live" && !isLocalFile) {
     try {
-      const freshEntries = await fetchMinorNoticesForVersion(version);
+      const freshEntries = await fetchMinorNoticesForVersion(version, {
+        onError: (error) => auxErrors.push(error.message),
+      });
       const timelinePath = path.join(auxDir, `${patchId}.timeline.json`);
       const existingRaw = await readIfExists(timelinePath);
       const mergedMap = new Map<number, MinorPatchEntry>();
@@ -1121,9 +1138,9 @@ async function syncAuxArtifactsForPatch(params: {
         }
       }
     } catch (err) {
-      console.warn(
-        `[ingest] 마이너 패치 타임라인 갱신 건너뜀: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      const message = err instanceof Error ? err.message : String(err);
+      auxErrors.push(message);
+      console.warn(`[ingest] 마이너 패치 타임라인 갱신 건너뜀: ${message}`);
     }
   }
 
@@ -1172,13 +1189,65 @@ async function syncAuxArtifactsForPatch(params: {
         }
       }
     } catch (err) {
-      console.warn(
-        `[ingest] 원문 읽기 문서 생성 건너뜀: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      const message = err instanceof Error ? err.message : String(err);
+      auxErrors.push(message);
+      console.warn(`[ingest] 원문 읽기 문서 생성 건너뜀: ${message}`);
     }
   }
 
-  return { timelineUpdated, minorCount, readerUpdated };
+  return { timelineUpdated, minorCount, readerUpdated, errors: auxErrors };
+}
+
+async function emitAuxSyncOutputs(
+  server: "live" | "test",
+  errors: string[],
+): Promise<void> {
+  const uniqueErrors = [...new Set(errors)];
+  if (uniqueErrors.length > 0) {
+    throw new Error(`보조 데이터 갱신 실패: ${uniqueErrors.join("; ")}`);
+  }
+  await emitIngestOutputs({
+    ingest_status: "ok",
+    alert_needed: "false",
+    alert_server: server,
+  });
+}
+
+async function syncPatchFreshness(params: {
+  patchesDir: string;
+  auxDir: string;
+  patchId: string;
+  fallbackUpdatedAt: string;
+}): Promise<void> {
+  const { patchesDir, auxDir, patchId, fallbackUpdatedAt } = params;
+  const patchPath = path.join(patchesDir, `${patchId}.json`);
+  const patchRaw = await readIfExists(patchPath);
+  if (!patchRaw) return;
+
+  const patch = PatchSummarySchema.parse(JSON.parse(patchRaw) as unknown);
+  let updatedAt = [patch.updatedAt, fallbackUpdatedAt].sort().at(-1)!;
+  const timelineRaw = await readIfExists(
+    path.join(auxDir, `${patchId}.timeline.json`),
+  );
+  if (timelineRaw) {
+    const timeline = MinorPatchTimelineSchema.parse(
+      JSON.parse(timelineRaw) as unknown,
+    );
+    const timelineUpdatedAt = normalizeMinorPatchDate(timeline.updatedAt);
+    if (!timelineUpdatedAt) {
+      throw new Error(
+        `타임라인 updatedAt이 YYYY-MM-DD 형식이 아닙니다: ${patchId} (${timeline.updatedAt})`,
+      );
+    }
+    updatedAt = [updatedAt, timelineUpdatedAt].sort().at(-1)!;
+  }
+  if (updatedAt === patch.updatedAt) return;
+
+  await writeFileAtomic(
+    patchPath,
+    JSON.stringify({ ...patch, updatedAt }, null, 2),
+  );
+  await rebuildPatchIndexFile(patchesDir);
 }
 
 async function main() {
@@ -1463,7 +1532,7 @@ async function main() {
   if (existingMetaRaw && !args.force) {
     if (existingSha256 === fetched.sha256 && patchJsonExists) {
       const auxResult = args.dryRun
-        ? { timelineUpdated: false, minorCount: 0, readerUpdated: false }
+        ? { timelineUpdated: false, minorCount: 0, readerUpdated: false, errors: [] }
         : await syncAuxArtifactsForPatch({
             auxDir,
             patchId,
@@ -1472,6 +1541,14 @@ async function main() {
             fetched,
             isLocalFile: Boolean(args.file),
           });
+      if (!args.dryRun) {
+        await syncPatchFreshness({
+          patchesDir,
+          auxDir,
+          patchId,
+          fallbackUpdatedAt: updatedAt,
+        });
+      }
       console.log(
         `[ingest] 원문 해시 동일 (${fetched.sha256.slice(0, 10)}). 본분석 생략 (마이너 타임라인 갱신=${auxResult.timelineUpdated}, 원문 리더 갱신=${auxResult.readerUpdated}).`,
       );
@@ -1492,11 +1569,7 @@ async function main() {
           ["SHA-256", `\`${fetched.sha256.slice(0, 12)}\``],
         ]),
       );
-      await emitIngestOutputs({
-        ingest_status: "ok",
-        alert_needed: "false",
-        alert_server: args.server,
-      });
+      await emitAuxSyncOutputs(args.server, auxResult.errors);
       return;
     }
     if (existingSha256 === fetched.sha256) {
@@ -1659,13 +1732,19 @@ async function main() {
     metaPath,
     JSON.stringify({ ...metaPayload, llm }, null, 2),
   );
-  await syncAuxArtifactsForPatch({
+  const auxResult = await syncAuxArtifactsForPatch({
     auxDir,
     patchId,
     version,
     server: args.server,
     fetched,
     isLocalFile: Boolean(args.file),
+  });
+  await syncPatchFreshness({
+    patchesDir,
+    auxDir,
+    patchId,
+    fallbackUpdatedAt: updatedAt,
   });
 
   console.log(`[ingest] 완료! 저장됨: ${outPath} (총 ${patch.items.length}개 항목)`);
@@ -1702,11 +1781,7 @@ async function main() {
       ...(reanalysisWarning ? [["주의", reanalysisWarning]] as Array<[string, string]> : []),
     ]),
   );
-  await emitIngestOutputs({
-    ingest_status: "ok",
-    alert_needed: "false",
-    alert_server: args.server,
-  });
+  await emitAuxSyncOutputs(args.server, auxResult.errors);
 }
 
 // 직접 실행(tsx scripts/ingest.ts)일 때만 main을 실행합니다 (테스트 import 대응).
@@ -1726,6 +1801,19 @@ if (isDirectRun) {
         ["오류 내용", message],
       ]),
     );
+    const serverArgIndex = process.argv.indexOf("--server");
+    const alertServer =
+      serverArgIndex >= 0 && process.argv[serverArgIndex + 1] === "test"
+        ? "test"
+        : "live";
+    await emitIngestOutputs({
+      ingest_status: "failed",
+      alert_needed: "true",
+      alert_error_type: "ingest_exception",
+      alert_server: alertServer,
+      alert_reason: message,
+      alert_message: message,
+    }).catch(() => undefined);
     process.exit(1);
   });
 }

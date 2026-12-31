@@ -59,6 +59,23 @@ describe("workflow SHA guards", () => {
     expect(syncTest).not.toContain("server: live");
   });
 
+  it("passes only required secrets to reusable workflows", () => {
+    for (const wf of [syncLive, syncTest]) {
+      expect(wf).not.toContain("secrets: inherit");
+      expect(wf).toContain("SYNC_APP_ID: ${{ secrets.SYNC_APP_ID }}");
+      expect(wf).toContain("NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}");
+      expect(wf).toContain("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
+    }
+    const autoMerge = readWorkflow("auto-merge.yml");
+    expect(autoMerge).not.toContain("secrets: inherit");
+    expect(autoMerge).toContain(
+      "CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
+    );
+    expect(autoMerge).toContain(
+      "CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+    );
+  });
+
   it("reusable sync opens a PR on a temp branch with the org GitHub App token before auto-merge triggers deploy", () => {
     const autoMerge = readWorkflow("auto-merge.yml");
     expect(syncReusable).toContain("sha: ${{ steps.commit.outputs.sha }}");
@@ -71,7 +88,13 @@ describe("workflow SHA guards", () => {
     expect(deploy).toContain("verify:live");
     expect(deploy).toContain("--server");
     expect(deploy).toContain("--patch-id");
-    expect(deploy).toContain("inputs.server != ''");
+    expect(deploy).not.toContain("if: ${{ inputs.server != '' }}");
+    expect(deploy).toContain('if [ -n "$DEPLOY_SERVER" ]');
+    expect(deploy).toContain('if [ -n "$DEPLOY_PATCH_IDS" ]');
+    expect(deploy).toContain("'data/patch-aux/*.json'");
+    expect(deploy).toContain("verify_all=$VERIFY_ALL");
+    expect(deploy).toContain("ARGS+=(--all)");
+    expect(deploy).not.toContain("paste -sd ',' - || true");
   });
 
   it("all sync workflows use yunyun-sync-bot GitHub App token while keeping GITHUB_TOKEN for check-runs and issues", () => {

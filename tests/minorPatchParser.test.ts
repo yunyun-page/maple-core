@@ -3,6 +3,7 @@ import {
   buildMinorPatchTimeline,
   extractMinorPatchEntry,
   isMinorPatchNoticeCandidate,
+  normalizeMinorPatchDate,
   parseMinorVersionRef,
 } from "@/pipeline/minorPatchParser";
 import { fetchMinorNoticesForVersion } from "@/pipeline/fetcher";
@@ -238,6 +239,27 @@ describe("buildMinorPatchTimeline", () => {
     expect(timeline.latestUpdatedLabel).toBe("12/26 21:41");
     expect(typeof timeline.updatedAt).toBe("string");
   });
+  it("normalizes timeline dates and rejects entries without a valid date", () => {
+    const entry: MinorPatchEntry = {
+      noticeId: 1,
+      baseVersion: "1.2.422",
+      minorSeq: 1,
+      title: "마이너 패치",
+      url: "https://maplestory.nexon.com/news/notice/1",
+      publishedAt: "2026.12.20",
+      bullets: [],
+    };
+
+    expect(
+      buildMinorPatchTimeline("1.2.422-live", "1.2.422", [entry]).updatedAt,
+    ).toBe("2026-12-20");
+    expect(normalizeMinorPatchDate("2026-02-30")).toBeNull();
+    expect(() =>
+      buildMinorPatchTimeline("1.2.422-live", "1.2.422", [
+        { ...entry, publishedAt: "not-a-date" },
+      ]),
+    ).toThrow("YYYY-MM-DD");
+  });
 });
 
 describe("fetchMinorNoticesForVersion", () => {
@@ -308,8 +330,9 @@ describe("fetchMinorNoticesForVersion", () => {
     expect(mockFetch).toHaveBeenCalledTimes(3);
   });
 
-  it("returns an empty list with a warning when the notice list request fails", async () => {
+  it("returns an empty list with a warning and error callback when the notice list request fails", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
     const failingFetch = vi.fn<typeof fetch>(async () => {
       return new Response("error", { status: 500 });
     });
@@ -317,8 +340,46 @@ describe("fetchMinorNoticesForVersion", () => {
       const entries = await fetchMinorNoticesForVersion("1.2.422", {
         apiKey: "test_key",
         fetchImpl: failingFetch,
+        onError,
       });
       expect(entries).toEqual([]);
+      expect(warnSpy).toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledTimes(1);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+  it("reports detail failures instead of silently returning partial minor entries", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
+    const mockFetch = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/notice")) {
+        return new Response(
+          JSON.stringify({
+            notice: [
+              {
+                title: "[패치완료] ver1.2.422 마이너(1) 패치",
+                url: "https://maplestory.nexon.com/news/notice/1001",
+                notice_id: 1001,
+                date: "2026-12-26",
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("detail failed", { status: 500 });
+    });
+
+    try {
+      const entries = await fetchMinorNoticesForVersion("1.2.422", {
+        apiKey: "test_key",
+        fetchImpl: mockFetch,
+        onError,
+      });
+      expect(entries).toEqual([]);
+      expect(onError).toHaveBeenCalledTimes(1);
       expect(warnSpy).toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();

@@ -217,6 +217,7 @@ describe("partitionSundayEvents", () => {
     );
 
     expect(partitioned.featured?.noticeId).toBe(2001);
+    expect(partitioned.others.map((e: SundayEvent) => e.noticeId)).toEqual([2002]);
     expect(partitioned.archived.map((e: SundayEvent) => e.noticeId)).toEqual([2003]);
     expect(partitioned.all.map((e: SundayEvent) => e.noticeId)).toHaveLength(3);
     expect(partitioned.all.map((e: SundayEvent) => e.noticeId)).toEqual(
@@ -386,6 +387,53 @@ describe("SundayHub component", () => {
     expect(findButtonByText(container, "알림 설정")).toBeNull();
   });
 
+  it("renders additional ongoing Sunday events outside the archive", () => {
+    const additional = makeEvent({
+      noticeId: 1454,
+      title: "썬데이 메이플 두 번째 진행 혜택",
+    });
+
+    act(() => {
+      root.render(
+        <SundayHub
+          mode="index"
+          events={[featuredSunday(), additional]}
+          referenceNowMs={DURING_MS}
+        />,
+      );
+    });
+
+    expect(container.textContent).toContain("진행 중·예정 썬데이");
+    expect(container.querySelector('a[href="/sunday/1453"]')).not.toBeNull();
+    expect(container.textContent).toContain("두 번째 진행 혜택");
+    expect(
+      container
+        .querySelector('section[aria-labelledby="sunday-archive-heading"]')
+        ?.textContent,
+    ).not.toContain("두 번째 진행 혜택");
+  });
+
+  it('mode="index" redirects legacy notice query links to the detail route', () => {
+    window.history.replaceState(null, "", "/sunday?notice=1453");
+    const replaceSpy = vi
+      .spyOn(window.location, "replace")
+      .mockImplementation(() => {});
+    try {
+      act(() => {
+        root.render(
+          <SundayHub
+            mode="index"
+            events={[featuredSunday()]}
+            referenceNowMs={DURING_MS}
+          />,
+        );
+      });
+      expect(replaceSpy).toHaveBeenCalledWith("/sunday/1453");
+    } finally {
+      window.history.replaceState(null, "", "/sunday");
+    }
+  });
+
   it('mode="index" shows the 예정 badge before the Sunday event starts', () => {
     const upcoming = makeEvent({
       noticeId: 1454,
@@ -535,6 +583,7 @@ describe("SundayHub component", () => {
     expect(trigger).not.toBeNull();
 
     act(() => {
+      trigger!.focus();
       trigger!.click();
     });
 
@@ -544,6 +593,21 @@ describe("SundayHub component", () => {
     expect(
       dialog?.querySelector('img[src="https://example.com/sunday-poster-1.png"]'),
     ).not.toBeNull();
+    expect(container.hasAttribute("inert")).toBe(true);
+
+    const focusables = Array.from(
+      dialog!.querySelectorAll<HTMLElement>('button:not([disabled]), a[href]'),
+    );
+    expect(focusables.length).toBeGreaterThan(1);
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    act(() => last.focus());
+    act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(first);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
@@ -551,6 +615,8 @@ describe("SundayHub component", () => {
 
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     expect(document.body.style.overflow).toBe("");
+    expect(container.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('mode="detail" renders the focused notice with poster/benefits and a back link to /sunday', () => {

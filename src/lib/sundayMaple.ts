@@ -19,6 +19,8 @@ export const SUNDAY_SITE_ORIGIN = "https://maplecore.yunyun.page";
 
 export interface PartitionedSundayEvents {
   featured: MapleEventItem | null;
+  /** 다른 진행 중·예정 공지. featured와 중복되지 않습니다. */
+  others: MapleEventItem[];
   archived: MapleEventItem[];
   all: MapleEventItem[];
 }
@@ -198,12 +200,16 @@ export function partitionSundayEvents(
 
   const featured =
     all.find((event) => getSundayBadgeState(event, nowMs) !== "ended") ?? null;
+  const others = all.filter(
+    (event) =>
+      event !== featured && getSundayBadgeState(event, nowMs) !== "ended",
+  );
   const archived = all.filter(
     (event) =>
       event !== featured && getSundayBadgeState(event, nowMs) === "ended",
   );
 
-  return { featured, archived, all };
+  return { featured, others, archived, all };
 }
 
 export function filterSundayArchive(

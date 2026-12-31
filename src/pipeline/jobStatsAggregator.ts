@@ -766,6 +766,17 @@ export async function syncJobStatsFromOpenApi(
     () => stopEarly,
   );
 
+  if (stopEarly) {
+    throw new Error(
+      "Nexon API 부분 응답으로 직업 통계를 완성할 수 없어 스냅샷을 저장하지 않습니다.",
+    );
+  }
+  if (samples.length === 0) {
+    throw new Error(
+      "수집된 직업 통계 표본이 없어 기존 스냅샷을 비우지 않습니다.",
+    );
+  }
+
   const store = aggregateCharacterSamples({
     samples,
     previousStore: options.previousStore ?? null,

@@ -19,6 +19,13 @@ export interface DispatchPayload {
   ignoreQuietHours?: boolean;
 }
 
+export interface MinorPatchNotice {
+  noticeId: number;
+  title: string;
+  publishedAt: string;
+  url?: string;
+}
+
 export type PrecheckWorkflowName =
   | "sync-events.yml"
   | "sync-live.yml"
@@ -47,6 +54,22 @@ function formatKstDate(nowMs: number): string {
 function truncateText(value: string, maxLen: number): string {
   if (value.length <= maxLen) return value;
   return `${value.slice(0, maxLen - 1)}…`;
+}
+
+export function buildMinorPatchAlert(
+  notice: MinorPatchNotice,
+): DispatchPayload {
+  return {
+    eventKey: `minor_patch:${notice.noticeId}`,
+    topic: "minor_patch",
+    title: truncateText(`[마이너 패치] ${notice.title}`, 120),
+    body: truncateText(
+      `새로운 마이너 패치가 등록되었습니다. ${notice.title} (${notice.publishedAt})`,
+      400,
+    ),
+    url: "/patches/",
+    tag: `minor-patch-${notice.noticeId}`,
+  };
 }
 
 const DEFAULT_SUNDAY_NOTICE_BODY =
@@ -86,6 +109,7 @@ export function evaluateScheduledAlerts(
 
   for (const event of events) {
     const info = computeEventStatusAndDday(event, nowMs);
+    const boardPrefix = event.sourceBoard === "cashshop" ? "cashshop:" : "";
 
     if (
       info.status === "active" &&
@@ -94,7 +118,7 @@ export function evaluateScheduledAlerts(
     ) {
       const dLabel = `D-${info.eventDaysLeft}`;
       alerts.push({
-        eventKey: `event_end_d${info.eventDaysLeft}:${event.noticeId}:${event.eventEnd}`,
+        eventKey: `event_end_d${info.eventDaysLeft}:${boardPrefix}${event.noticeId}:${event.eventEnd}`,
         topic: "event_end_d1",
         title: truncateText(`[이벤트 마감 ${dLabel}] ${event.title}`, 120),
         body: truncateText(
@@ -112,7 +136,7 @@ export function evaluateScheduledAlerts(
       info.exchangeDaysLeft === 1
     ) {
       alerts.push({
-        eventKey: `reward_exchange_d1:${event.noticeId}:${event.exchangeEnd}`,
+        eventKey: `reward_exchange_d1:${boardPrefix}${event.noticeId}:${event.exchangeEnd}`,
         topic: "reward_exchange_d1",
         title: truncateText(`[보상 수령 D-1] ${event.title}`, 120),
         body: truncateText(

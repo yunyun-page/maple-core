@@ -7,7 +7,11 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import {
   formatNumericDiffBadge,
   getJobInitials,
@@ -199,6 +203,38 @@ export function JobDetailView({
 
   const feedSearchHref = `/?q=${encodeURIComponent(job.name)}`;
 
+  const handlePatchTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLDivElement>,
+  ) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    const tabs = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    );
+    if (tabs.length === 0) return;
+
+    const focusedIndex = tabs.indexOf(document.activeElement as HTMLButtonElement);
+    const selectedIndex = history.findIndex(
+      (entry) => entry.patchId === activeEntry?.patchId,
+    );
+    const baseIndex =
+      focusedIndex >= 0 ? focusedIndex : selectedIndex >= 0 ? selectedIndex : 0;
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? tabs.length - 1
+          : event.key === "ArrowRight"
+            ? (baseIndex + 1) % tabs.length
+            : (baseIndex - 1 + tabs.length) % tabs.length;
+    const nextEntry = history[nextIndex];
+    if (!nextEntry) return;
+    setSelectedPatchId(nextEntry.patchId);
+    tabs[nextIndex]?.focus();
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -302,6 +338,7 @@ export function JobDetailView({
             <div
               role="tablist"
               aria-label="패치 탭"
+              onKeyDown={handlePatchTabKeyDown}
               className="flex flex-wrap items-center gap-2 border-b pb-3 ui-divider"
             >
               {history.map((entry) => {
@@ -310,8 +347,11 @@ export function JobDetailView({
                   <button
                     key={entry.patchId}
                     type="button"
+                    id={`job-patch-tab-${entry.patchId}`}
                     role="tab"
                     aria-selected={active}
+                    aria-controls="job-patch-panel"
+                    tabIndex={active ? 0 : -1}
                     onClick={() => setSelectedPatchId(entry.patchId)}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
                       active
@@ -340,7 +380,14 @@ export function JobDetailView({
             </div>
 
             {activeEntry && (
-              <div role="tabpanel" className="space-y-4">
+              <div
+                id="job-patch-panel"
+                role="tabpanel"
+                aria-labelledby={
+                  activeEntry ? `job-patch-tab-${activeEntry.patchId}` : undefined
+                }
+                className="space-y-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
                     {activeEntry.numericCount > 0 && (

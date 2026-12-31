@@ -625,13 +625,17 @@ export function AxiosPatchFeed({
       type: "item",
       id: item.id,
     }));
-    // Overview slide is part of the unfiltered "all" view only; while a
-    // search or persona/impact filter is active the deck/list contains result items exclusively.
-    if (category === "all" && !hasQuery && !hasSecondaryFilter) {
+    // Keep result-only slides while filtering, but restore the overview on
+    // demand so the overview card's action always has a valid destination.
+    if (
+      category === "all" &&
+      !hasQuery &&
+      (!hasSecondaryFilter || overviewOpen)
+    ) {
       return [{ type: "overview" }, ...itemSlides];
     }
     return itemSlides;
-  }, [category, visibleItems, hasQuery, hasSecondaryFilter]);
+  }, [category, visibleItems, hasQuery, hasSecondaryFilter, overviewOpen]);
 
   const currentSlideIndex = useMemo(() => {
     if (overviewOpen) {

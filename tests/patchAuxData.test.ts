@@ -86,6 +86,18 @@ describe("loadPatchTimeline", () => {
     const loaded = await loadPatchTimeline("1.2.421-live", patchesDir);
     expect(loaded).toEqual(view);
   });
+  it("returns null for malformed timeline JSON or invalid entries", async () => {
+    const timelinePath = path.join(patchesDir, "1.2.421-live.timeline.json");
+    await writeFile(timelinePath, "{not-json", "utf-8");
+    expect(await loadPatchTimeline("1.2.421-live", patchesDir)).toBeNull();
+
+    await writeFile(
+      timelinePath,
+      JSON.stringify({ patchId: "1.2.421-live", entries: [{ noticeId: 1 }] }),
+      "utf-8",
+    );
+    expect(await loadPatchTimeline("1.2.421-live", patchesDir)).toBeNull();
+  });
 });
 
 describe("loadPatchReaderDocument", () => {
@@ -200,5 +212,22 @@ describe("loadPatchReaderDocument", () => {
       rawDir,
     });
     expect(doc).toEqual(prebuilt);
+  });
+
+  it("falls back safely when prebuilt reader or metadata JSON is malformed", async () => {
+    await writeFile(
+      path.join(patchesDir, "1.2.421-live.reader.json"),
+      "{not-json",
+      "utf-8",
+    );
+    await writeFile(path.join(rawDir, "1.2.421-live.txt"), "raw text", "utf-8");
+    await writeFile(path.join(rawDir, "1.2.421-live.meta.json"), "{not-json", "utf-8");
+
+    const doc = await loadPatchReaderDocument("1.2.421-live", {
+      patchesDir,
+      rawDir,
+    });
+    expect(doc).not.toBeNull();
+    expect(doc!.sourceNotices).toEqual([]);
   });
 });

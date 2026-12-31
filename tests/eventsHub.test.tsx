@@ -125,18 +125,22 @@ describe("EventsHub category separation, structured summary & modal interaction"
       root.render(<EventsHub store={SAMPLE_STORE} />);
     });
 
-    const card = container.querySelector<HTMLElement>(
-      'article[role="button"]',
+    const openButton = Array.from(container.querySelectorAll("button")).find(
+      (button) =>
+        button.getAttribute("aria-label") ===
+        "[챌린저스 월드] - 챌린저스 월드 시즌 5 상세 보기",
     );
-    expect(card).not.toBeNull();
+    expect(openButton).toBeDefined();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     act(() => {
-      card!.click();
+      openButton!.focus();
+      openButton!.click();
     });
 
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
     expect(dialog).not.toBeNull();
+    expect(container.hasAttribute("inert")).toBe(true);
     expect(dialog!.textContent).toContain("챌린저스 월드 시즌 5");
     expect(dialog!.textContent).toContain("얼마를 써야 하나요? (비용)");
     expect(dialog!.textContent).toContain("뭘 해야 하나요? (진행 방법 · 미션)");
@@ -155,6 +159,8 @@ describe("EventsHub category separation, structured summary & modal interaction"
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(openButton);
   });
 
   it("switches status filter when clicking top summary count buttons", () => {

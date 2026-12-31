@@ -16,7 +16,6 @@ import type { DispatchPayload } from "./pushScheduler";
 
 const MAX_JSON_BODY_BYTES = 16 * 1024;
 const DEFAULT_VAPID_SUBJECT = "https://maplecore.yunyun.page";
-const textEncoder = new TextEncoder();
 
 export interface D1MetaLike {
   changes?: number;
@@ -55,11 +54,11 @@ interface SubscriptionRow {
 }
 
 const PushEndpointBodySchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.url().max(2000),
 });
 
 const PushPreferencesPatchSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.url().max(2000),
   preferences: PushPreferencesSchema.partial(),
 });
 
@@ -90,25 +89,139 @@ function getVapidConfig(env: PushApiEnv): {
   };
 }
 
-async function readJsonBody(
+const PUSH_MUTATION_RATE_LIMIT = 60;
+const PUSH_MUTATION_RATE_WINDOW_MS = 60_000;
+const pushMutationRateBuckets = new Map<
+  string,
+  { count: number; resetAt: number }
+>();
+
+function rateLimitedResponse(retryAfterSeconds: number): Response {
+  return new Response(JSON.stringify({ error: "too many requests" }), {
+    status: 429,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Retry-After": String(retryAfterSeconds),
+    },
+  });
+}
+
+function checkPushMutationRateLimit(request: Request): Response | null {
+  const clientKey = request.headers.get("cf-connecting-ip")?.trim();
+  if (!clientKey) return null;
+
+  const now = Date.now();
+  const existing = pushMutationRateBuckets.get(clientKey);
+  if (!existing || existing.resetAt <= now) {
+    pushMutationRateBuckets.set(clientKey, {
+      count: 1,
+      resetAt: now + PUSH_MUTATION_RATE_WINDOW_MS,
+    });
+    return null;
+  }
+
+  if (existing.count >= PUSH_MUTATION_RATE_LIMIT) {
+    return rateLimitedResponse(
+      Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    );
+  }
+
+  existing.count += 1;
+  if (pushMutationRateBuckets.size > 1_000) {
+    for (const [key, bucket] of pushMutationRateBuckets) {
+      if (bucket.resetAt <= now) pushMutationRateBuckets.delete(key);
+    }
+  }
+  return null;
+}
+
+function validatePushMutationRequest(request: Request): Response | null {
+  const contentType = request.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== "application/json") {
+    return jsonResponse({ error: "expected application/json" }, 415);
+  }
+
+  const secFetchSite = request.headers.get("sec-fetch-site")?.toLowerCase();
+  if (
+    secFetchSite &&
+    secFetchSite !== "same-origin" &&
+    secFetchSite !== "none"
+  ) {
+    return jsonResponse({ error: "cross-site request blocked" }, 403);
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return jsonResponse({ error: "cross-origin request blocked" }, 403);
+      }
+    } catch {
+      return jsonResponse({ error: "invalid origin" }, 403);
+    }
+  }
+  return null;
+}
+
+async function readBoundedText(
   request: Request,
-): Promise<{ ok: true; data: unknown } | { ok: false; response: Response }> {
-  let rawText: string;
+): Promise<{ ok: true; text: string } | { ok: false; response: Response }> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    const parsedLength = Number(contentLength);
+    if (Number.isFinite(parsedLength) && parsedLength > MAX_JSON_BODY_BYTES) {
+      return {
+        ok: false,
+        response: jsonResponse({ error: "payload too large" }, 413),
+      };
+    }
+  }
+
+  if (!request.body) return { ok: true, text: "" };
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let byteLength = 0;
   try {
-    rawText = await request.text();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      byteLength += value.byteLength;
+      if (byteLength > MAX_JSON_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return {
+          ok: false,
+          response: jsonResponse({ error: "payload too large" }, 413),
+        };
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return { ok: true, text };
   } catch {
     return { ok: false, response: jsonResponse({ error: "invalid body" }, 400) };
   }
+}
 
-  if (textEncoder.encode(rawText).byteLength > MAX_JSON_BODY_BYTES) {
-    return {
-      ok: false,
-      response: jsonResponse({ error: "payload too large" }, 413),
-    };
+async function readJsonBody(
+  request: Request,
+): Promise<{ ok: true; data: unknown } | { ok: false; response: Response }> {
+  const validationResponse = validatePushMutationRequest(request);
+  if (validationResponse) {
+    return { ok: false, response: validationResponse };
   }
 
+  const bodyResult = await readBoundedText(request);
+  if (!bodyResult.ok) return bodyResult;
+
   try {
-    return { ok: true, data: JSON.parse(rawText) as unknown };
+    return { ok: true, data: JSON.parse(bodyResult.text) as unknown };
   } catch {
     return { ok: false, response: jsonResponse({ error: "invalid json" }, 400) };
   }
@@ -346,6 +459,89 @@ async function handleTestPush(
   return jsonResponse({ ok: true, status: sendRes.status });
 }
 
+const DELIVERY_LEASE_MS = 15 * 60 * 1000;
+const DELIVERY_PENDING_PREFIX = "pending:";
+
+interface DeliveryReservation {
+  value: string;
+}
+
+function createDeliveryReservation(nowMs: number): DeliveryReservation {
+  return {
+    value: `${DELIVERY_PENDING_PREFIX}${crypto.randomUUID()}:${new Date(nowMs).toISOString()}`,
+  };
+}
+
+function pendingDeliveryAgeMs(value: string, nowMs: number): number | null {
+  if (!value.startsWith(DELIVERY_PENDING_PREFIX)) return null;
+  const match = /^pending:[^:]+:(.+)$/.exec(value);
+  if (!match) return null;
+  const reservedAtMs = Date.parse(match[1]);
+  return Number.isFinite(reservedAtMs) ? nowMs - reservedAtMs : null;
+}
+
+async function reservePushDelivery(
+  db: D1DatabaseLike,
+  endpointHash: string,
+  eventKey: string,
+  nowMs: number,
+): Promise<DeliveryReservation | null> {
+  const reservation = createDeliveryReservation(nowMs);
+  const insert = () =>
+    db.prepare(
+      `INSERT OR IGNORE INTO push_deliveries (endpoint_hash, event_key, sent_at)
+       VALUES (?, ?, ?)`,
+    )
+      .bind(endpointHash, eventKey, reservation.value)
+      .run();
+
+  let result = await insert();
+  if (result.meta?.changes === 1) return reservation;
+
+  const existing = await db.prepare(
+    `SELECT sent_at FROM push_deliveries
+      WHERE endpoint_hash = ? AND event_key = ?`,
+  )
+    .bind(endpointHash, eventKey)
+    .first<{ sent_at: string }>();
+
+  if (existing?.sent_at === reservation.value) return reservation;
+
+  if (!existing) {
+    // The row disappeared between INSERT and SELECT; retry the atomic insert once.
+    result = await insert();
+    return result.meta?.changes === 1 ? reservation : null;
+  }
+
+  const ageMs = pendingDeliveryAgeMs(existing.sent_at, nowMs);
+  if (ageMs === null || ageMs <= DELIVERY_LEASE_MS) return null;
+
+  // A crashed invocation can leave a pending row. Remove only our stale value so
+  // a concurrent sender cannot delete a newer reservation.
+  await db.prepare(
+    `DELETE FROM push_deliveries
+      WHERE endpoint_hash = ? AND event_key = ? AND sent_at = ?`,
+  )
+    .bind(endpointHash, eventKey, existing.sent_at)
+    .run();
+  result = await insert();
+  return result.meta?.changes === 1 ? reservation : null;
+}
+
+async function releasePushDeliveryReservation(
+  db: D1DatabaseLike,
+  endpointHash: string,
+  eventKey: string,
+  reservation: DeliveryReservation,
+): Promise<void> {
+  await db.prepare(
+    `DELETE FROM push_deliveries
+      WHERE endpoint_hash = ? AND event_key = ? AND sent_at = ?`,
+  )
+    .bind(endpointHash, eventKey, reservation.value)
+    .run();
+}
+
 export interface ScheduledPushDispatchResult {
   eventKey: string;
   topic: PushTopic;
@@ -355,6 +551,8 @@ export interface ScheduledPushDispatchResult {
   removed: number;
   failed: number;
   truncated: boolean;
+  /** 다음 호출에 전달할 keyset cursor. 절단되지 않았으면 생략합니다. */
+  nextCursor?: string;
 }
 
 /**
@@ -368,6 +566,7 @@ export async function dispatchScheduledPushPayload(
   options?: {
     fetchImpl?: typeof fetch;
     nowMs?: number;
+    cursor?: string | null;
     pageSize?: number;
     maxPages?: number;
   },
@@ -393,7 +592,7 @@ export async function dispatchScheduledPushPayload(
   const vapid = getVapidConfig(env);
   const fetchImpl = options?.fetchImpl;
 
-  let cursor: string | null = null;
+  let cursor: string | null = options?.cursor ?? null;
   let pages = 0;
   let sent = 0;
   let skipped = 0;
@@ -441,15 +640,13 @@ export async function dispatchScheduledPushPayload(
         continue;
       }
 
-      const delivered = await env.DB.prepare(
-        `SELECT 1 AS delivered
-           FROM push_deliveries
-          WHERE endpoint_hash = ? AND event_key = ?`,
-      )
-        .bind(row.endpoint_hash, payload.eventKey)
-        .first<{ delivered: number }>();
-
-      if (delivered) {
+      const reservation = await reservePushDelivery(
+        env.DB,
+        row.endpoint_hash,
+        payload.eventKey,
+        effectiveNowMs,
+      );
+      if (!reservation) {
         skipped += 1;
         continue;
       }
@@ -474,19 +671,26 @@ export async function dispatchScheduledPushPayload(
           fetchImpl,
         });
       } catch {
+        await releasePushDeliveryReservation(
+          env.DB,
+          row.endpoint_hash,
+          payload.eventKey,
+          reservation,
+        );
         failed += 1;
         continue;
       }
 
       if (sendRes.ok) {
         await env.DB.prepare(
-          `INSERT OR IGNORE INTO push_deliveries (endpoint_hash, event_key, sent_at)
-           VALUES (?, ?, ?)`,
+          `UPDATE push_deliveries SET sent_at = ?
+            WHERE endpoint_hash = ? AND event_key = ? AND sent_at = ?`,
         )
           .bind(
+            new Date(effectiveNowMs).toISOString(),
             row.endpoint_hash,
             payload.eventKey,
-            new Date(effectiveNowMs).toISOString(),
+            reservation.value,
           )
           .run();
         sent += 1;
@@ -494,12 +698,18 @@ export async function dispatchScheduledPushPayload(
         await deleteSubscriptionByHash(env.DB, row.endpoint_hash);
         removed += 1;
       } else {
+        await releasePushDeliveryReservation(
+          env.DB,
+          row.endpoint_hash,
+          payload.eventKey,
+          reservation,
+        );
         failed += 1;
       }
     }
   }
 
-  return {
+  const result: ScheduledPushDispatchResult = {
     eventKey: payload.eventKey,
     topic: payload.topic,
     pages,
@@ -509,6 +719,8 @@ export async function dispatchScheduledPushPayload(
     failed,
     truncated: !done,
   };
+  if (!done && cursor) result.nextCursor = cursor;
+  return result;
 }
 
 export async function handlePushApiRequest(
@@ -519,6 +731,11 @@ export async function handlePushApiRequest(
   const url = new URL(request.url);
   const { pathname } = url;
   const method = request.method.toUpperCase();
+
+  if (method !== "GET" && pathname.startsWith("/api/push/")) {
+    const rateLimitResponse = checkPushMutationRateLimit(request);
+    if (rateLimitResponse) return rateLimitResponse;
+  }
 
   switch (pathname) {
     case "/api/push/vapid-public-key":

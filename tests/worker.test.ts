@@ -712,6 +712,75 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
     );
   });
 
+  it("fails closed when bot PR or deploy guard lookups fail", async () => {
+    const runScenario = async (failedLookup: "pulls" | "deploy") => {
+      const dispatchUrls: string[] = [];
+      const fetchMock = vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.endsWith("/notice-event")) {
+          return new Response(
+            JSON.stringify({ event_notice: [{ notice_id: 99999, title: "새 이벤트" }] }),
+            { status: 200 },
+          );
+        }
+        const nexon = mockNexonUnchanged(url);
+        if (nexon) return nexon;
+        if (url.includes("/pulls?state=open")) {
+          return failedLookup === "pulls"
+            ? new Response("lookup failed", { status: 500 })
+            : new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (url.includes("/runs?")) {
+          if (url.includes("deploy.yml")) {
+            return failedLookup === "deploy"
+              ? new Response("lookup failed", { status: 500 })
+              : new Response(JSON.stringify({ workflow_runs: [] }), { status: 200 });
+          }
+          return new Response(
+            JSON.stringify({
+              workflow_runs: [{ status: "completed", conclusion: "success" }],
+            }),
+            { status: 200 },
+          );
+        }
+        if (url.endsWith("/dispatches")) {
+          dispatchUrls.push(url);
+          return new Response(null, { status: 204 });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { env } = createMockEnv({
+        NEXON_OPEN_API_KEY: "nx_test",
+        GITHUB_DISPATCH_TOKEN: "ghp_test_token",
+      });
+
+      await worker.scheduled(
+        createScheduledController("2026-12-29T00:07:00Z"),
+        env,
+        createExecutionContext(),
+      );
+
+      expect(dispatchUrls).toEqual([]);
+      const entries = [...logSpy.mock.calls, ...errorSpy.mock.calls].map(([message]) =>
+        JSON.parse(String(message)),
+      );
+      expect(entries).toContainEqual(
+        expect.objectContaining({
+          workflow: "sync-events.yml",
+          outcome: failedLookup === "pulls" ? "open_pr_check_failed" : "deploy_check_failed",
+        }),
+      );
+      logSpy.mockRestore();
+      errorSpy.mockRestore();
+    };
+
+    await runScenario("pulls");
+    await runScenario("deploy");
+  });
+
   it("skips sync-test.yml on :15 when blocked_403 and falls back to Actions on :00", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();

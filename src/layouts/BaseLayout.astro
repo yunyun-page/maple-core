@@ -2,7 +2,11 @@
 import "@/styles/global.css";
 import { NotificationBellButton } from "@/components/NotificationBellButton";
 import { BUILD_ID } from "@/lib/buildVersion";
-import { lifecycleToneClass, resolvePatchLifecycles } from "@/lib/patchCycle";
+import {
+  getKstDateIso,
+  lifecycleToneClass,
+  resolvePatchLifecycles,
+} from "@/lib/patchCycle";
 import type { PatchIndexEntry } from "@/lib/schema";
 
 interface Props {
@@ -32,7 +36,7 @@ const {
 const currentPatch =
   patches.find((p) => p.id === currentPatchId) ?? patches[0] ?? null;
 
-const lifecycleMap = resolvePatchLifecycles(patches);
+const lifecycleMap = resolvePatchLifecycles(patches, getKstDateIso());
 
 const pathname = Astro.url.pathname;
 const isHomeRoute = pathname === "/";

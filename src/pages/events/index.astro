@@ -8,6 +8,7 @@ const [patches, store] = await Promise.all([
   patchRepository.listPatches(),
   eventRepository.getStore(),
 ]);
+const nowMs = Date.now();
 ---
 
 <BaseLayout
@@ -16,5 +17,5 @@ const [patches, store] = await Promise.all([
   patches={patches}
   ogType="website"
 >
-  <EventsHub client:idle store={store} />
+  <EventsHub client:idle store={store} referenceNowMs={nowMs} />
 </BaseLayout>

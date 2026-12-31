@@ -386,6 +386,57 @@ describe("syncJobStatsFromOpenApi", () => {
       "https://open.api.nexon.com/static/icon/rb.png",
     );
   });
+
+  it("rejects an empty ranking snapshot instead of saving an empty store", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(JSON.stringify({ ranking: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    await expect(
+      syncJobStatsFromOpenApi({
+        apiKey: "test-api-key",
+        maxRankingPages: 1,
+        maxRequestsPerSecond: 1000,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+      }),
+    ).rejects.toThrow("표본");
+  });
+
+  it("rejects a partial snapshot when the ranking API stops early", async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("page=1")) {
+        return new Response(
+          JSON.stringify({
+            ranking: [
+              {
+                character_name: "히어로장인",
+                class_name: "전사",
+                sub_class_name: "히어로",
+                character_level: 290,
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("rate limited", { status: 429 });
+    });
+
+    await expect(
+      syncJobStatsFromOpenApi({
+        apiKey: "test-api-key",
+        maxRankingPages: 2,
+        maxRetries: 0,
+        maxRequestsPerSecond: 1000,
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        sleepImpl: async () => {},
+      }),
+    ).rejects.toThrow("부분 응답");
+  });
 });
 
 describe("JobSetupStatsSection component", () => {

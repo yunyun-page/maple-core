@@ -185,6 +185,35 @@ describe("checkEventsChanged", () => {
     );
     expect(result).toMatchObject({ status: "error", httpStatus: 429 });
   });
+
+  it("returns error when the cashshop API fails instead of reporting unchanged", async () => {
+    const result = await checkEventsChanged(
+      [makeEvent()],
+      "nx_key",
+      vi.fn<typeof fetch>(async (input) =>
+        String(input).endsWith("/notice-event")
+          ? jsonResponse({ event_notice: [] })
+          : new Response("unavailable", { status: 503 }),
+      ),
+    );
+    expect(result).toMatchObject({ status: "error", httpStatus: 503 });
+  });
+
+  it("returns error when a successful response has no expected list key", async () => {
+    const result = await checkEventsChanged(
+      [makeEvent()],
+      "nx_key",
+      vi.fn<typeof fetch>(async (input) =>
+        String(input).endsWith("/notice-event")
+          ? jsonResponse({})
+          : jsonResponse({ cashshop_notice: [] }),
+      ),
+    );
+    expect(result).toMatchObject({
+      status: "error",
+      reason: "notice-event_missing_event_notice",
+    });
+  });
 });
 
 describe("checkLivePatchChanged", () => {
@@ -221,6 +250,19 @@ describe("checkLivePatchChanged", () => {
     expect(await checkLivePatchChanged(SAMPLE_INDEX, "nx_key", fetchMock)).toEqual({
       status: "unchanged",
     });
+  });
+
+  it("returns error when the general notice API fails", async () => {
+    const result = await checkLivePatchChanged(
+      SAMPLE_INDEX,
+      "nx_key",
+      vi.fn<typeof fetch>(async (input) =>
+        String(input).endsWith("/notice-update")
+          ? jsonResponse({ update_notice: [] })
+          : new Response("unavailable", { status: 503 }),
+      ),
+    );
+    expect(result).toMatchObject({ status: "error", httpStatus: 503 });
   });
 
   it("detects new live version, updated same-version notice, and minor patch notice", async () => {
@@ -296,6 +338,11 @@ describe("checkLivePatchChanged", () => {
     expect(result).toEqual({
       status: "changed",
       reason: "new_minor_notice:777",
+      minorPatch: {
+        noticeId: 777,
+        title: "[패치완료] 12/20(일) ver1.2.422 마이너 패치",
+        publishedAt: "2026-12-20",
+      },
     });
   });
 });

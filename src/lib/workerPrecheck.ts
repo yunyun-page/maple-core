@@ -1,5 +1,6 @@
 import type { MapleEventItem } from "./eventSchema";
 import { normalizeRomanNumerals } from "./romanNumerals";
+import type { MinorPatchNotice } from "./pushScheduler";
 
 const NEXON_OPEN_API_BASE = "https://open.api.nexon.com/maplestory/v1";
 const TESTWORLD_MAIN_URL = "https://maplestory.nexon.com/testworld/main";
@@ -21,6 +22,7 @@ export interface PrecheckResult {
   status: "changed" | "unchanged" | "blocked_403" | "error" | "missing_api_key";
   reason?: string;
   httpStatus?: number;
+  minorPatch?: MinorPatchNotice;
 }
 
 export interface PatchIndexLike {
@@ -121,10 +123,10 @@ async function fetchNexonList(
     }
     const data = (await res.json()) as Record<string, unknown>;
     const rawItems = data[listKey];
-    const items = Array.isArray(rawItems)
-      ? (rawItems as NexonNoticeListItem[])
-      : [];
-    return { ok: true, items };
+    if (!Array.isArray(rawItems)) {
+      return { ok: false, reason: `${category}_missing_${listKey}` };
+    }
+    return { ok: true, items: rawItems as NexonNoticeListItem[] };
   } catch (err) {
     return {
       ok: false,
@@ -216,6 +218,11 @@ export async function checkEventsChanged(
         httpStatus: cashshopRes.httpStatus ?? null,
       }),
     );
+    return {
+      status: "error",
+      httpStatus: cashshopRes.httpStatus,
+      reason: cashshopRes.reason,
+    };
   }
 
   return { status: "unchanged" };
@@ -290,9 +297,18 @@ export async function checkLivePatchChanged(
     }
   }
 
-  if (latestLive && generalRes.ok) {
+  if (!generalRes.ok) {
+    return {
+      status: "error",
+      httpStatus: generalRes.httpStatus,
+      reason: generalRes.reason,
+    };
+  }
+
+  if (latestLive) {
     for (const notice of generalRes.items) {
-      const title = (notice.title ?? "").trim();
+      if (!Number.isFinite(notice.notice_id)) continue;
+      const title = normalizeTitle(notice.title ?? "");
       if (!title || !MINOR_NOTICE_KEYWORD_RE.test(title)) continue;
       const versionInTitle = extractVersion(title);
       const matchesCurrentVersion =
@@ -308,6 +324,12 @@ export async function checkLivePatchChanged(
         return {
           status: "changed",
           reason: `new_minor_notice:${notice.notice_id}`,
+          minorPatch: {
+            noticeId: notice.notice_id,
+            title,
+            publishedAt: noticeDate,
+            ...(notice.url ? { url: notice.url } : {}),
+          },
         };
       }
     }

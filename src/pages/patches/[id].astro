@@ -13,6 +13,7 @@ import { patchRepository } from "@/lib/repository";
 import { resolvePatchUpdatedAt } from "@/algorithms/revisions";
 import {
   findActiveTestworldPatch,
+  getKstDateIso,
   resolvePatchLifecycle,
 } from "@/lib/patchCycle";
 
@@ -31,13 +32,16 @@ if (!patch) {
   return Astro.redirect("/404");
 }
 
+const referenceDate = getKstDateIso();
 const feedPatch = projectPatchFeedSummary(patch);
 const detailDataUrl = buildPatchDataUrl(patch.id);
 const readerDataUrl = buildPatchReaderDataUrl(patch.id);
 const timeline = await loadPatchTimeline(patch.id);
-const lifecycle = resolvePatchLifecycle(patch, patches);
+const lifecycle = resolvePatchLifecycle(patch, patches, referenceDate);
 const activeTestPatch =
-  patch.server === "live" ? findActiveTestworldPatch(patches) : null;
+  patch.server === "live"
+    ? findActiveTestworldPatch(patches, referenceDate)
+    : null;
 ---
 
 <BaseLayout

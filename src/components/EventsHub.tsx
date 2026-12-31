@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   compileSearchQuery,
@@ -33,13 +33,19 @@ import type {
   MapleEventStatus,
   MapleEventStore,
 } from "@/lib/eventSchema";
-import { EventTimelineGauge, LiveBeaconDot } from "./TimeGauges";
+import {
+  EventTimelineGauge,
+  LiveBeaconDot,
+  useLiveNowMs,
+} from "./TimeGauges";
+import { useModalAccessibility } from "./useModalAccessibility";
 
 type EventFilter = MapleEventStatus;
 type CategoryFilter = "game" | "cashshop" | "all";
 
 interface EventsHubProps {
   store: MapleEventStore;
+  referenceNowMs?: number;
 }
 
 interface FilterTab {
@@ -170,6 +176,7 @@ interface EventCardProps {
 }
 
 function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
+  const titleId = useId();
   const category = getEventCategory(event);
   const costBadge = costBadgeMeta(event.costType);
   const tasks = event.tasks ?? [];
@@ -189,23 +196,16 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
 
   return (
     <article
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect(event)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect(event);
-        }
-      }}
-      aria-label={`${event.title} 상세 보기`}
-      className="axios-article group flex flex-col overflow-hidden rounded-2xl cursor-pointer text-left transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+      aria-labelledby={titleId}
+      className="axios-article group flex flex-col overflow-hidden rounded-2xl text-left"
     >
       <div className="relative aspect-[16/8] w-full overflow-hidden bg-[var(--bg-inset)] halftone-strip">
         {event.thumbnailUrl ? (
           <img
             src={event.thumbnailUrl}
             alt=""
+            width={800}
+            height={400}
             loading="lazy"
             decoding="async"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -271,7 +271,11 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
 
       <div className="flex flex-1 flex-col gap-3.5 p-5 sm:p-6">
         <div className="space-y-2">
-          <h2 title={event.title} className="ko-heading line-clamp-2 text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]">
+          <h2
+            id={titleId}
+            title={event.title}
+            className="ko-heading line-clamp-2 text-[1.0625rem] sm:text-[1.125rem] font-bold leading-[1.4] tracking-[-0.02em] ui-ink transition-colors group-hover:text-[var(--accent)]"
+          >
             {event.title}
           </h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ui-ink-sub">
@@ -439,10 +443,15 @@ function EventCard({ event, info, nowMs, onSelect }: EventCardProps) {
         )}
 
         <div className="mt-auto flex items-center justify-between gap-3 border-t pt-3.5 ui-divider">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold ui-ink-sub group-hover:text-[var(--accent)] transition-colors">
+          <button
+            type="button"
+            onClick={() => onSelect(event)}
+            aria-label={`${event.title} 상세 보기`}
+            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold ui-ink-sub transition-colors hover:text-[var(--accent)] group-hover:text-[var(--accent)]"
+          >
             자세히 보기
             <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
-          </span>
+          </button>
           <a
             href={event.url}
             target="_blank"
@@ -470,25 +479,14 @@ interface EventDetailModalProps {
 function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps) {
   const titleId = useId();
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!event) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const timer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [event, onClose]);
+  useModalAccessibility({
+    open: Boolean(event),
+    onClose,
+    overlayRef,
+    initialFocusRef: closeBtnRef,
+  });
 
   if (!event || !info || typeof document === "undefined") return null;
 
@@ -504,6 +502,7 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
 
   return createPortal(
     <div
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -798,13 +797,13 @@ function EventDetailModal({ event, info, nowMs, onClose }: EventDetailModalProps
   );
 }
 
-export function EventsHub({ store }: EventsHubProps) {
+export function EventsHub({ store, referenceNowMs }: EventsHubProps) {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("game");
   const [filter, setFilter] = useState<EventFilter>("active");
   const [query, setQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<MapleEventItem | null>(null);
 
-  const nowMs = useMemo(() => Date.now(), [store]);
+  const nowMs = useLiveNowMs(referenceNowMs ?? Date.now(), 60_000);
   const annotated = useMemo(
     () =>
       store.events.map((event) => ({

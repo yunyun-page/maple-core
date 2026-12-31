@@ -226,4 +226,23 @@ describe("Nexon Open API client", () => {
     expect(cashshop[0].ongoing_flag).toBe("true");
     expect(detail.contents).toContain("캐시샵 상세");
   });
+
+  it("uses category-specific fallback URLs when the detail response omits url", async () => {
+    const mockFetch = vi.fn<typeof fetch>(async () => {
+      return new Response(
+        JSON.stringify({ title: "공지", contents: "<p>본문</p>" }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    const general = await fetchNoticeDetailByCategory("notice", 42, "k", mockFetch);
+    const event = await fetchNoticeDetailByCategory("notice-event", 43, "k", mockFetch);
+    const cashshop = await fetchNoticeDetailByCategory("notice-cashshop", 44, "k", mockFetch);
+    const update = await fetchUpdateNoticeDetail(45, "k", mockFetch);
+
+    expect(general.url).toBe("https://maplestory.nexon.com/news/notice/42");
+    expect(event.url).toBe("https://maplestory.nexon.com/News/Event/43");
+    expect(cashshop.url).toBe("https://maplestory.nexon.com/News/CashShop/44");
+    expect(update.url).toBe("https://maplestory.nexon.com/news/update/45");
+  });
 });

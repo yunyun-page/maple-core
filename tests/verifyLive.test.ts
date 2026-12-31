@@ -14,7 +14,7 @@ import {
 } from "../scripts/verify-live";
 
 const SHA = "bdbb2966e88f68f2248db8d19a9c6e6511e7b11c";
-const NEWER_SHA = "9999999999999999999999999999999999999999";
+const NEWER_SHA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const OLDER_SHA = "084ccc9cc6395802bd1680e69e785169d8b80115";
 
 // 병렬 테스트 실행 시 타이머 지터를 감안한 넉넉한 wall-clock 상한입니다.
@@ -91,6 +91,22 @@ describe("evaluateLiveVerification", () => {
     });
 
     expect(errors).toEqual(["기대 커밋 SHA가 비어 있습니다."]);
+  });
+
+  it("rejects malformed SHAs and non-200 version responses", () => {
+    const errors = evaluateLiveVerification({
+      ...PASSING,
+      expectedSha: "not-a-sha",
+      buildId: "--help",
+      versionStatus: 503,
+    });
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        "기대 커밋 SHA 형식이 올바르지 않습니다.",
+        "라이브 version.json 응답이 HTTP 503입니다.",
+      ]),
+    );
   });
 });
 
@@ -447,7 +463,7 @@ describe("verifyLiveTarget", () => {
     warnSpy.mockRestore();
   });
 
-  it("ignores non-SHA buildId values from /version.json without invoking git", async () => {
+  it("rejects non-SHA buildId values from /version.json without invoking git", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const fetchText = vi.fn(async (url: string) => {
       if (url.endsWith("/version.json")) {
@@ -461,6 +477,7 @@ describe("verifyLiveTarget", () => {
       baseUrl: "https://example.test",
       expectedSha: SHA,
       target: TARGET,
+      maxAttempts: 1,
       fetchText,
       runGit,
       retryDelayMs: 0,
@@ -468,19 +485,51 @@ describe("verifyLiveTarget", () => {
     });
 
     expect(result.buildId).toBe("--help");
-    expect(result.errors).toEqual([]);
+    expect(result.errors).toContain("라이브 buildId가 커밋 SHA 형식이 아닙니다.");
     expect(runGit).not.toHaveBeenCalled();
     logSpy.mockRestore();
   });
 
-  it("retries HTTP 200 stale HTML when buildIdCoversExpectedSha returns null and passes once updated", async () => {
+  it("does not trust a buildId from a non-200 version.json response", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const fetchText = vi.fn(async (url: string) => {
+      if (url.endsWith("/version.json")) {
+        return { status: 503, text: JSON.stringify({ buildId: SHA }) };
+      }
+      return { status: 200, text: PASSING.patchPageHtml };
+    });
+    const runGit = vi.fn<GitCommandRunner>();
+
+    const result = await verifyLiveTarget({
+      baseUrl: "https://example.test",
+      expectedSha: SHA,
+      target: TARGET,
+      maxAttempts: 1,
+      fetchText,
+      runGit,
+      retryDelayMs: 0,
+      sleep: async () => {},
+    });
+
+    expect(result.buildId).toBeNull();
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        "라이브 version.json 응답이 HTTP 503입니다.",
+        "라이브 buildId가 없습니다.",
+      ]),
+    );
+    expect(runGit).not.toHaveBeenCalled();
+    logSpy.mockRestore();
+  });
+
+  it("retries HTTP 200 stale HTML when ancestry cannot be determined and passes once updated", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     let htmlCalls = 0;
 
     const fetchText = vi.fn(async (url: string) => {
       if (url.endsWith("/version.json")) {
-        // Non-SHA buildId forces buildIdCoversExpectedSha to return null.
-        return { status: 200, text: JSON.stringify({ buildId: "1712345678901" }) };
+        // Valid SHA with unavailable git history forces a content fallback.
+        return { status: 200, text: JSON.stringify({ buildId: NEWER_SHA }) };
       }
       htmlCalls++;
       if (htmlCalls < 3) {
@@ -491,7 +540,11 @@ describe("verifyLiveTarget", () => {
       }
       return { status: 200, text: PASSING.patchPageHtml };
     });
-    const runGit = vi.fn<GitCommandRunner>();
+    const runGit = vi.fn<GitCommandRunner>(async (args) => {
+      if (args[0] === "merge-base") throw gitExitError(128);
+      if (args[0] === "fetch") throw gitExitError(1, "fetch unavailable");
+      return { stdout: "", stderr: "" };
+    });
 
     const result = await verifyLiveTarget({
       baseUrl: "https://example.test",
@@ -506,7 +559,7 @@ describe("verifyLiveTarget", () => {
 
     expect(result.errors).toEqual([]);
     expect(result.attempts).toBe(3);
-    expect(runGit).not.toHaveBeenCalled();
+    expect(runGit).toHaveBeenCalled();
     logSpy.mockRestore();
   });
 
@@ -635,6 +688,13 @@ describe("parseVerifyArgs", () => {
     expect(args.maxAttempts).toBe(13);
     expect(args.intervalSeconds).toBe(15);
     expect((args.maxAttempts - 1) * args.intervalSeconds).toBe(180);
+  });
+
+  it("parses --all for index-wide deployment verification", () => {
+    const args = parseVerifyArgs(["--sha", SHA, "--all"]);
+
+    expect(args.all).toBe(true);
+    expect(args.patchId).toBeUndefined();
   });
 
   it.each([

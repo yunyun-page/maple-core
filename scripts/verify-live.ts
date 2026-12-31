@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { sortPatchIndexEntries } from "@/lib/patchIndex";
 import { PatchIndexSchema, type PatchIndexEntry } from "@/lib/schema";
-import { evaluateLiveVerification } from "@/lib/verifyLive";
+import { evaluateLiveVerification, isValidCommitSha } from "@/lib/verifyLive";
+
+export { isValidCommitSha };
 
 const execFileAsync = promisify(execFile);
 
@@ -18,6 +20,7 @@ export interface VerifyArgs {
   indexPath: string;
   server?: "live" | "test";
   patchId?: string;
+  all?: boolean;
   maxAttempts: number;
   intervalSeconds: number;
 }
@@ -86,6 +89,7 @@ export function parseVerifyArgs(argv: string[]): VerifyArgs {
     indexPath: str("index") ?? "data/patches/index.json",
     server,
     patchId: str("patch-id"),
+    all: map.has("all"),
     maxAttempts: parsePositiveIntArg(map, "max-attempts", DEFAULT_MAX_ATTEMPTS),
     intervalSeconds: parsePositiveNumberArg(
       map,
@@ -118,14 +122,6 @@ const defaultGitRunner: GitCommandRunner = (args, options) =>
 async function fetchText(url: string): Promise<FetchTextResult> {
   const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
   return { status: res.status, text: await res.text() };
-}
-
-const COMMIT_SHA_RE = /^[0-9a-f]{7,40}$/i;
-// Date.now() 등 타임스탬프 폴백(10~14자리 숫자)은 커밋 SHA가 아니므로 git 호출 전 제외합니다.
-const NUMERIC_TIMESTAMP_RE = /^\d{10,14}$/;
-
-export function isValidCommitSha(value: string): boolean {
-  return COMMIT_SHA_RE.test(value) && !NUMERIC_TIMESTAMP_RE.test(value);
 }
 
 export function parseBuildIdFromVersionJson(text: string): string | null {
@@ -264,7 +260,8 @@ export async function verifyLiveTarget(
       fetchUrl(patchUrl),
     ]);
 
-    buildId = parseBuildIdFromVersionJson(versionRes.text);
+    // 비-200 응답의 body를 배포 ID로 신뢰하지 않습니다.
+    buildId = versionRes.status === 200 ? parseBuildIdFromVersionJson(versionRes.text) : null;
 
     const covers = await buildIdCoversExpectedSha(expectedSha, buildId, {
       runGit,
@@ -283,6 +280,7 @@ export async function verifyLiveTarget(
     errors = evaluateLiveVerification({
       expectedSha,
       buildId,
+      versionStatus: versionRes.status,
       buildIdCoversExpected: covers,
       server: target.server,
       targetPatchId: target.id,
@@ -292,7 +290,8 @@ export async function verifyLiveTarget(
       patchPageHtml: patchRes.text,
     });
 
-    const retryable = covers !== true || patchRes.status !== 200;
+    const retryable =
+      versionRes.status !== 200 || covers !== true || patchRes.status !== 200;
     if (errors.length === 0 || !retryable || attempt === maxAttempts) {
       break;
     }
@@ -341,6 +340,27 @@ function selectTargetEntry(
   return latest;
 }
 
+function selectTargetEntries(
+  index: PatchIndexEntry[],
+  args: VerifyArgs,
+): PatchIndexEntry[] {
+  if (args.all) {
+    if (index.length === 0) {
+      throw new Error(`패치 인덱스가 비어 있습니다: ${args.indexPath}`);
+    }
+    return index;
+  }
+  if (!args.patchId) return [selectTargetEntry(index, args)];
+  const ids = args.patchId
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  if (ids.length === 0) {
+    throw new Error("--patch-id에 유효한 패치 ID가 없습니다.");
+  }
+  return ids.map((id) => selectTargetEntry(index, { ...args, patchId: id }));
+}
+
 async function main(): Promise<void> {
   const args = parseVerifyArgs(process.argv.slice(2));
   if (!args.expectedSha) {
@@ -353,31 +373,37 @@ async function main(): Promise<void> {
       JSON.parse(await readFile(indexPath, "utf-8")) as unknown,
     ),
   );
-  const target = selectTargetEntry(index, args);
+  const targets = selectTargetEntries(index, args);
 
   const maxWaitSeconds = (args.maxAttempts - 1) * args.intervalSeconds;
-  console.log(
-    `[verify-live] base=${args.baseUrl} expectedSha=${args.expectedSha.slice(0, 12)} target=${target.id} (v${target.version}, ${target.server}) maxAttempts=${args.maxAttempts} interval=${args.intervalSeconds}s (maxWait=${maxWaitSeconds}s)`,
-  );
+  const allErrors: string[] = [];
+  let lastBuildId: string | null = null;
+  for (const target of targets) {
+    console.log(
+      `[verify-live] base=${args.baseUrl} expectedSha=${args.expectedSha.slice(0, 12)} target=${target.id} (v${target.version}, ${target.server}) maxAttempts=${args.maxAttempts} interval=${args.intervalSeconds}s (maxWait=${maxWaitSeconds}s)`,
+    );
 
-  // 다른 워크플로의 배포가 진행 중일 수 있어, 기대 커밋 커버가 확인되지 않거나 페이지가 미반영일 때 재시도합니다.
-  const { buildId, errors } = await verifyLiveTarget({
-    baseUrl: args.baseUrl,
-    expectedSha: args.expectedSha,
-    target,
-    maxAttempts: args.maxAttempts,
-    retryDelayMs: args.intervalSeconds * 1000,
-  });
+    // 다른 워크플로의 배포가 진행 중일 수 있어, 기대 커밋 커버가 확인되지 않거나 페이지가 미반영일 때 재시도합니다.
+    const { buildId, errors } = await verifyLiveTarget({
+      baseUrl: args.baseUrl,
+      expectedSha: args.expectedSha,
+      target,
+      maxAttempts: args.maxAttempts,
+      retryDelayMs: args.intervalSeconds * 1000,
+    });
+    lastBuildId = buildId;
+    allErrors.push(...errors);
+  }
 
-  if (errors.length > 0) {
-    for (const error of errors) {
+  if (allErrors.length > 0) {
+    for (const error of allErrors) {
       console.error(`[verify-live] 불일치: ${error}`);
     }
     process.exit(1);
   }
 
   console.log(
-    `[verify-live] 통과: buildId=${buildId?.slice(0, 12)} target=${target.id} (v${target.version}, ${target.server})`,
+    `[verify-live] 통과: buildId=${lastBuildId?.slice(0, 12)} targets=${targets.map((target) => target.id).join(",")}`,
   );
 }
 

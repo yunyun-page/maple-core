@@ -57,6 +57,13 @@ const CATEGORY_LIST_KEY: Record<NexonNoticeCategory, string> = {
   "notice-cashshop": "cashshop_notice",
 };
 
+const CATEGORY_NOTICE_PATH: Record<NexonNoticeCategory, string> = {
+  notice: "news/notice",
+  "notice-update": "news/update",
+  "notice-event": "News/Event",
+  "notice-cashshop": "News/CashShop",
+};
+
 export const NEXON_MAINTENANCE_ERROR_CODE = "OPENAPI00010";
 
 interface NexonErrorBody {
@@ -235,7 +242,9 @@ export async function fetchNoticeDetailByCategory(
   return {
     ...data,
     title: data.title ?? "메이플스토리 공지",
-    url: data.url ?? `https://maplestory.nexon.com/news/update/${noticeId}`,
+    url:
+      data.url ??
+      `https://maplestory.nexon.com/${CATEGORY_NOTICE_PATH[category]}/${noticeId}`,
     contents: data.contents,
     date: data.date ?? "",
   };
