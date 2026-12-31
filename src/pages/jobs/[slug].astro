@@ -5,6 +5,7 @@ import {
   getAllJobSlugs,
   getJobDetailData,
 } from "@/lib/jobBalanceRepository";
+import { getJobGuide } from "@/lib/jobGuideRepository";
 import { getJobSetupStats } from "@/lib/jobStatsRepository";
 import { patchRepository } from "@/lib/repository";
 
@@ -25,12 +26,16 @@ if (!detailData) {
 }
 
 const setupStats = await getJobSetupStats(detailData.job.slug);
+const guide = await getJobGuide(slug ?? "");
 
 const { job, history } = detailData;
 const latestEntry = history[0] ?? null;
-const description = latestEntry
+const baseDescription = latestEntry
   ? `메이플스토리 ${job.name}(${job.branch} · ${job.role})의 최신 v${latestEntry.version} 밸런스 변경점과 누적 패치 히스토리를 확인하세요.`
   : `메이플스토리 ${job.name}(${job.branch} · ${job.role})의 직업 정보와 누적 밸런스 패치 히스토리를 확인하세요.`;
+const description = guide
+  ? `${baseDescription} ${job.name}의 직업 공략(딜사이클·어빌리티·하이퍼·코어 강화)도 함께 확인하세요.`
+  : baseDescription;
 ---
 
 <BaseLayout
@@ -39,5 +44,5 @@ const description = latestEntry
   patches={patches}
   ogType="article"
 >
-  <JobDetailView client:idle data={detailData} setupStats={setupStats} />
+  <JobDetailView client:idle data={detailData} setupStats={setupStats} guide={guide} />
 </BaseLayout>

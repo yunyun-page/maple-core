@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   ExternalLink,
   History,
   MessageSquareText,
@@ -18,6 +19,8 @@ import {
   skillChangeKindLabel,
 } from "@/lib/jobHubFilter";
 import { JobSetupStatsSection } from "./JobSetupStatsSection";
+import { JobGuideSection } from "./JobGuideSection";
+import type { JobGuide } from "@/lib/jobGuideSchema";
 import type { JobSetupStats } from "@/lib/jobStatsSchema";
 import type {
   JobDetailData,
@@ -30,6 +33,7 @@ import type {
 interface JobDetailViewProps {
   data: JobDetailData;
   setupStats?: JobSetupStats | null;
+  guide?: JobGuide | null;
 }
 
 function formatDate(value: string): string {
@@ -184,6 +188,7 @@ function SkillChangeCardView({ card }: { card: SkillChangeCard }) {
 export function JobDetailView({
   data,
   setupStats = null,
+  guide = null,
 }: JobDetailViewProps) {
   const { job, history, minorFixes } = data;
   const [selectedPatchId, setSelectedPatchId] = useState<string | null>(
@@ -305,6 +310,15 @@ export function JobDetailView({
               <span>공식 직업 가이드</span>
               <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
+            {guide && (
+              <a
+                href="#job-guide"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-2 text-xs font-bold ui-ink transition-colors hover:border-[var(--accent-vivid)] hover:text-[var(--accent)]"
+              >
+                <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>직업 공략</span>
+              </a>
+            )}
             <a
               href={feedSearchHref}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pill-active-bg)] px-3.5 py-2 text-xs font-bold text-[var(--pill-active-ink)] transition-opacity hover:opacity-90"
@@ -315,6 +329,8 @@ export function JobDetailView({
           </div>
         </div>
       </section>
+
+      {guide && <JobGuideSection guide={guide} />}
 
       {history.length === 0 ? (
         <section
