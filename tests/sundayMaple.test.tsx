@@ -522,6 +522,37 @@ describe("SundayHub component", () => {
     expect(findButtonByText(container, "알림 설정")).toBeNull();
   });
 
+  it("opens the poster lightbox on click and closes it with Escape", () => {
+    act(() => {
+      root.render(
+        <SundayHub mode="index" events={[featuredSunday()]} referenceNowMs={DURING_MS} />,
+      );
+    });
+
+    const trigger = container.querySelector<HTMLButtonElement>(
+      'button[aria-label*="공식 포스터 1 크게 보기"]',
+    );
+    expect(trigger).not.toBeNull();
+
+    act(() => {
+      trigger!.click();
+    });
+
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain("원본 열기");
+    expect(
+      dialog?.querySelector('img[src="https://example.com/sunday-poster-1.png"]'),
+    ).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+
   it('mode="detail" renders the focused notice with poster/benefits and a back link to /sunday', () => {
     const focused = archivedSunday(1400, "썬데이 메이플 지난 주 혜택");
     const other = archivedSunday(1399, "썬데이 메이플 다른 주 혜택");

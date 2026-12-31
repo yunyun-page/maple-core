@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ExternalLink,
   ImageOff,
+  Maximize2,
   Search,
   Share2,
   Sparkles,
@@ -11,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { MapleEventItem } from "@/lib/eventSchema";
 import {
   SUNDAY_BADGE_LABEL,
@@ -129,24 +131,41 @@ function EventSummarySections({ event }: { event: MapleEventItem }) {
   const cosmeticRewards = event.cosmeticRewards ?? [];
   const requirements = event.requirements ?? [];
   const summaryLines = event.summaryLines ?? [];
+  const hasGroups =
+    tasks.length > 0 ||
+    specRewards.length > 0 ||
+    cosmeticRewards.length > 0 ||
+    requirements.length > 0;
 
   return (
-    <div className="space-y-5">
-      <section className="space-y-2.5" aria-label="혜택 핵심 요약">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="ko-heading text-lg font-bold tracking-[-0.02em] ui-ink">
+    <section
+      aria-label="혜택 핵심 요약"
+      className="overflow-hidden rounded-2xl border-2 border-[var(--accent-vivid)] bg-[var(--bg-card)] shadow-[0_0_0_4px_var(--accent-glow)]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]">
+            <Sparkles aria-hidden="true" className="h-4 w-4" />
+          </span>
+          <h2 className="ko-heading text-lg font-bold tracking-[-0.02em] ui-ink sm:text-xl">
             혜택 핵심 요약
           </h2>
-          {event.summarySource === "ai" && (
-            <span className="inline-flex items-center rounded bg-[var(--pill-bg)] px-1.5 py-0.5 text-[11px] font-semibold ui-ink-muted">
-              AI 정리
-            </span>
-          )}
         </div>
+        {event.summarySource === "ai" && (
+          <span className="inline-flex items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-semibold text-[var(--badge-highlight-ink)]">
+            AI 정리
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-5 px-4 py-4 sm:px-6 sm:py-5">
         {summaryLines.length > 0 ? (
-          <ul className="space-y-2 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-sm leading-relaxed ui-ink-sub">
+          <ul className="space-y-2.5">
             {summaryLines.map((line, index) => (
-              <li key={index} className="flex items-start gap-2.5">
+              <li
+                key={index}
+                className="flex items-start gap-2.5 text-[15px] font-semibold leading-relaxed tracking-[-0.01em] ui-ink"
+              >
                 <span
                   aria-hidden="true"
                   className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-vivid)]"
@@ -156,89 +175,107 @@ function EventSummarySections({ event }: { event: MapleEventItem }) {
             ))}
           </ul>
         ) : (
-          <p className="ko-wrap rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-xs ui-ink-sub">
+          <p className="ko-wrap text-sm leading-relaxed ui-ink-sub">
             텍스트 요약이 없는 이미지 중심 공지입니다. 공식 포스터와 공지를 함께 확인하세요.
           </p>
         )}
-      </section>
 
-      {tasks.length > 0 && (
-        <section className="space-y-2" aria-label="할 일">
-          <h2 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
-            <CheckSquare aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
-            할 일
-          </h2>
-          <ol className="space-y-2">
-            {tasks.map((task, index) => (
-              <li
-                key={index}
-                className="flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm leading-relaxed ui-ink-sub"
-              >
-                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--pill-active-bg)] text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
-                  {index + 1}
-                </span>
-                <span className="ko-wrap min-w-0">{task}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+        {hasGroups && (
+          <div className="space-y-5 border-t border-[var(--line-inner)] pt-5">
+            {tasks.length > 0 && (
+              <section className="space-y-2" aria-label="할 일">
+                <h3 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
+                  <CheckSquare aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
+                  할 일
+                </h3>
+                <ol
+                  className={`grid grid-cols-1 gap-2 ${
+                    tasks.length > 1 ? "sm:grid-cols-2" : ""
+                  }`}
+                >
+                  {tasks.map((task, index) => (
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-2.5 text-sm leading-relaxed ui-ink-sub"
+                    >
+                      <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--pill-active-bg)] text-[11px] font-bold tabular-nums text-[var(--pill-active-ink)]">
+                        {index + 1}
+                      </span>
+                      <span className="ko-wrap min-w-0">{task}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
-      {specRewards.length > 0 && (
-        <section className="space-y-2" aria-label="스펙업 혜택">
-          <h2 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
-            <Zap aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
-            스펙업 혜택
-          </h2>
-          <div className="flex flex-wrap gap-1.5">
-            {specRewards.map((reward, index) => (
-              <span
-                key={index}
-                className="ko-wrap inline-flex max-w-full items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-1 text-xs font-semibold ui-ink"
+            {(specRewards.length > 0 || cosmeticRewards.length > 0) && (
+              <div
+                className={
+                  specRewards.length > 0 && cosmeticRewards.length > 0
+                    ? "grid grid-cols-1 gap-5 lg:grid-cols-2"
+                    : "space-y-5"
+                }
               >
-                {reward}
-              </span>
-            ))}
+                {specRewards.length > 0 && (
+                  <section className="space-y-2" aria-label="스펙업 혜택">
+                    <h3 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
+                      <Zap aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
+                      스펙업 혜택
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {specRewards.map((reward, index) => (
+                        <span
+                          key={index}
+                          className="ko-wrap inline-flex max-w-full items-center rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-2.5 py-1 text-xs font-semibold ui-ink"
+                        >
+                          {reward}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {cosmeticRewards.length > 0 && (
+                  <section className="space-y-2" aria-label="코디·치장 혜택">
+                    <h3 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
+                      <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
+                      코디·치장 혜택
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cosmeticRewards.map((reward, index) => (
+                        <span
+                          key={index}
+                          className="ko-wrap inline-flex max-w-full items-center rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-xs font-medium text-[var(--pill-ink)]"
+                        >
+                          {reward}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+
+            {requirements.length > 0 && (
+              <section className="space-y-2" aria-label="참여 조건·유의">
+                <h3 className="text-sm font-bold ui-ink">참여 조건·유의</h3>
+                <ul className="space-y-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] px-3.5 py-3 text-xs leading-relaxed ui-ink-sub">
+                  {requirements.map((requirement, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                      />
+                      <span className="ko-wrap min-w-0">{requirement}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
-        </section>
-      )}
-
-      {cosmeticRewards.length > 0 && (
-        <section className="space-y-2" aria-label="코디·치장 혜택">
-          <h2 className="inline-flex items-center gap-1.5 text-sm font-bold ui-ink">
-            <Sparkles aria-hidden="true" className="h-4 w-4 text-[var(--accent)]" />
-            코디·치장 혜택
-          </h2>
-          <div className="flex flex-wrap gap-1.5">
-            {cosmeticRewards.map((reward, index) => (
-              <span
-                key={index}
-                className="ko-wrap inline-flex max-w-full items-center rounded-md bg-[var(--pill-bg)] px-2.5 py-1 text-xs font-medium text-[var(--pill-ink)]"
-              >
-                {reward}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {requirements.length > 0 && (
-        <section className="space-y-2" aria-label="참여 조건·유의">
-          <h2 className="text-sm font-bold ui-ink">참여 조건·유의</h2>
-          <ul className="space-y-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg-inset-soft)] p-4 text-xs leading-relaxed ui-ink-sub">
-            {requirements.map((requirement, index) => (
-              <li key={index} className="flex items-start gap-2">
-                <span
-                  aria-hidden="true"
-                  className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
-                />
-                <span className="ko-wrap min-w-0">{requirement}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -250,7 +287,24 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
   const [failedImages, setFailedImages] = useState<Set<string>>(
     () => new Set<string>(),
   );
+  const [activeImage, setActiveImage] = useState<string | null>(null);
   const visibleImages = images.filter((image) => !failedImages.has(image));
+  const posterTitle = formatSundayDateTitle(event.eventStart, event.title);
+  const activeIndex = activeImage ? visibleImages.indexOf(activeImage) : -1;
+
+  useEffect(() => {
+    if (!activeImage) return;
+    const handleKeyDown = (keyboardEvent: KeyboardEvent) => {
+      if (keyboardEvent.key === "Escape") setActiveImage(null);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [activeImage]);
 
   if (images.length === 0) {
     return (
@@ -271,26 +325,102 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
   }
 
   return (
-    <section className="space-y-3" aria-label="공식 포스터 이미지">
-      <h2 className="text-sm font-bold ui-ink">공식 포스터</h2>
-      <div className="space-y-3">
-        {visibleImages.map((image, index) => (
-          <img
-            key={image}
-            src={image}
-            alt={`${formatSundayDateTitle(event.eventStart, event.title)} 공식 포스터 ${index + 1}`}
-            loading={index === 0 ? "eager" : "lazy"}
-            decoding="async"
-            width={800}
-            height={1130}
-            onError={() =>
-              setFailedImages((previous) => new Set(previous).add(image))
-            }
-            className="rounded-xl border border-[var(--line)] bg-[var(--bg-inset)] w-full h-auto"
-          />
-        ))}
-      </div>
-    </section>
+    <>
+      <section
+        className="space-y-3 lg:sticky lg:top-[calc(var(--site-header-h)+1rem)]"
+        aria-label="공식 포스터 이미지"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold ui-ink">공식 포스터</h2>
+          <span className="text-[11px] ui-ink-muted">눌러서 크게 보기</span>
+        </div>
+        <div className="space-y-3">
+          {visibleImages.map((image, index) => (
+            <button
+              key={image}
+              type="button"
+              onClick={() => setActiveImage(image)}
+              aria-label={`${posterTitle} 공식 포스터 ${index + 1} 크게 보기`}
+              className="group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-inset)] text-left transition-colors hover:border-[var(--accent-vivid)]"
+            >
+              <span className="block max-h-[420px] overflow-hidden sm:max-h-[560px]">
+                <img
+                  src={image}
+                  alt={`${posterTitle} 공식 포스터 ${index + 1}`}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  decoding="async"
+                  onError={() =>
+                    setFailedImages((previous) => new Set(previous).add(image))
+                  }
+                  className="block h-auto w-full"
+                />
+              </span>
+              <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-slate-950/75 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm transition-colors group-hover:bg-[var(--pill-active-bg)]">
+                <Maximize2 aria-hidden="true" className="h-3 w-3" />
+                크게 보기
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      {activeImage &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${posterTitle} 공식 포스터 크게 보기`}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6"
+            onClick={() => setActiveImage(null)}
+          >
+            <div
+              className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[920px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-surface)] shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
+              onClick={(clickEvent) => clickEvent.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="ko-wrap truncate text-sm font-bold ui-ink">
+                    {posterTitle} 공식 포스터
+                  </p>
+                  {visibleImages.length > 1 && (
+                    <p className="text-[11px] tabular-nums ui-ink-muted">
+                      {activeIndex + 1} / {visibleImages.length}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <a
+                    href={activeImage}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] px-3 text-xs font-semibold ui-ink-sub transition-colors hover:ui-ink"
+                  >
+                    원본 열기
+                    <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                  </a>
+                  <button
+                    type="button"
+                    autoFocus
+                    aria-label="포스터 닫기"
+                    onClick={() => setActiveImage(null)}
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] ui-ink-sub transition-colors hover:ui-ink"
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--bg-inset)] p-3 sm:p-5">
+                <img
+                  src={activeImage}
+                  alt={`${posterTitle} 공식 포스터 ${activeIndex + 1}`}
+                  decoding="async"
+                  className="mx-auto block h-auto w-full max-w-[876px] rounded-lg"
+                />
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -642,8 +772,10 @@ export function SundayHub({
             archived={isArchived}
             onShare={handleShare}
           />
-          <EventSummarySections event={target} />
-          <PosterViewer key={target.noticeId} event={target} />
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+            <EventSummarySections event={target} />
+            <PosterViewer key={target.noticeId} event={target} />
+          </div>
         </section>
         <DetailNavigation
           archived={partitioned.archived}
@@ -664,11 +796,13 @@ export function SundayHub({
             archived={false}
             onShare={handleShare}
           />
-          <EventSummarySections event={partitioned.featured} />
-          <PosterViewer
-            key={partitioned.featured.noticeId}
-            event={partitioned.featured}
-          />
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+            <EventSummarySections event={partitioned.featured} />
+            <PosterViewer
+              key={partitioned.featured.noticeId}
+              event={partitioned.featured}
+            />
+          </div>
         </section>
       ) : (
         <WaitingCard nowMs={nowMs} />
