@@ -264,6 +264,7 @@ describe("syncEventsFromApi", () => {
     expect(second.addedCount).toBe(0);
     expect(second.updatedCount).toBe(1);
     expect(second.store.events[0].title).toBe("겨울 이벤트 안내 (수정)");
+    expect(second.store.updatedAt).toBe("2026-01-03T00:00:00.000Z");
   });
 
   it("uses AI summary with tasks, spec/cosmetic rewards, cost, and caches by contentHash", async () => {
@@ -329,6 +330,7 @@ describe("syncEventsFromApi", () => {
     expect(second.cachedAiCount).toBe(1);
     expect(second.aiSummarizedCount).toBe(0);
     expect(second.updatedCount).toBe(0);
+    expect(second.store.updatedAt).toBe(first.store.updatedAt);
 
     // forceResummarize -> bypasses cache and invokes AI again
     const third = await syncEventsFromApi({

@@ -1327,8 +1327,13 @@ export async function syncEventsFromApi(options: {
     return previous !== undefined && !isSameEventPayload(previous, item);
   }).length;
 
+  const storeUpdatedAt =
+    options.existingStore !== null && addedCount === 0 && updatedCount === 0
+      ? options.existingStore.updatedAt
+      : nowIso;
+
   return {
-    store: mergeEventStore(options.existingStore, fetchedItems, nowIso),
+    store: mergeEventStore(options.existingStore, fetchedItems, storeUpdatedAt),
     addedCount,
     updatedCount,
     aiSummarizedCount,

@@ -16,10 +16,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   checks: read
-  actions: write
 
 jobs:
   sync:
@@ -29,8 +27,17 @@ jobs:
       changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
     steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.SYNC_APP_ID }}
+          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
+
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -55,11 +62,12 @@ jobs:
       - name: Commit, open PR, and enable auto-merge
         id: commit
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "yunyun-sync-bot[bot]"
+          git config user.email "375809332+yunyun-sync-bot[bot]@users.noreply.github.com"
           git add data/jobs/
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -73,11 +81,9 @@ jobs:
             PR_URL="$(gh pr create --base main --head "$BRANCH" --title "chore(data): sync weekly job setup stats" --body "주간 직업 셋업 통계 자동 동기화 결과입니다. 필수 체크(verify, audit) 통과 후 자동 머지 및 배포됩니다.")"
             PR_NUMBER="$(gh pr view "$PR_URL" --json number -q .number)"
             sleep 8
-            CHECK_COUNT="$(gh api "repos/${{ github.repository }}/commits/${HEAD_SHA}/check-runs" --jq '.total_count // 0')"
+            CHECK_COUNT="$(GH_TOKEN="$GITHUB_TOKEN" gh api "repos/${{ github.repository }}/commits/${HEAD_SHA}/check-runs" --jq '.total_count // 0')"
             if [ "$CHECK_COUNT" -eq 0 ]; then
-              echo "GITHUB_TOKEN PR check-runs 없음 → pr.yml / security-audit.yml 디스패치"
-              gh workflow run pr.yml --ref "$BRANCH"
-              gh workflow run security-audit.yml --ref "$BRANCH"
+              echo "PR check-runs 등록 대기 중 (count=0) — GitHub App PR 이벤트로 곧 실행됩니다."
             fi
             gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || echo "auto-merge 설정 건너뜀 (auto-merge.yml이 처리)"
             echo "changed=true" >> "$GITHUB_OUTPUT"

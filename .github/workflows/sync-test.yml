@@ -35,8 +35,9 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
   issues: write
+  checks: read
 
 jobs:
   sync:
