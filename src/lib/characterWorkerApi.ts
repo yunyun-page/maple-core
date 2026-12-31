@@ -25,6 +25,25 @@ export interface CharacterSymbolSummary {
   force: string | null;
 }
 
+export interface CharacterBattlePracticeSkill {
+  name: string;
+  damage: number | null;
+  damagePercent: string | null;
+  dps: number | null;
+  useCount: number | null;
+}
+
+export interface CharacterBattlePracticeSummary {
+  replayId: string;
+  registerDate: string | null;
+  totalPlayTimeMs: number | null;
+  totalDamage: number | null;
+  totalDps: number | null;
+  endType: string | null;
+  likeCount: number | null;
+  topSkills: CharacterBattlePracticeSkill[];
+}
+
 export interface CharacterLookupResult {
   characterName: string;
   worldName: string;
@@ -38,6 +57,7 @@ export interface CharacterLookupResult {
   union?: CharacterUnionSummary | null;
   dojang?: CharacterDojangSummary | null;
   symbols?: CharacterSymbolSummary[];
+  battlePractice?: CharacterBattlePracticeSummary | null;
   fetchedAt: string;
   cached: boolean;
 }
@@ -105,8 +125,23 @@ interface NexonSymbolEquipmentPayload {
   symbol?: unknown;
 }
 
+interface NexonReplayIdPayload {
+  replay_list?: unknown;
+}
+
+interface NexonBattlePracticeResultPayload {
+  register_date?: unknown;
+  total_play_time?: unknown;
+  total_damage?: unknown;
+  total_dps?: unknown;
+  end_type?: unknown;
+  like_count?: unknown;
+  skill_statistic?: unknown;
+}
+
 const MAX_RAIDER_STATS = 15;
 const MAX_SYMBOLS = 12;
+const MAX_BATTLE_PRACTICE_SKILLS = 5;
 
 /**
  * Transparent deterministic tier inference from level and combat power.
@@ -330,6 +365,77 @@ export function extractSymbolSummaries(payload: unknown): CharacterSymbolSummary
   return summaries;
 }
 
+export function extractLatestReplayId(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object") return null;
+  const list = (payload as NexonReplayIdPayload).replay_list;
+  if (!Array.isArray(list)) return null;
+  let bestId: string | null = null;
+  let bestDate = "";
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const entry = item as { replay_id?: unknown; register_date?: unknown };
+    if (typeof entry.replay_id !== "string" || !entry.replay_id.trim()) continue;
+    const id = entry.replay_id.trim();
+    const date =
+      typeof entry.register_date === "string" ? entry.register_date.trim() : "";
+    if (bestId === null || date >= bestDate) {
+      bestId = id;
+      bestDate = date;
+    }
+  }
+  return bestId;
+}
+
+export function extractBattlePracticeSummary(
+  replayId: string,
+  payload: unknown,
+): CharacterBattlePracticeSummary | null {
+  if (!replayId || !payload || typeof payload !== "object") return null;
+  const result = payload as NexonBattlePracticeResultPayload;
+  const totalDps = toFiniteInt(result.total_dps);
+  const totalDamage = toFiniteInt(result.total_damage);
+  const skills: CharacterBattlePracticeSkill[] = [];
+  if (Array.isArray(result.skill_statistic)) {
+    for (const item of result.skill_statistic) {
+      if (!item || typeof item !== "object") continue;
+      const entry = item as Record<string, unknown>;
+      if (typeof entry.skill_name !== "string" || !entry.skill_name.trim()) {
+        continue;
+      }
+      skills.push({
+        name: entry.skill_name.trim(),
+        damage: toFiniteInt(entry.damage),
+        damagePercent:
+          typeof entry.damage_percent === "string" && entry.damage_percent.trim()
+            ? entry.damage_percent.trim()
+            : null,
+        dps: toFiniteInt(entry.dps),
+        useCount: toFiniteInt(entry.use_count),
+      });
+    }
+  }
+  if (totalDps === null && totalDamage === null && skills.length === 0) {
+    return null;
+  }
+  skills.sort((a, b) => (b.damage ?? 0) - (a.damage ?? 0));
+  return {
+    replayId,
+    registerDate:
+      typeof result.register_date === "string" && result.register_date.trim()
+        ? result.register_date.trim()
+        : null,
+    totalPlayTimeMs: toFiniteInt(result.total_play_time),
+    totalDamage,
+    totalDps,
+    endType:
+      typeof result.end_type === "string" && result.end_type.trim()
+        ? result.end_type.trim()
+        : null,
+    likeCount: toFiniteInt(result.like_count),
+    topSkills: skills.slice(0, MAX_BATTLE_PRACTICE_SKILLS),
+  };
+}
+
 async function fetchOptionalPayload(
   fetchImpl: typeof fetch,
   url: string,
@@ -540,6 +646,11 @@ export async function handleCharacterLookupRequest(
     `${NEXON_OPEN_API_BASE}/character/symbol-equipment?ocid=${encodedOcid}`,
     nexonHeaders,
   );
+  const optionalReplayId = fetchOptionalPayload(
+    fetchImpl,
+    `${NEXON_OPEN_API_BASE}/battle-practice/replay-id?ocid=${encodedOcid}`,
+    nexonHeaders,
+  );
   let basicRes: Response;
   let statRes: Response;
   try {
@@ -607,16 +718,33 @@ export async function handleCharacterLookupRequest(
     level: characterLevel,
     combatPower,
   });
-  const [unionPayload, unionRaiderPayload, dojangPayload, symbolPayload] =
-    await Promise.all([
-      optionalUnion,
-      optionalUnionRaider,
-      optionalDojang,
-      optionalSymbols,
-    ]);
+  const [
+    unionPayload,
+    unionRaiderPayload,
+    dojangPayload,
+    symbolPayload,
+    replayIdPayload,
+  ] = await Promise.all([
+    optionalUnion,
+    optionalUnionRaider,
+    optionalDojang,
+    optionalSymbols,
+    optionalReplayId,
+  ]);
   const union = extractUnionSummary(unionPayload, unionRaiderPayload);
   const dojang = extractDojangSummary(dojangPayload);
   const symbols = extractSymbolSummaries(symbolPayload);
+  const replayId = extractLatestReplayId(replayIdPayload);
+  const battlePractice = replayId
+    ? extractBattlePracticeSummary(
+        replayId,
+        await fetchOptionalPayload(
+          fetchImpl,
+          `${NEXON_OPEN_API_BASE}/battle-practice/result?replay_id=${encodeURIComponent(replayId)}`,
+          nexonHeaders,
+        ),
+      )
+    : null;
 
   const result: CharacterLookupResult = {
     characterName: resolvedNameFromApi,
@@ -631,6 +759,7 @@ export async function handleCharacterLookupRequest(
     union,
     dojang,
     symbols,
+    battlePractice,
     fetchedAt: new Date().toISOString(),
     cached: false,
   };
