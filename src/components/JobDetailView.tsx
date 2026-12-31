@@ -20,6 +20,7 @@ import {
 } from "@/lib/jobHubFilter";
 import { JobSetupStatsSection } from "./JobSetupStatsSection";
 import { JobGuideSection } from "./JobGuideSection";
+import { SkillIcon } from "./SkillIcon";
 import type { JobGuide } from "@/lib/jobGuideSchema";
 import type { JobSetupStats } from "@/lib/jobStatsSchema";
 import type {
@@ -94,24 +95,6 @@ function JobHeroAvatar({ job }: { job: JobMeta }) {
       decoding="async"
       onError={() => setFailed(true)}
       className="h-[72px] w-[72px] shrink-0 rounded-2xl border border-[var(--line)] bg-[var(--bg-inset)] object-cover"
-    />
-  );
-}
-
-function SkillIcon({ url }: { url?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) return null;
-
-  return (
-    <img
-      src={url}
-      alt=""
-      width={32}
-      height={32}
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-      className="h-8 w-8 shrink-0 rounded-lg border border-[var(--line)] bg-[var(--bg-inset)] object-cover"
     />
   );
 }
