@@ -1,9 +1,30 @@
 {
   "patchId": "1.2.422-live",
   "version": "1.2.422",
-  "latestMinorSeq": 5,
-  "latestUpdatedLabel": "12/26 21:41",
+  "latestMinorSeq": 6,
+  "latestUpdatedLabel": "12/31 14:07",
   "entries": [
+    {
+      "noticeId": 150740,
+      "baseVersion": "1.2.422",
+      "minorSeq": 6,
+      "title": "[패치완료] 12/31(목) ver1.2.422 마이너버전(6) 패치 (14:07 적용)",
+      "url": "https://maplestory.nexon.com/News/Notice/Notice/150740",
+      "publishedAt": "2026-12-31",
+      "appliedAtLabel": "12/31 14:07",
+      "bullets": [
+        {
+          "text": "특정 상황에서 과도한 서버 지연이 발생하는 현상이 완화됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        },
+        {
+          "text": "메이플 옥션에서 최저 가격보다 낮은 가격으로 아이템을 판매할 수 있는 현상이 수정됩니다.",
+          "tags": [],
+          "category": "bugfix"
+        }
+      ]
+    },
     {
       "noticeId": 150715,
       "baseVersion": "1.2.422",
@@ -125,5 +146,5 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-26"
+  "updatedAt": "2026-12-31"
 }
