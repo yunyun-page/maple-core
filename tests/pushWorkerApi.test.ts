@@ -8,7 +8,10 @@ import {
   type PushApiEnv,
 } from "@/lib/pushWorkerApi";
 import { base64UrlEncode } from "@/lib/webPush";
-import { evaluateScheduledAlerts } from "@/lib/pushScheduler";
+import {
+  buildMinorPatchAlert,
+  evaluateScheduledAlerts,
+} from "@/lib/pushScheduler";
 import type { MapleEventItem } from "@/lib/eventSchema";
 
 interface StoredSubscription {
@@ -171,14 +174,39 @@ class InMemoryPushD1 implements D1DatabaseLike {
 
     if (
       sql ===
-      "SELECT 1 AS delivered FROM push_deliveries WHERE endpoint_hash = ? AND event_key = ?"
+      "SELECT sent_at FROM push_deliveries WHERE endpoint_hash = ? AND event_key = ?"
     ) {
       const [endpoint_hash, event_key] = params as string[];
-      const key = `${endpoint_hash}::${event_key}`;
+      const row = this.deliveries.get(`${endpoint_hash}::${event_key}`);
       return {
         success: true,
-        results: this.deliveries.has(key) ? ([{ delivered: 1 }] as T[]) : [],
+        results: row ? ([{ sent_at: row.sent_at }] as T[]) : [],
       };
+    }
+
+    if (sql.startsWith("UPDATE push_deliveries SET sent_at = ?")) {
+      const [sent_at, endpoint_hash, event_key, reservation] = params as string[];
+      const key = `${endpoint_hash}::${event_key}`;
+      const row = this.deliveries.get(key);
+      if (row?.sent_at === reservation) {
+        row.sent_at = sent_at;
+        return { success: true, results: [], meta: { changes: 1 } };
+      }
+      return { success: true, results: [], meta: { changes: 0 } };
+    }
+
+    if (
+      sql ===
+      "DELETE FROM push_deliveries WHERE endpoint_hash = ? AND event_key = ? AND sent_at = ?"
+    ) {
+      const [endpoint_hash, event_key, sent_at] = params as string[];
+      const key = `${endpoint_hash}::${event_key}`;
+      const row = this.deliveries.get(key);
+      if (row?.sent_at === sent_at) {
+        this.deliveries.delete(key);
+        return { success: true, results: [], meta: { changes: 1 } };
+      }
+      return { success: true, results: [], meta: { changes: 0 } };
     }
 
     if (sql.startsWith("INSERT OR IGNORE INTO push_deliveries")) {
@@ -365,6 +393,65 @@ describe("handlePushApiRequest", () => {
     expect(missingTestRes.status).toBe(404);
   });
 
+  it("rejects non-JSON, cross-origin, and oversized mutation requests", async () => {
+    const db = new InMemoryPushD1();
+    const env = makeEnv(db);
+    const keys = await generateUaKeys();
+    const endpoint = "https://fcm.googleapis.com/fcm/send/security";
+
+    const wrongType = await handlePushApiRequest(
+      makeJsonRequest(
+        "/api/push/subscribe",
+        "POST",
+        { endpoint, keys },
+        { "Content-Type": "text/plain" },
+      ),
+      env,
+    );
+    expect(wrongType.status).toBe(415);
+
+    const crossOrigin = await handlePushApiRequest(
+      makeJsonRequest(
+        "/api/push/subscribe",
+        "POST",
+        { endpoint, keys },
+        { Origin: "https://evil.example" },
+      ),
+      env,
+    );
+    expect(crossOrigin.status).toBe(403);
+
+    const oversized = await handlePushApiRequest(
+      makeJsonRequest("/api/push/subscribe", "POST", {
+        endpoint,
+        keys,
+        padding: "x".repeat(17 * 1024),
+      }),
+      env,
+    );
+    expect(oversized.status).toBe(413);
+    expect(db.subscriptions.size).toBe(0);
+  });
+
+  it("rate limits mutation requests by Cloudflare client IP", async () => {
+    const makeRequest = () =>
+      makeJsonRequest(
+        "/api/push/unsubscribe",
+        "POST",
+        { endpoint: "https://fcm.googleapis.com/fcm/send/rate-limit" },
+        { "cf-connecting-ip": "203.0.113.10" },
+      );
+
+    for (let index = 0; index < 60; index += 1) {
+      const response = await handlePushApiRequest(makeRequest(), {});
+      expect(response.status).not.toBe(429);
+    }
+
+    const limited = await handlePushApiRequest(makeRequest(), {});
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).not.toBeNull();
+  });
+
   it("enforces Bearer auth, deduplication, quiet hours, and 410 cleanup on internal dispatch", async () => {
     const db = new InMemoryPushD1();
     const env = makeEnv(db);
@@ -549,6 +636,145 @@ describe("handlePushApiRequest", () => {
     });
     expect(new Set(deliveredEndpoints).size).toBe(5);
   });
+  async function subscribeForDispatch(
+    db: InMemoryPushD1,
+    env: PushApiEnv,
+    endpoint: string,
+  ): Promise<void> {
+    const keys = await generateUaKeys();
+    const response = await handlePushApiRequest(
+      makeJsonRequest("/api/push/subscribe", "POST", {
+        endpoint,
+        keys,
+        preferences: { minor_patch: true, quiet_hours: false },
+      }),
+      env,
+    );
+    expect(response.status).toBe(200);
+    expect(db.subscriptions.size).toBeGreaterThan(0);
+  }
+
+  const reliabilityPayload = {
+    eventKey: "minor_patch:reliability",
+    topic: "minor_patch" as const,
+    title: " reliability ",
+    body: "delivery reliability",
+    url: "/patches/",
+  };
+  const reliabilityNowMs = Date.parse("2026-12-27T05:00:00Z");
+
+  it("returns a continuation cursor for subscriptions beyond maxPages", async () => {
+    const db = new InMemoryPushD1();
+    const env = makeEnv(db);
+    for (let index = 1; index <= 3; index += 1) {
+      await subscribeForDispatch(
+        db,
+        env,
+        `https://fcm.googleapis.com/fcm/send/continuation-${index}`,
+      );
+    }
+    const pushFetch = vi.fn<typeof fetch>(async () => new Response("", { status: 201 }));
+    const options = {
+      pageSize: 2,
+      maxPages: 1,
+      fetchImpl: pushFetch,
+      nowMs: reliabilityNowMs,
+    };
+
+    const first = await dispatchScheduledPushPayload(env, reliabilityPayload, options);
+    expect(first).toMatchObject({ sent: 2, truncated: true });
+    expect(first.nextCursor).toBeTypeOf("string");
+
+    const second = await dispatchScheduledPushPayload(env, reliabilityPayload, {
+      ...options,
+      cursor: first.nextCursor ?? null,
+    });
+    expect(second).toMatchObject({ sent: 1, truncated: false });
+    expect(second.nextCursor).toBeUndefined();
+    expect(pushFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("allows only one network push when dispatches race for the same delivery", async () => {
+    const db = new InMemoryPushD1();
+    const env = makeEnv(db);
+    await subscribeForDispatch(
+      db,
+      env,
+      "https://fcm.googleapis.com/fcm/send/concurrent-delivery",
+    );
+    const pushFetch = vi.fn<typeof fetch>(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return new Response("", { status: 201 });
+    });
+
+    const [first, second] = await Promise.all([
+      dispatchScheduledPushPayload(env, reliabilityPayload, {
+        fetchImpl: pushFetch,
+        nowMs: reliabilityNowMs,
+      }),
+      dispatchScheduledPushPayload(env, reliabilityPayload, {
+        fetchImpl: pushFetch,
+        nowMs: reliabilityNowMs,
+      }),
+    ]);
+
+    expect(pushFetch).toHaveBeenCalledTimes(1);
+    expect(first.sent + second.sent).toBe(1);
+    expect(first.skipped + second.skipped).toBe(1);
+  });
+
+  it("releases a failed reservation so a later dispatch can retry", async () => {
+    const db = new InMemoryPushD1();
+    const env = makeEnv(db);
+    await subscribeForDispatch(
+      db,
+      env,
+      "https://fcm.googleapis.com/fcm/send/retry-delivery",
+    );
+    const pushFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("failed", { status: 500 }))
+      .mockResolvedValueOnce(new Response("", { status: 201 }));
+
+    const first = await dispatchScheduledPushPayload(env, reliabilityPayload, {
+      fetchImpl: pushFetch,
+      nowMs: reliabilityNowMs,
+    });
+    expect(first.failed).toBe(1);
+    expect(db.deliveries.size).toBe(0);
+
+    const second = await dispatchScheduledPushPayload(env, reliabilityPayload, {
+      fetchImpl: pushFetch,
+      nowMs: reliabilityNowMs,
+    });
+    expect(second.sent).toBe(1);
+    expect(pushFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries an expired pending reservation after a crashed dispatch", async () => {
+    const db = new InMemoryPushD1();
+    const env = makeEnv(db);
+    await subscribeForDispatch(
+      db,
+      env,
+      "https://fcm.googleapis.com/fcm/send/stale-lease",
+    );
+    const endpointHash = [...db.subscriptions.keys()][0];
+    db.deliveries.set(`${endpointHash}::${reliabilityPayload.eventKey}`, {
+      endpoint_hash: endpointHash,
+      event_key: reliabilityPayload.eventKey,
+      sent_at: `pending:crash:${new Date(reliabilityNowMs - 16 * 60 * 1000).toISOString()}`,
+    });
+    const pushFetch = vi.fn<typeof fetch>(async () => new Response("", { status: 201 }));
+
+    const result = await dispatchScheduledPushPayload(env, reliabilityPayload, {
+      fetchImpl: pushFetch,
+      nowMs: reliabilityNowMs,
+    });
+
+    expect(result.sent).toBe(1);
+    expect(pushFetch).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("pushScheduler alert evaluation", () => {
@@ -720,5 +946,25 @@ describe("pushScheduler alert evaluation", () => {
       reminder?.url === "/sunday" || reminder?.url === "/sunday/1453",
     ).toBe(true);
     expect(reminder?.url).toContain("/sunday");
+  });
+});
+
+describe("buildMinorPatchAlert", () => {
+  it("builds a deduplicated minor_patch payload with a safe local URL", () => {
+    const alert = buildMinorPatchAlert({
+      noticeId: 777,
+      title: "[패치완료] ver1.2.422 마이너 패치",
+      publishedAt: "2026-12-20",
+      url: "https://maplestory.nexon.com/News/Notice/777",
+    });
+
+    expect(alert).toMatchObject({
+      eventKey: "minor_patch:777",
+      topic: "minor_patch",
+      url: "/patches/",
+      tag: "minor-patch-777",
+    });
+    expect(alert.title).toContain("마이너 패치");
+    expect(alert.body).toContain("2026-12-20");
   });
 });

@@ -7,8 +7,11 @@ import {
 } from "./lib/characterWorkerApi";
 import type { MapleEventItem } from "./lib/eventSchema";
 import {
+  buildMinorPatchAlert,
   evaluateScheduledAlerts,
   resolveScheduledTasks,
+  type DispatchPayload,
+  type MinorPatchNotice,
   type PrecheckWorkflowName,
   type ScheduledWorkflowName,
 } from "./lib/pushScheduler";
@@ -78,6 +81,8 @@ type DispatchOutcome =
   | "skipped_failure_backoff"
   | "skipped_open_pr"
   | "skipped_deploy_in_progress"
+  | "open_pr_check_failed"
+  | "deploy_check_failed"
   | "missing_token"
   | "active_check_failed"
   | "dispatch_failed"
@@ -160,10 +165,15 @@ async function fetchLatestWorkflowRun(
     }
     const payload = (await res.json()) as {
       workflow_runs?: GitHubWorkflowRun[];
-    };
-    const run = Array.isArray(payload.workflow_runs)
-      ? (payload.workflow_runs[0] ?? null)
-      : null;
+    } | null;
+    if (!payload || !Array.isArray(payload.workflow_runs)) {
+      return {
+        ok: false,
+        status: res.status,
+        error: "invalid workflow_runs payload",
+      };
+    }
+    const run = payload.workflow_runs[0] ?? null;
     return { ok: true, status: res.status, run };
   } catch (err) {
     return {
@@ -177,7 +187,10 @@ async function fetchLatestWorkflowRun(
 async function hasOpenBotPullRequest(
   branchPrefix: string,
   token: string,
-): Promise<boolean> {
+): Promise<
+  | { ok: true; exists: boolean }
+  | { ok: false; status: number | null; error?: string }
+> {
   try {
     const pullsUrl = `${GITHUB_API_BASE}/repos/${GITHUB_REPO}/pulls?state=open&per_page=20`;
     const res = await fetch(pullsUrl, {
@@ -186,15 +199,26 @@ async function hasOpenBotPullRequest(
     });
     if (!res.ok) {
       await res.text().catch(() => "");
-      return false;
+      return { ok: false, status: res.status };
     }
-    const pulls = (await res.json()) as GitHubPullRequest[];
-    return (
-      Array.isArray(pulls) &&
-      pulls.some((pr) => pr.head?.ref?.startsWith(branchPrefix))
-    );
-  } catch {
-    return false;
+    const pulls = (await res.json()) as GitHubPullRequest[] | null;
+    if (!Array.isArray(pulls)) {
+      return {
+        ok: false,
+        status: res.status,
+        error: "invalid pulls payload",
+      };
+    }
+    return {
+      ok: true,
+      exists: pulls.some((pr) => pr.head?.ref?.startsWith(branchPrefix)),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      status: null,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
 
@@ -263,12 +287,29 @@ async function dispatchWorkflow(
     }
 
     const branchPrefix = BOT_BRANCH_PREFIX[workflow];
-    const [openPrExists, deployRunRes] = await Promise.all([
-      branchPrefix ? hasOpenBotPullRequest(branchPrefix, token) : Promise.resolve(false),
+    const [openPrRes, deployRunRes] = await Promise.all([
+      branchPrefix
+        ? hasOpenBotPullRequest(branchPrefix, token)
+        : Promise.resolve({ ok: true as const, exists: false }),
       fetchLatestWorkflowRun("deploy.yml", token),
     ]);
 
-    if (openPrExists) {
+    if (!openPrRes.ok) {
+      logCronDispatch("error", {
+        event: "cron_dispatch",
+        cron: controller.cron,
+        scheduledTime: scheduledIso,
+        workflow,
+        activeRunCheck: "error",
+        activeRunStatus: latestRunRes.status,
+        dispatchStatus: null,
+        outcome: "open_pr_check_failed",
+        ...(openPrRes.error ? { error: openPrRes.error } : {}),
+      });
+      return;
+    }
+
+    if (openPrRes.exists) {
       logCronDispatch("log", {
         event: "cron_dispatch",
         cron: controller.cron,
@@ -282,8 +323,22 @@ async function dispatchWorkflow(
       return;
     }
 
+    if (!deployRunRes.ok) {
+      logCronDispatch("error", {
+        event: "cron_dispatch",
+        cron: controller.cron,
+        scheduledTime: scheduledIso,
+        workflow,
+        activeRunCheck: "error",
+        activeRunStatus: latestRunRes.status,
+        dispatchStatus: null,
+        outcome: "deploy_check_failed",
+        ...(deployRunRes.error ? { error: deployRunRes.error } : {}),
+      });
+      return;
+    }
+
     if (
-      deployRunRes.ok &&
       deployRunRes.run?.status &&
       ACTIVE_RUN_STATUS_SET.has(deployRunRes.run.status)
     ) {
@@ -349,6 +404,66 @@ async function dispatchWorkflow(
   }
 }
 
+async function dispatchPushWithContinuation(
+  controller: ScheduledController,
+  env: Env,
+  payload: DispatchPayload,
+): Promise<void> {
+  const scheduledIso = new Date(controller.scheduledTime).toISOString();
+  let cursor: string | null = null;
+
+  while (true) {
+    const result = await dispatchScheduledPushPayload(env, payload, {
+      nowMs: controller.scheduledTime,
+      ...(cursor ? { cursor } : {}),
+    });
+    console.log(
+      JSON.stringify({
+        event: "scheduled_push",
+        cron: controller.cron,
+        scheduledTime: scheduledIso,
+        ...result,
+      }),
+    );
+
+    if (result.truncated && !result.nextCursor) {
+      throw new Error("Push pagination was truncated without a continuation cursor");
+    }
+    const nextCursor = result.nextCursor ?? null;
+    if (cursor && nextCursor === cursor) {
+      throw new Error(`Push pagination cursor did not advance: ${cursor}`);
+    }
+    cursor = nextCursor;
+    if (!cursor) return;
+  }
+}
+
+async function dispatchMinorPatchAlert(
+  controller: ScheduledController,
+  env: Env,
+  notice: MinorPatchNotice,
+): Promise<void> {
+  const scheduledIso = new Date(controller.scheduledTime).toISOString();
+  try {
+    await dispatchPushWithContinuation(
+      controller,
+      env,
+      buildMinorPatchAlert(notice),
+    );
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "scheduled_push",
+        cron: controller.cron,
+        scheduledTime: scheduledIso,
+        eventKey: `minor_patch:${notice.noticeId}`,
+        topic: "minor_patch",
+        error: err instanceof Error ? err.message : String(err),
+      }),
+    );
+  }
+}
+
 async function handleScheduledPushDispatch(
   controller: ScheduledController,
   env: Env,
@@ -360,17 +475,7 @@ async function handleScheduledPushDispatch(
 
   for (const alert of alerts) {
     try {
-      const result = await dispatchScheduledPushPayload(env, alert, {
-        nowMs: scheduledTime,
-      });
-      console.log(
-        JSON.stringify({
-          event: "scheduled_push",
-          cron: controller.cron,
-          scheduledTime: scheduledIso,
-          ...result,
-        }),
-      );
+      await dispatchPushWithContinuation(controller, env, alert);
     } catch (err) {
       console.error(
         JSON.stringify({
@@ -446,6 +551,10 @@ async function handleScheduled(
         );
       }
 
+      if (result.status === "changed" && result.minorPatch) {
+        await dispatchMinorPatchAlert(controller, env, result.minorPatch);
+      }
+
       if (result.status === "changed") {
         if (!dispatchTargets.has(workflow)) {
           dispatchTargets.set(workflow, { usePipelineGuard: true });
@@ -454,12 +563,23 @@ async function handleScheduled(
       }
 
       if (workflow === "sync-events.yml") {
-        if (result.status === "missing_api_key" && minute === 0 && hour % 3 === 2) {
-          dispatchTargets.set(workflow, { usePipelineGuard: false });
+        if (
+          (result.status === "missing_api_key" || result.status === "error") &&
+          minute === 0 &&
+          hour % 3 === 2
+        ) {
+          dispatchTargets.set(workflow, {
+            usePipelineGuard: result.status === "error",
+          });
         }
       } else if (workflow === "sync-live.yml") {
-        if (result.status === "missing_api_key" && minute === 0) {
-          dispatchTargets.set(workflow, { usePipelineGuard: false });
+        if (
+          (result.status === "missing_api_key" || result.status === "error") &&
+          minute === 0
+        ) {
+          dispatchTargets.set(workflow, {
+            usePipelineGuard: result.status === "error",
+          });
         }
       } else if (workflow === "sync-test.yml") {
         if (

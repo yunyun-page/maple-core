@@ -42,7 +42,7 @@ export const DEFAULT_PUSH_PREFERENCES: PushPreferences =
   PushPreferencesSchema.parse({});
 
 export const PushSubscriptionPayloadSchema = z.object({
-  endpoint: z.string().url().max(2000),
+  endpoint: z.url().max(2000),
   keys: z.object({
     p256dh: z.string().min(16).max(512),
     auth: z.string().min(8).max(256),
