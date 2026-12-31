@@ -26,11 +26,15 @@ import {
 } from "lucide-react";
 import type { JobGuide } from "@/lib/jobGuideSchema";
 import type { GuideSource } from "@/lib/jobGuideSchema";
+import type { JobSkillCatalogEntry } from "@/lib/jobSkillSchema";
+import { buildInlineSkillEntries } from "@/lib/inlineSkillText";
 import { getSkillIconUrl } from "@/lib/skillIcons";
+import { InlineSkillText } from "./InlineSkillText";
 import { SkillIcon } from "./SkillIcon";
 
 interface JobGuideSectionProps {
   guide: JobGuide;
+  skillCatalog?: JobSkillCatalogEntry | null;
 }
 
 const DIFFICULTY_LABELS: readonly string[] = [
@@ -122,7 +126,8 @@ function OrderedNameList({
   );
 }
 
-export function JobGuideSection({ guide }: JobGuideSectionProps) {
+export function JobGuideSection({ guide, skillCatalog }: JobGuideSectionProps) {
+  const inlineSkills = buildInlineSkillEntries(guide, skillCatalog);
   const hasLeveling = Boolean(guide.leveling?.tips || guide.leveling?.grounds?.length);
   const hasGear = Boolean(guide.gear?.weapon || guide.gear?.note);
 
@@ -182,10 +187,12 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
         <div className="space-y-3.5">
           {guide.tagline && (
             <p className="ko-wrap border-l-2 border-[var(--accent-vivid)] pl-3 text-sm font-bold leading-relaxed ui-ink">
-              {guide.tagline}
+              <InlineSkillText text={guide.tagline} skills={inlineSkills} />
             </p>
           )}
-          <p className="ko-wrap text-sm leading-relaxed ui-ink-sub">{guide.summary}</p>
+          <p className="ko-wrap text-sm leading-relaxed ui-ink-sub">
+            <InlineSkillText text={guide.summary} skills={inlineSkills} />
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {guide.tags.map((tag) => (
               <span key={tag} className="story-badge-tag">
@@ -236,7 +243,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                   <span>보스 적합</span>
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed ui-ink-sub ko-wrap">
-                  {guide.fit.boss}
+                  <InlineSkillText text={guide.fit.boss} skills={inlineSkills} />
                 </dd>
               </div>
             )}
@@ -247,7 +254,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                   <span>사냥 적합</span>
                 </dt>
                 <dd className="mt-1 text-xs leading-relaxed ui-ink-sub ko-wrap">
-                  {guide.fit.hunting}
+                  <InlineSkillText text={guide.fit.hunting} skills={inlineSkills} />
                 </dd>
               </div>
             )}
@@ -267,7 +274,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               {guide.pros.map((item) => (
                 <li key={item} className="flex items-start gap-2 text-sm leading-relaxed ui-ink-sub">
                   <span aria-hidden="true" className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--tone-positive)]" />
-                  <span className="ko-wrap min-w-0">{item}</span>
+                  <span className="ko-wrap min-w-0">
+                    <InlineSkillText text={item} skills={inlineSkills} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -281,7 +290,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               {guide.cons.map((item) => (
                 <li key={item} className="flex items-start gap-2 text-sm leading-relaxed ui-ink-sub">
                   <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--tone-warning)]" />
-                  <span className="ko-wrap min-w-0">{item}</span>
+                  <span className="ko-wrap min-w-0">
+                    <InlineSkillText text={item} skills={inlineSkills} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -298,7 +309,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                 <SkillIcon url={getSkillIconUrl(item.name)} />
                 <span className="min-w-0 truncate">{item.name}</span>
               </h4>
-              <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{item.detail}</p>
+              <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">
+                <InlineSkillText text={item.detail} skills={inlineSkills} />
+              </p>
             </li>
           ))}
         </ul>
@@ -318,13 +331,15 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--bg-inset)] text-[11px] font-bold tabular-nums text-[var(--accent)]">
                       {idx + 1}
                     </span>
-                    <span className="ko-wrap min-w-0 ui-ink-sub">{step}</span>
+                    <span className="ko-wrap min-w-0 ui-ink-sub">
+                      <InlineSkillText text={step} skills={inlineSkills} />
+                    </span>
                   </li>
                 ))}
               </ol>
               {guide.rotation.normal.note && (
                 <p className="ko-wrap rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--badge-highlight-ink)]">
-                  {guide.rotation.normal.note}
+                  <InlineSkillText text={guide.rotation.normal.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -340,13 +355,15 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] text-[11px] font-bold tabular-nums text-[var(--badge-highlight-ink)]">
                       {idx + 1}
                     </span>
-                    <span className="ko-wrap min-w-0 ui-ink-sub">{step}</span>
+                    <span className="ko-wrap min-w-0 ui-ink-sub">
+                      <InlineSkillText text={step} skills={inlineSkills} />
+                    </span>
                   </li>
                 ))}
               </ol>
               {guide.rotation.burst.note && (
                 <p className="ko-wrap rounded-md border border-[var(--badge-highlight-border)] bg-[var(--badge-highlight-bg)] px-3 py-2 text-xs leading-relaxed text-[var(--badge-highlight-ink)]">
-                  {guide.rotation.burst.note}
+                  <InlineSkillText text={guide.rotation.burst.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -369,7 +386,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               {guide.rotation.notes.map((note, idx) => (
                 <li key={`rotnote-${idx}`} className="flex items-start gap-2">
                   <span aria-hidden="true" className="mt-[0.42em] h-1 w-1 shrink-0 rounded-full bg-[var(--accent-vivid)]" />
-                  <span className="ko-wrap min-w-0">{note}</span>
+                  <span className="ko-wrap min-w-0">
+                    <InlineSkillText text={note} skills={inlineSkills} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -385,13 +404,15 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               {guide.settings.items.map((item) => (
                 <div key={item.label} className="flex flex-col gap-1 px-3.5 py-2.5 sm:flex-row sm:gap-4">
                   <dt className="shrink-0 text-sm font-bold ui-ink sm:w-44 sm:truncate">{item.label}</dt>
-                  <dd className="ko-wrap min-w-0 flex-1 text-sm leading-relaxed ui-ink-sub">{item.detail}</dd>
+                  <dd className="ko-wrap min-w-0 flex-1 text-sm leading-relaxed ui-ink-sub">
+                    <InlineSkillText text={item.detail} skills={inlineSkills} />
+                  </dd>
                 </div>
               ))}
             </dl>
             {guide.settings.note && (
               <p className="ko-wrap rounded-md bg-[var(--bg-inset-soft)] px-3.5 py-2.5 text-xs leading-relaxed ui-ink-sub">
-                {guide.settings.note}
+                <InlineSkillText text={guide.settings.note} skills={inlineSkills} />
               </p>
             )}
           </div>
@@ -420,11 +441,13 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                 </div>
               )}
               {guide.ability.boss?.note && (
-                <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{guide.ability.boss.note}</p>
+                <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">
+                  <InlineSkillText text={guide.ability.boss.note} skills={inlineSkills} />
+                </p>
               )}
               {guide.ability.note && (
                 <p className="ko-wrap rounded-md border border-[var(--chip-border)] px-2.5 py-1.5 text-xs leading-relaxed ui-ink-sub">
-                  {guide.ability.note}
+                  <InlineSkillText text={guide.ability.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -455,7 +478,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               )}
               {guide.hyper.note && (
                 <p className="ko-wrap rounded-md border border-[var(--chip-border)] px-2.5 py-1.5 text-xs leading-relaxed ui-ink-sub">
-                  {guide.hyper.note}
+                  <InlineSkillText text={guide.hyper.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -480,7 +503,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               )}
               {guide.linkSkills.note && (
                 <p className="ko-wrap rounded-md border border-[var(--chip-border)] px-2.5 py-1.5 text-xs leading-relaxed ui-ink-sub">
-                  {guide.linkSkills.note}
+                  <InlineSkillText text={guide.linkSkills.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -511,7 +534,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               )}
               {guide.cores.note && (
                 <p className="ko-wrap rounded-md border border-[var(--chip-border)] px-2.5 py-1.5 text-xs leading-relaxed ui-ink-sub">
-                  {guide.cores.note}
+                  <InlineSkillText text={guide.cores.note} skills={inlineSkills} />
                 </p>
               )}
             </div>
@@ -531,7 +554,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                 <SkillIcon url={getSkillIconUrl(item.name)} />
                 <span className="min-w-0 truncate">{item.name}</span>
               </h4>
-              <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{item.detail}</p>
+              <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">
+                <InlineSkillText text={item.detail} skills={inlineSkills} />
+              </p>
             </li>
           ))}
         </ul>
@@ -553,7 +578,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                   </div>
                 )}
                 {guide.leveling?.tips && (
-                  <p className="ko-wrap text-sm leading-relaxed ui-ink-sub">{guide.leveling.tips}</p>
+                  <p className="ko-wrap text-sm leading-relaxed ui-ink-sub">
+                    <InlineSkillText text={guide.leveling.tips} skills={inlineSkills} />
+                  </p>
                 )}
               </div>
             )}
@@ -579,7 +606,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
                 )}
                 {guide.gear?.note && (
                   <div className="px-3.5 py-2.5">
-                    <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{guide.gear.note}</p>
+                    <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">
+                      <InlineSkillText text={guide.gear.note} skills={inlineSkills} />
+                    </p>
                   </div>
                 )}
               </dl>
@@ -594,7 +623,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
           {guide.tips.map((tip, idx) => (
             <li key={`tip-${idx}`} className="flex items-start gap-2.5 text-sm leading-relaxed">
               <CircleCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-vivid)]" />
-              <span className="ko-wrap min-w-0 ui-ink-sub">{tip}</span>
+              <span className="ko-wrap min-w-0 ui-ink-sub">
+                <InlineSkillText text={tip} skills={inlineSkills} />
+              </span>
             </li>
           ))}
         </ul>
@@ -611,7 +642,7 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
           {guide.caution && (
             <p className="ko-wrap rounded-md border border-[var(--tone-warning)] bg-[var(--bg-accent-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--tone-warning)]">
               <Info aria-hidden="true" className="mr-1 inline h-3 w-3" />
-              {guide.caution}
+              <InlineSkillText text={guide.caution} skills={inlineSkills} />
             </p>
           )}
           <p className="ko-wrap text-xs ui-ink-muted">
