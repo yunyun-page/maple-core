@@ -10,6 +10,7 @@ import { JOB_REGISTRY } from "@/lib/jobRegistry";
 import { readJobGuideFile } from "@/lib/jobGuideRepository";
 import { JobGuideSchema } from "@/lib/jobGuideSchema";
 import type { JobGuide } from "@/lib/jobGuideSchema";
+import { getSkillIconUrl } from "@/lib/skillIcons";
 import type { JobDetailData } from "@/lib/jobViewTypes";
 
 const GUIDES_DIR = path.resolve(process.cwd(), "data/jobs/guides");
@@ -77,6 +78,21 @@ describe("job guide data integrity", () => {
   });
 });
 
+describe("skill icon lookup", () => {
+  it("resolves official Nexon icon URLs with normalized names", () => {
+    expect(getSkillIconUrl("강체")).toBe(
+      "https://open.api.nexon.com/static/maplestory/skill/icon/KEJCLFOBMB",
+    );
+    expect(getSkillIconUrl("에인션트 포스 - 보스 킬러")).toBe(
+      "https://open.api.nexon.com/static/maplestory/skill/icon/KFPBIFOBPB",
+    );
+    expect(getSkillIconUrl("카디널 포스")).toBe(
+      "https://open.api.nexon.com/static/maplestory/skill/icon/KFPBIFOBOI",
+    );
+    expect(getSkillIconUrl("존재하지 않는 스킬")).toBeUndefined();
+  });
+});
+
 describe("JobGuideSection rendering", () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -109,6 +125,18 @@ describe("JobGuideSection rendering", () => {
     }
     expect(container.querySelector("#guide-overview")).not.toBeNull();
     expect(container.querySelector("#guide-sources")).not.toBeNull();
+  });
+
+  it("renders official skill icons for matching guide skills", () => {
+    const guide = readGuideFixture("pathfinder");
+    act(() => {
+      root.render(createElement(JobGuideSection, { guide }));
+    });
+    expect(
+      container.querySelector(
+        'img[src="https://open.api.nexon.com/static/maplestory/skill/icon/KFPBIFOBPB"]',
+      ),
+    ).not.toBeNull();
   });
 
   it("escapes nothing and keeps anchor nav links intact", () => {

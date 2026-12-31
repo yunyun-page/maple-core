@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import type { JobGuide } from "@/lib/jobGuideSchema";
 import type { GuideSource } from "@/lib/jobGuideSchema";
+import { getSkillIconUrl } from "@/lib/skillIcons";
+import { SkillIcon } from "./SkillIcon";
 
 interface JobGuideSectionProps {
   guide: JobGuide;
@@ -102,7 +104,12 @@ function OrderedNameList({
           <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-[var(--accent-vivid)]">
             {String(idx + 1).padStart(2, "0")}
           </span>
-          <span className="ko-wrap min-w-0 ui-ink">{item}</span>
+          <span className="ko-wrap min-w-0 ui-ink">
+            <span className="inline-flex items-center gap-2">
+              <SkillIcon url={getSkillIconUrl(item)} />
+              <span>{item}</span>
+            </span>
+          </span>
         </li>
       ))}
       {rest > 0 && (
@@ -287,7 +294,10 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
         <ul className="space-y-3.5">
           {guide.mechanics.map((item) => (
             <li key={item.name} className="rounded-xl border border-[var(--line-inner)] bg-[var(--bg-inset-soft)] p-3.5 space-y-1.5">
-              <h4 className="text-sm font-bold ui-ink ko-heading truncate">{item.name}</h4>
+              <h4 className="flex items-center gap-2 text-sm font-bold ui-ink ko-heading">
+                <SkillIcon url={getSkillIconUrl(item.name)} />
+                <span className="min-w-0 truncate">{item.name}</span>
+              </h4>
               <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{item.detail}</p>
             </li>
           ))}
@@ -346,8 +356,9 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
               <h4 className="text-sm font-bold ui-ink">시퀀스 등록 순서</h4>
               <div className="flex flex-wrap gap-1.5">
                 {guide.rotation.sequence.map((name, idx) => (
-                  <span key={`seq-${name}-${idx}`} className="story-badge-tag tabular-nums">
-                    {idx + 1}. {name}
+                  <span key={`seq-${name}-${idx}`} className="story-badge-tag inline-flex items-center gap-1.5 tabular-nums">
+                    <SkillIcon url={getSkillIconUrl(name)} />
+                    <span>{idx + 1}. {name}</span>
                   </span>
                 ))}
               </div>
@@ -516,7 +527,10 @@ export function JobGuideSection({ guide }: JobGuideSectionProps) {
         <ul className="grid gap-3 sm:grid-cols-2">
           {guide.utility.map((item) => (
             <li key={item.name} className="rounded-xl border border-[var(--line-inner)] bg-[var(--bg-inset-soft)] p-3.5 space-y-1.5">
-              <h4 className="text-sm font-bold ui-ink ko-heading truncate">{item.name}</h4>
+              <h4 className="flex items-center gap-2 text-sm font-bold ui-ink ko-heading">
+                <SkillIcon url={getSkillIconUrl(item.name)} />
+                <span className="min-w-0 truncate">{item.name}</span>
+              </h4>
               <p className="ko-wrap text-xs leading-relaxed ui-ink-sub">{item.detail}</p>
             </li>
           ))}
