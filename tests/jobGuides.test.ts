@@ -80,15 +80,22 @@ describe("job guide data integrity", () => {
 
 describe("skill icon lookup", () => {
   it("resolves official Nexon icon URLs with normalized names", () => {
-    expect(getSkillIconUrl("강체")).toBe(
-      "https://open.api.nexon.com/static/maplestory/skill/icon/KEJCLFOBMB",
-    );
-    expect(getSkillIconUrl("에인션트 포스 - 보스 킬러")).toBe(
-      "https://open.api.nexon.com/static/maplestory/skill/icon/KFPBIFOBPB",
-    );
+    const officialIconUrl =
+      /^https:\/\/open\.api\.nexon\.com\/static\/maplestory\/skill\/icon\/[A-Z0-9]+$/;
+
+    // Icon IDs are refreshed by the weekly Open API sync, so only the shape is fixed.
+    expect(getSkillIconUrl("강체")).toMatch(officialIconUrl);
+
+    // Whitespace and hyphen variants resolve to the same official icon.
+    const ancientBossKiller = getSkillIconUrl("에인션트 포스 - 보스 킬러");
+    expect(ancientBossKiller).toBe(getSkillIconUrl("에인션트 포스-보스 킬러"));
+    expect(ancientBossKiller).toMatch(officialIconUrl);
+
+    // A hyper passive suffix falls back to the base skill icon.
     expect(getSkillIconUrl("카디널 포스")).toBe(
-      "https://open.api.nexon.com/static/maplestory/skill/icon/KFPBIFOBOI",
+      getSkillIconUrl("카디널 포스-리인포스"),
     );
+    expect(getSkillIconUrl("카디널 포스")).toMatch(officialIconUrl);
     expect(getSkillIconUrl("존재하지 않는 스킬")).toBeUndefined();
   });
 });
