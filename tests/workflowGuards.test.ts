@@ -59,12 +59,12 @@ describe("workflow SHA guards", () => {
     expect(syncTest).not.toContain("server: live");
   });
 
-  it("reusable sync opens a PR on a temp branch and dispatches checks before auto-merge triggers deploy", () => {
+  it("reusable sync opens a PR on a temp branch with the org GitHub App token before auto-merge triggers deploy", () => {
     const autoMerge = readWorkflow("auto-merge.yml");
     expect(syncReusable).toContain("sha: ${{ steps.commit.outputs.sha }}");
     expect(syncReusable).toContain("gh pr create --base main --head \"$BRANCH\"");
-    expect(syncReusable).toContain("gh workflow run pr.yml --ref \"$BRANCH\"");
-    expect(syncReusable).toContain("gh workflow run security-audit.yml --ref \"$BRANCH\"");
+    expect(syncReusable).not.toContain("gh workflow run pr.yml");
+    expect(syncReusable).not.toContain("gh workflow run security-audit.yml");
     expect(syncReusable).toContain("gh pr merge \"$PR_NUMBER\" --auto --squash --delete-branch");
     expect(autoMerge).toContain("uses: ./.github/workflows/deploy.yml");
     expect(autoMerge).toContain("ref: ${{ needs.merge.outputs.merge_sha }}");
@@ -72,6 +72,42 @@ describe("workflow SHA guards", () => {
     expect(deploy).toContain("--server");
     expect(deploy).toContain("--patch-id");
     expect(deploy).toContain("inputs.server != ''");
+  });
+
+  it("all sync workflows use yunyun-sync-bot GitHub App token while keeping GITHUB_TOKEN for check-runs and issues", () => {
+    const appActionPin =
+      "actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e";
+    for (const name of [
+      "sync-events.yml",
+      "_sync-patch.yml",
+      "sync-job-stats.yml",
+      "rescore-latest.yml",
+    ]) {
+      const wf = readWorkflow(name);
+      expect(wf, name).toContain(appActionPin);
+      expect(wf, name).toContain("app-id: ${{ secrets.SYNC_APP_ID }}");
+      expect(wf, name).toContain("private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}");
+      expect(wf, name).toContain("token: ${{ steps.app-token.outputs.token }}");
+      expect(wf, name).toContain("GH_TOKEN: ${{ steps.app-token.outputs.token }}");
+      expect(wf, name).toContain("yunyun-sync-bot[bot]");
+      expect(wf, name).toContain("375809332+yunyun-sync-bot[bot]@users.noreply.github.com");
+      expect(wf, name).toContain('GH_TOKEN="$GITHUB_TOKEN" gh api');
+      expect(wf, name).not.toContain("gh workflow run pr.yml");
+      expect(wf, name).not.toContain("gh workflow run security-audit.yml");
+    }
+
+    const alertSection = syncReusable.slice(
+      syncReusable.indexOf("name: Manage ingest alert issue"),
+    );
+    expect(alertSection).toContain("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
+  });
+
+  it("sync-live and sync-test declare permissions matching _sync-patch.yml to avoid startup_failure", () => {
+    for (const wf of [syncLive, syncTest, syncReusable]) {
+      expect(wf).toContain("contents: read");
+      expect(wf).toContain("issues: write");
+      expect(wf).toContain("checks: read");
+    }
   });
 
   it("reusable sync rebuilds the index and opens a PR instead of pushing directly to main", () => {

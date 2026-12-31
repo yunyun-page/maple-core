@@ -60,7 +60,10 @@ export async function runSyncEvents(options: {
   });
   const store = MapleEventStoreSchema.parse(result.store);
 
-  if (!options.dryRun) {
+  const hasChanges =
+    existingStore === null || result.addedCount > 0 || result.updatedCount > 0;
+
+  if (!options.dryRun && hasChanges) {
     await mkdir(path.dirname(options.filePath), { recursive: true });
     const tmpPath = `${options.filePath}.tmp`;
     await writeFile(tmpPath, `${JSON.stringify(store, null, 2)}\n`, "utf-8");
