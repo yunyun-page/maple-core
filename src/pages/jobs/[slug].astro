@@ -7,6 +7,7 @@ import {
 } from "@/lib/jobBalanceRepository";
 import { getJobGuide } from "@/lib/jobGuideRepository";
 import { getJobOfficialIntro } from "@/lib/jobIntroRepository";
+import { getJobSkillCatalog } from "@/lib/jobSkillRepository";
 import { getJobSetupStats } from "@/lib/jobStatsRepository";
 import { patchRepository } from "@/lib/repository";
 
@@ -29,6 +30,7 @@ if (!detailData) {
 const setupStats = await getJobSetupStats(detailData.job.slug);
 const guide = await getJobGuide(slug ?? "");
 const officialIntro = await getJobOfficialIntro(slug ?? "");
+const skillCatalog = await getJobSkillCatalog(slug ?? "");
 
 const { job, history } = detailData;
 const latestEntry = history[0] ?? null;
@@ -46,5 +48,5 @@ const description = guide
   patches={patches}
   ogType="article"
 >
-  <JobDetailView client:idle data={detailData} setupStats={setupStats} guide={guide} officialIntro={officialIntro} />
+  <JobDetailView client:idle data={detailData} setupStats={setupStats} guide={guide} officialIntro={officialIntro} skillCatalog={skillCatalog} />
 </BaseLayout>

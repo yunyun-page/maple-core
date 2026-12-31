@@ -59,6 +59,16 @@ jobs:
           fi
           npm run sync:job-stats -- --sample-per-job "$SAMPLE_PER_JOB"
 
+      - name: Sync official job skill catalog from NEXON Open API
+        env:
+          NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY_STATS || secrets.NEXON_OPEN_API_KEY }}
+        run: |
+          if [ -z "$NEXON_OPEN_API_KEY" ]; then
+            echo "NEXON_OPEN_API_KEY 미설정 — 공식 스킬 도감 동기화를 건너뜁니다."
+            exit 0
+          fi
+          npm run sync:job-skills
+
       - name: Commit, open PR, and enable auto-merge
         id: commit
         env:

@@ -15,6 +15,7 @@
     "sync:job-stats": "tsx scripts/sync-job-stats.ts",
     "fetch:job-assets": "tsx scripts/fetch-job-assets.ts",
     "sync:job-intro": "tsx scripts/sync-job-intro.ts",
+    "sync:job-skills": "tsx scripts/sync-job-skills.ts",
     "rescore": "tsx scripts/rescore.ts",
     "rebuild-index": "tsx scripts/rebuild-index.ts",
     "verify:live": "tsx scripts/verify-live.ts",

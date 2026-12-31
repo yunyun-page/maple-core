@@ -20,9 +20,11 @@ import {
 } from "@/lib/jobHubFilter";
 import { JobSetupStatsSection } from "./JobSetupStatsSection";
 import { JobGuideSection } from "./JobGuideSection";
+import { JobSkillCatalogSection } from "./JobSkillCatalogSection";
 import { SkillIcon } from "./SkillIcon";
 import type { JobGuide } from "@/lib/jobGuideSchema";
 import type { JobOfficialIntro } from "@/lib/jobIntroSchema";
+import type { JobSkillCatalogEntry } from "@/lib/jobSkillSchema";
 import type { JobSetupStats } from "@/lib/jobStatsSchema";
 import type {
   JobDetailData,
@@ -37,6 +39,7 @@ interface JobDetailViewProps {
   setupStats?: JobSetupStats | null;
   guide?: JobGuide | null;
   officialIntro?: JobOfficialIntro | null;
+  skillCatalog?: JobSkillCatalogEntry | null;
 }
 
 function formatDate(value: string): string {
@@ -175,6 +178,7 @@ export function JobDetailView({
   setupStats = null,
   guide = null,
   officialIntro = null,
+  skillCatalog = null,
 }: JobDetailViewProps) {
   const { job, history, minorFixes } = data;
   const [selectedPatchId, setSelectedPatchId] = useState<string | null>(
@@ -328,6 +332,8 @@ export function JobDetailView({
       </section>
 
       {guide && <JobGuideSection guide={guide} />}
+
+      {skillCatalog && <JobSkillCatalogSection catalog={skillCatalog} />}
 
       {history.length === 0 ? (
         <section
