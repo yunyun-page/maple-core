@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  extractDojangSummary,
+  extractSymbolSummaries,
+  extractUnionSummary,
   formatCombatPowerKorean,
+  formatDojangTime,
   handleCharacterLookupRequest,
   inferProgressionTierFromStats,
   type CharacterLookupResult,
@@ -64,6 +68,69 @@ describe("formatCombatPowerKorean", () => {
     expect(formatCombatPowerKorean(38_420_000)).toBe("3,842만");
     expect(formatCombatPowerKorean(9_500)).toBe("9,500");
     expect(formatCombatPowerKorean(null)).toBeNull();
+  });
+});
+
+describe("formatDojangTime", () => {
+  it("formats seconds into m:ss or h:mm:ss", () => {
+    expect(formatDojangTime(245)).toBe("4:05");
+    expect(formatDojangTime(59)).toBe("0:59");
+    expect(formatDojangTime(3725)).toBe("1:02:05");
+    expect(formatDojangTime(null)).toBeNull();
+    expect(formatDojangTime(-1)).toBeNull();
+  });
+});
+
+describe("extractors", () => {
+  it("extracts union, dojang, and symbol summaries defensively", () => {
+    expect(
+      extractUnionSummary(
+        { union_level: 8500, union_grade: "그랜드 마스터", union_artifact_level: 12 },
+        { union_raider_stat: ["보스 몬스터 공격력 증가", " ", "경험치 획득량 증가"] },
+      ),
+    ).toEqual({
+      level: 8500,
+      grade: "그랜드 마스터",
+      artifactLevel: 12,
+      raiderStats: ["보스 몬스터 공격력 증가", "경험치 획득량 증가"],
+    });
+    expect(extractUnionSummary({}, null)).toBeNull();
+
+    expect(
+      extractDojangSummary({
+        dojang_best_floor: 75,
+        dojang_best_time: 245,
+        date_dojang_record: "2026-12-30T00:00+09:00",
+      }),
+    ).toEqual({
+      bestFloor: 75,
+      bestTimeSeconds: 245,
+      recordDate: "2026-12-30T00:00+09:00",
+    });
+    expect(extractDojangSummary({ dojang_best_floor: 0 })).toBeNull();
+
+    expect(
+      extractSymbolSummaries({
+        symbol: [
+          {
+            symbol_name: "아케인심볼 : 소멸의 여로",
+            symbol_icon: "https://open.api.nexon.com/static/maplestory/symbol.png",
+            symbol_level: 20,
+            symbol_force: "1000",
+          },
+          { symbol_name: "잘못된 아이콘", symbol_icon: "javascript:alert(1)", symbol_level: 5 },
+          { symbol_level: 3 },
+        ],
+      }),
+    ).toEqual([
+      {
+        name: "아케인심볼 : 소멸의 여로",
+        icon: "https://open.api.nexon.com/static/maplestory/symbol.png",
+        level: 20,
+        force: "1000",
+      },
+      { name: "잘못된 아이콘", icon: null, level: 5, force: null },
+    ]);
   });
 });
 
@@ -142,6 +209,37 @@ describe("handleCharacterLookupRequest", () => {
           ],
         });
       }
+      if (url.includes("/maplestory/v1/user/union?ocid=ocid-12345")) {
+        return Response.json({
+          union_level: 8500,
+          union_grade: "그랜드 마스터",
+          union_artifact_level: 12,
+        });
+      }
+      if (url.includes("/maplestory/v1/user/union-raider?ocid=ocid-12345")) {
+        return Response.json({
+          union_raider_stat: ["보스 몬스터 공격력 증가", "경험치 획득량 증가"],
+        });
+      }
+      if (url.includes("/maplestory/v1/character/dojang?ocid=ocid-12345")) {
+        return Response.json({
+          dojang_best_floor: 75,
+          dojang_best_time: 245,
+          date_dojang_record: "2026-12-30T00:00+09:00",
+        });
+      }
+      if (url.includes("/maplestory/v1/character/symbol-equipment?ocid=ocid-12345")) {
+        return Response.json({
+          symbol: [
+            {
+              symbol_name: "아케인심볼 : 소멸의 여로",
+              symbol_icon: "https://open.api.nexon.com/static/maplestory/symbol.png",
+              symbol_level: 20,
+              symbol_force: "1000",
+            },
+          ],
+        });
+      }
       return new Response("unexpected", { status: 500 });
     });
 
@@ -168,8 +266,27 @@ describe("handleCharacterLookupRequest", () => {
     expect(firstBody.characterImageUrl).toBe(
       "https://open.api.nexon.com/static/maplestory/char.png",
     );
+    expect(firstBody.union).toEqual({
+      level: 8500,
+      grade: "그랜드 마스터",
+      artifactLevel: 12,
+      raiderStats: ["보스 몬스터 공격력 증가", "경험치 획득량 증가"],
+    });
+    expect(firstBody.dojang).toEqual({
+      bestFloor: 75,
+      bestTimeSeconds: 245,
+      recordDate: "2026-12-30T00:00+09:00",
+    });
+    expect(firstBody.symbols).toEqual([
+      {
+        name: "아케인심볼 : 소멸의 여로",
+        icon: "https://open.api.nexon.com/static/maplestory/symbol.png",
+        level: 20,
+        force: "1000",
+      },
+    ]);
     expect(firstBody.cached).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
     expect(putSpy).toHaveBeenCalledTimes(1);
 
     // Second lookup hits edge cache without calling Nexon Open API
@@ -183,8 +300,55 @@ describe("handleCharacterLookupRequest", () => {
     const secondBody = (await secondRes.json()) as CharacterLookupResult;
     expect(secondBody.cached).toBe(true);
     expect(secondBody.resolvedJobSlug).toBe("demon-avenger");
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(secondBody.union?.level).toBe(8500);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
     expect(matchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the lookup working when optional profile endpoints fail", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes("/maplestory/v1/id?")) {
+        return Response.json({ ocid: "ocid-999" });
+      }
+      if (url.includes("/maplestory/v1/character/basic?ocid=ocid-999")) {
+        return Response.json({
+          character_name: "선택필드",
+          world_name: "루나",
+          character_class: "히어로",
+          character_level: 270,
+          character_image: "https://open.api.nexon.com/static/maplestory/hero.png",
+        });
+      }
+      if (url.includes("/maplestory/v1/character/stat?ocid=ocid-999")) {
+        return Response.json({ final_stat: [{ stat_name: "전투력", stat_value: 30000000 }] });
+      }
+      if (url.includes("/maplestory/v1/user/union?ocid=ocid-999")) {
+        return Response.json({ union_level: 6000, union_grade: "마스터" });
+      }
+      if (url.includes("/maplestory/v1/character/dojang?ocid=ocid-999")) {
+        return new Response("not found", { status: 404 });
+      }
+      return new Response("upstream error", { status: 500 });
+    });
+
+    const res = await handleCharacterLookupRequest(
+      new Request("https://maplecore.yunyun.page/api/character?name=선택필드"),
+      { NEXON_OPEN_API_KEY: "key" },
+      { fetchImpl: fetchMock, cache: null },
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as CharacterLookupResult;
+    expect(body.characterName).toBe("선택필드");
+    expect(body.union).toEqual({
+      level: 6000,
+      grade: "마스터",
+      artifactLevel: null,
+      raiderStats: [],
+    });
+    expect(body.dojang).toBeNull();
+    expect(body.symbols).toEqual([]);
   });
 
   it("maps 404 not found, 429 rate limit, and 503 maintenance errors accurately", async () => {

@@ -10,6 +10,7 @@ import {
 import { useId, useState, type KeyboardEvent } from "react";
 import {
   formatCombatPowerKorean,
+  formatDojangTime,
   type CharacterLookupResult,
 } from "@/lib/characterWorkerApi";
 import { PERSONA_GROUP_LABEL } from "@/lib/labels";
@@ -211,6 +212,18 @@ export function PlayerProfileBar({
   const formattedCombatPower = lookupResult
     ? formatCombatPowerKorean(lookupResult.combatPower)
     : null;
+  const unionSummary = lookupResult?.union ?? null;
+  const dojangSummary = lookupResult?.dojang ?? null;
+  const symbolSummaries = lookupResult?.symbols ?? [];
+  const formattedDojangTime = dojangSummary
+    ? formatDojangTime(dojangSummary.bestTimeSeconds)
+    : null;
+  const symbolIcons = symbolSummaries
+    .filter((symbol) => Boolean(symbol.icon))
+    .slice(0, 6);
+  const hasExtendedSummary = Boolean(
+    unionSummary || dojangSummary || symbolSummaries.length > 0,
+  );
 
   if (hideTrigger && !active && !open) {
     return null;
@@ -376,26 +389,80 @@ export function PlayerProfileBar({
             {lookupResult && (
               <div
                 role="status"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[11px] ui-ink"
+                className="flex items-start gap-2.5 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[11px] ui-ink"
               >
-                <span className="font-semibold">
-                  Lv.{lookupResult.characterLevel} {lookupResult.worldName} ·{" "}
-                  {lookupResult.resolvedJobName || lookupResult.characterClass}
-                </span>
-                {formattedCombatPower && (
-                  <span className="ui-ink-muted">
-                    전투력 {formattedCombatPower}
-                  </span>
+                {lookupResult.characterImageUrl && (
+                  <img
+                    src={lookupResult.characterImageUrl}
+                    alt={`${lookupResult.characterName} 캐릭터`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-14 shrink-0 rounded-md border border-[var(--border-control)] bg-[var(--bg-card)] object-contain"
+                  />
                 )}
-                {lookupResult.resolvedJobSlug && (
-                  <a
-                    href={`/jobs/${lookupResult.resolvedJobSlug}`}
-                    className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    <span>직업 변경 내역</span>
-                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                )}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-semibold">
+                      Lv.{lookupResult.characterLevel} {lookupResult.worldName} ·{" "}
+                      {lookupResult.resolvedJobName || lookupResult.characterClass}
+                    </span>
+                    {formattedCombatPower && (
+                      <span className="ui-ink-muted">
+                        전투력 {formattedCombatPower}
+                      </span>
+                    )}
+                    {lookupResult.resolvedJobSlug && (
+                      <a
+                        href={`/jobs/${lookupResult.resolvedJobSlug}`}
+                        className="inline-flex items-center gap-0.5 font-semibold text-[var(--accent)] hover:underline"
+                      >
+                        <span>직업 변경 내역</span>
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                  {hasExtendedSummary && (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 ui-ink-muted">
+                      {unionSummary && (
+                        <span
+                          title={
+                            unionSummary.raiderStats.length > 0
+                              ? unionSummary.raiderStats.join(", ")
+                              : undefined
+                          }
+                        >
+                          유니온 Lv.{unionSummary.level.toLocaleString("ko-KR")}
+                          {unionSummary.grade ? ` ${unionSummary.grade}` : ""}
+                          {unionSummary.artifactLevel !== null
+                            ? ` · 아티팩트 Lv.${unionSummary.artifactLevel}`
+                            : ""}
+                        </span>
+                      )}
+                      {dojangSummary && (
+                        <span>
+                          무릉 {dojangSummary.bestFloor}층
+                          {formattedDojangTime ? ` (${formattedDojangTime})` : ""}
+                        </span>
+                      )}
+                      {symbolSummaries.length > 0 && (
+                        <span className="inline-flex items-center gap-1">
+                          <span>심볼 {symbolSummaries.length}종</span>
+                          {symbolIcons.map((symbol) => (
+                            <img
+                              key={symbol.name}
+                              src={symbol.icon ?? undefined}
+                              alt=""
+                              title={`${symbol.name} Lv.${symbol.level}`}
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
+                              className="h-4 w-4 object-contain"
+                            />
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
