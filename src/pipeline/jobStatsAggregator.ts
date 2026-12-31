@@ -8,14 +8,28 @@ import {
 import type { JobMeta } from "@/lib/jobViewTypes";
 import { normalizeRomanNumerals } from "@/lib/romanNumerals";
 import {
-  DEFAULT_FETCH_TIMEOUT_MS,
-  NEXON_MAINTENANCE_ERROR_CODE,
   NEXON_OPEN_API_BASE,
   NexonApiError,
 } from "./nexonApi";
+import {
+  NEXON_RATE_LIMIT_ERROR_CODE,
+  PoliteRateLimiter,
+  fetchNexonJsonWithBackoff,
+  isHttpsUrl,
+  isMaintenanceOrQuotaStopError,
+} from "./nexonClient";
 
-export const NEXON_RATE_LIMIT_ERROR_CODE = "OPENAPI00007";
+export { NEXON_RATE_LIMIT_ERROR_CODE };
 export const DEFAULT_STATS_SOURCE_NOTE = "Data based on NEXON Open API";
+
+export function getKstYesterdayDate(now: Date = new Date()): string {
+  const kstMs = now.getTime() + 9 * 60 * 60 * 1000 - 24 * 60 * 60 * 1000;
+  return new Date(kstMs).toISOString().slice(0, 10);
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 const MAX_LINK_SKILLS = 20;
 const MAX_ABILITY_OPTIONS = 20;
@@ -326,149 +340,6 @@ export function normalizeAbilityOption(raw: string): string {
     .replace(/\s*\d+(?:\.\d+)?%\s*/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function isHttpsUrl(url: string | undefined): url is string {
-  if (!url) return false;
-  try {
-    return new URL(url).protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-export function getKstYesterdayDate(now: Date = new Date()): string {
-  const kstMs = now.getTime() + 9 * 60 * 60 * 1000 - 24 * 60 * 60 * 1000;
-  return new Date(kstMs).toISOString().slice(0, 10);
-}
-
-function defaultSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function isRateLimitError(err: unknown): boolean {
-  if (err instanceof NexonApiError) {
-    return (
-      err.status === 429 || err.errorCode === NEXON_RATE_LIMIT_ERROR_CODE
-    );
-  }
-  return false;
-}
-
-function isMaintenanceOrQuotaStopError(err: unknown): boolean {
-  if (err instanceof NexonApiError) {
-    return (
-      err.status === 429 ||
-      err.errorCode === NEXON_RATE_LIMIT_ERROR_CODE ||
-      err.errorCode === NEXON_MAINTENANCE_ERROR_CODE
-    );
-  }
-  return false;
-}
-
-interface NexonErrorBody {
-  error?: {
-    name?: string;
-    message?: string;
-  };
-}
-
-class PoliteRateLimiter {
-  private readonly minIntervalMs: number;
-  private nextAllowedMs = 0;
-  private readonly sleep: (ms: number) => Promise<void>;
-
-  constructor(
-    maxRequestsPerSecond: number,
-    sleepImpl: (ms: number) => Promise<void>,
-  ) {
-    const safeRps = Math.max(0.5, maxRequestsPerSecond);
-    this.minIntervalMs = Math.ceil(1000 / safeRps);
-    this.sleep = sleepImpl;
-  }
-
-  async waitTurn(): Promise<void> {
-    const now = Date.now();
-    const scheduled = Math.max(now, this.nextAllowedMs);
-    this.nextAllowedMs = scheduled + this.minIntervalMs;
-    const delay = scheduled - now;
-    if (delay > 0) {
-      await this.sleep(delay);
-    }
-  }
-}
-
-async function fetchNexonJsonWithBackoff<T>(params: {
-  endpoint: string;
-  apiKey: string;
-  limiter: PoliteRateLimiter;
-  fetchImpl: typeof fetch;
-  sleepImpl: (ms: number) => Promise<void>;
-  maxRetries: number;
-  baseBackoffMs: number;
-}): Promise<T> {
-  const {
-    endpoint,
-    apiKey,
-    limiter,
-    fetchImpl,
-    sleepImpl,
-    maxRetries,
-    baseBackoffMs,
-  } = params;
-
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    await limiter.waitTurn();
-
-    const res = await fetchImpl(endpoint, {
-      headers: {
-        "x-nxopen-api-key": apiKey,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    });
-
-    if (res.ok) {
-      return (await res.json()) as T;
-    }
-
-    let errorCode: string | undefined;
-    let errorMessage: string | undefined;
-    try {
-      const body = (await res.json()) as NexonErrorBody;
-      if (body?.error?.name) errorCode = body.error.name;
-      if (body?.error?.message) errorMessage = body.error.message;
-    } catch {
-      // ignore non-JSON body
-    }
-
-    const apiError = new NexonApiError({
-      status: res.status,
-      endpoint,
-      errorCode,
-      errorMessage,
-    });
-    lastError = apiError;
-
-    const retryable =
-      isRateLimitError(apiError) ||
-      (res.status >= 500 && res.status < 600);
-
-    if (!retryable || attempt >= maxRetries) {
-      throw apiError;
-    }
-
-    const retryAfterHeader = res.headers.get("retry-after");
-    const retryAfterSec = retryAfterHeader ? Number(retryAfterHeader) : NaN;
-    const backoffMs =
-      Number.isFinite(retryAfterSec) && retryAfterSec > 0
-        ? Math.ceil(retryAfterSec * 1000)
-        : baseBackoffMs * 2 ** attempt;
-    await sleepImpl(backoffMs);
-  }
-
-  throw lastError;
 }
 
 interface RankingRow {
