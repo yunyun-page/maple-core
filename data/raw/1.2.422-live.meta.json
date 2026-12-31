@@ -19,8 +19,8 @@
   ],
   "title": "클라이언트 1.2.422 업데이트 안내",
   "publishedAt": "2026-12-17",
-  "sha256": "5e087aa10cc34216641588f7da30ebb897632a6ed332f4bb715ef5960d3bc93e",
-  "fetchedAt": "2026-12-26T21:44:48.534Z",
+  "sha256": "673c2b8209595ef3a58e8e1377a154c10662e9243157b8fb58a87491a3d53c15",
+  "fetchedAt": "2026-12-31T08:30:38.015Z",
   "revisionNotes": [
     "닉네임 익스프레스 & 챌린저스 닉네임 익스프레스 이벤트 내용 중 다음 문구가 삭제되었습니다.※ 캐릭터 이름 변경 후 1주일이 지나지 않은 캐릭터는 닉네임 익스프레스를 이용할 수 없습니다.※ 이름 추출은 생성 후 90일이 지난 캐릭터로만 진행할 수 있습니다.(2026년 12월 17일(목) 오후 3시 28분 수정)"
   ],
@@ -38,22 +38,26 @@
     "charCount": 205577,
     "threshold": 0,
     "usage": {
-      "promptTokenCount": 140238,
-      "candidatesTokenCount": 11197,
-      "thoughtsTokenCount": 1649,
-      "totalTokenCount": 153084
+      "promptTokenCount": 140459,
+      "candidatesTokenCount": 9447,
+      "thoughtsTokenCount": 2167,
+      "totalTokenCount": 152073
     },
     "refinement": {
       "enabled": true,
       "applied": true,
-      "requestedModel": "gemini-3.8-flash",
-      "modelVersion": "gemini-3.8-flash",
-      "refinedItemCount": 23,
+      "requestedModel": "gemini-3.6-flash",
+      "attemptedModels": [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash"
+      ],
+      "modelVersion": "gemini-3.6-flash",
+      "refinedItemCount": 21,
       "usage": {
-        "promptTokenCount": 10272,
-        "candidatesTokenCount": 4666,
-        "thoughtsTokenCount": 3180,
-        "totalTokenCount": 18118
+        "promptTokenCount": 9367,
+        "candidatesTokenCount": 2349,
+        "thoughtsTokenCount": 6316,
+        "totalTokenCount": 18032
       }
     }
   }
