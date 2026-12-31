@@ -16,6 +16,7 @@ import type { MinorPatchTimelineView } from "@/lib/patchAuxData";
 import type { ProgressionTier } from "@/lib/playerProfile";
 import {
   findActiveTestworldPatch,
+  getKstDateIso,
   resolvePatchLifecycle,
   type PatchLifecycleInfo,
 } from "@/lib/patchCycle";
@@ -222,10 +223,11 @@ function buildLatestPatch(
   latest: PatchSummary | null,
   patches: PatchIndexEntry[],
   latestTimeline: MinorPatchTimelineView | null,
+  referenceDate = getKstDateIso(),
 ): HomeHubLatestPatch | null {
   if (!latest) return null;
   const feed = projectPatchFeedSummary(latest);
-  const lifecycle = resolvePatchLifecycle(latest, patches);
+  const lifecycle = resolvePatchLifecycle(latest, patches, referenceDate);
   const minorEntries: HomeHubMinorEntry[] = (
     latestTimeline?.entries ?? []
   )
@@ -387,10 +389,14 @@ export function buildHomeHubData(input: BuildHomeHubDataInput): HomeHubData {
     input.latest,
     input.patches,
     input.latestTimeline,
+    getKstDateIso(new Date(referenceNowMs)),
   );
   const activeTestPatch =
     input.latest && input.latest.server === "live"
-      ? findActiveTestworldPatch(input.patches)
+      ? findActiveTestworldPatch(
+          input.patches,
+          getKstDateIso(new Date(referenceNowMs)),
+        )
       : null;
   const events = buildEvents(input.eventStore, referenceNowMs);
   const { jobs, jobLookup } = buildJobsData(input.jobsHubData);

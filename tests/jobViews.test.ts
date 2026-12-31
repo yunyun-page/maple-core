@@ -548,6 +548,33 @@ describe("JobsHub and JobDetailView React components", () => {
     ).toBe("히어");
   });
 
+  it("supports arrow-key navigation and labelling for JobDetailView patch tabs", () => {
+    act(() => {
+      root.render(createElement(JobDetailView, { data: SAMPLE_DETAIL_DATA }));
+    });
+
+    const tabs = container.querySelectorAll<HTMLButtonElement>(
+      'button[role="tab"]',
+    );
+    expect(tabs.length).toBeGreaterThan(1);
+    const first = tabs[0];
+    const second = tabs[1];
+    act(() => first.focus());
+    act(() => {
+      first.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+    });
+
+    expect(document.activeElement).toBe(second);
+    expect(second.getAttribute("aria-selected")).toBe("true");
+    expect(
+      container
+        .querySelector("#job-patch-panel")
+        ?.getAttribute("aria-labelledby"),
+    ).toBe(second.id);
+  });
+
   it("renders a clean empty state in JobDetailView when history is empty", () => {
     const emptyData: JobDetailData = {
       job: NIGHT_WALKER,

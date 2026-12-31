@@ -30,6 +30,7 @@ import {
   MapleResetClockStrip,
   useLiveNowMs,
 } from "./TimeGauges";
+import { useModalAccessibility } from "./useModalAccessibility";
 
 export interface SundayHubProps {
   mode: "index" | "detail";
@@ -292,19 +293,15 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
   const posterTitle = formatSundayDateTitle(event.eventStart, event.title);
   const activeIndex = activeImage ? visibleImages.indexOf(activeImage) : -1;
 
-  useEffect(() => {
-    if (!activeImage) return;
-    const handleKeyDown = (keyboardEvent: KeyboardEvent) => {
-      if (keyboardEvent.key === "Escape") setActiveImage(null);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activeImage]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useModalAccessibility({
+    open: Boolean(activeImage),
+    onClose: () => setActiveImage(null),
+    overlayRef,
+    initialFocusRef: closeButtonRef,
+  });
 
   if (images.length === 0) {
     return (
@@ -366,6 +363,7 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
       {activeImage &&
         createPortal(
           <div
+            ref={overlayRef}
             role="dialog"
             aria-modal="true"
             aria-label={`${posterTitle} 공식 포스터 크게 보기`}
@@ -398,8 +396,8 @@ function PosterViewer({ event }: { event: MapleEventItem }) {
                     <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
                   </a>
                   <button
+                    ref={closeButtonRef}
                     type="button"
-                    autoFocus
                     aria-label="포스터 닫기"
                     onClick={() => setActiveImage(null)}
                     className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] ui-ink-sub transition-colors hover:ui-ink"
@@ -569,6 +567,40 @@ function ArchiveSection({
   );
 }
 
+function OtherSundaySection({
+  events,
+  nowMs,
+}: {
+  events: MapleEventItem[];
+  nowMs: number;
+}) {
+  if (events.length === 0) return null;
+
+  return (
+    <section aria-labelledby="sunday-other-heading" className="space-y-4">
+      <div className="flex items-center gap-2 border-b pb-3 ui-divider">
+        <h2
+          id="sunday-other-heading"
+          className="ko-heading text-lg font-bold tracking-[-0.02em] ui-ink"
+        >
+          진행 중·예정 썬데이
+        </h2>
+        <span className="inline-flex items-center rounded-md bg-[var(--pill-bg)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--pill-ink)]">
+          {events.length}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {events.map((event) => (
+          <div key={event.noticeId} className="space-y-2">
+            <SundayBadge state={getSundayBadgeState(event, nowMs)} />
+            <ArchiveCard event={event} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function WaitingCard({ nowMs }: { nowMs: number }) {
   return (
     <section className="axios-article space-y-5 rounded-2xl p-5 sm:p-7">
@@ -591,16 +623,16 @@ function WaitingCard({ nowMs }: { nowMs: number }) {
 }
 
 function DetailNavigation({
-  archived,
+  events,
   focusNoticeId,
 }: {
-  archived: MapleEventItem[];
+  events: MapleEventItem[];
   focusNoticeId: number;
 }) {
-  const index = archived.findIndex((event) => event.noticeId === focusNoticeId);
+  const index = events.findIndex((event) => event.noticeId === focusNoticeId);
   if (index < 0) return null;
-  const previous = index > 0 ? archived[index - 1] : null;
-  const next = index < archived.length - 1 ? archived[index + 1] : null;
+  const previous = index > 0 ? events[index - 1] : null;
+  const next = index < events.length - 1 ? events[index + 1] : null;
   if (!previous && !next) return null;
 
   return (
@@ -655,6 +687,12 @@ export function SundayHub({
   useEffect(() => {
     if (mode !== "index") return;
     const params = new URLSearchParams(window.location.search);
+    const noticeId = Number(params.get("notice"));
+    if (Number.isInteger(noticeId) && noticeId > 0) {
+      // 기존 공유 링크도 상세 라우트로 이동시켜 요청한 공지를 열어줍니다.
+      window.location.replace(`/sunday/${noticeId}`);
+      return;
+    }
     setArchiveQuery(params.get("q") ?? "");
     setArchiveQueryReady(true);
   }, [mode]);
@@ -778,7 +816,7 @@ export function SundayHub({
           </div>
         </section>
         <DetailNavigation
-          archived={partitioned.archived}
+          events={partitioned.all}
           focusNoticeId={target.noticeId}
         />
       </div>
@@ -807,6 +845,7 @@ export function SundayHub({
       ) : (
         <WaitingCard nowMs={nowMs} />
       )}
+      <OtherSundaySection events={partitioned.others} nowMs={nowMs} />
       <ArchiveSection
         archived={partitioned.archived}
         archiveQuery={archiveQuery}

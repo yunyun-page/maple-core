@@ -157,7 +157,7 @@ export function PersonaImpactFilterStrip({
                 const next = e.target.value;
                 onJobChange(next === "" ? null : next);
               }}
-              className={`min-h-9 max-w-[160px] shrink-0 cursor-pointer rounded-md border px-2 pr-6 text-base sm:min-h-0 sm:text-xs font-semibold tracking-[-0.01em] outline-none transition-colors ${
+              className={`min-h-9 max-w-[160px] shrink-0 cursor-pointer rounded-md border px-2 pr-6 text-base sm:min-h-0 sm:text-xs font-semibold tracking-[-0.01em] transition-colors focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 ${
                 filter.job
                   ? "border-[var(--accent)] bg-[var(--pill-active-bg)] text-[var(--pill-active-ink)]"
                   : "border-[var(--line)] bg-[var(--bg-inset)] text-[var(--pill-ink)] hover:border-[var(--line-strong)]"

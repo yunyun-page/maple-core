@@ -31,7 +31,7 @@
 
   --text-primary: #0F172A;
   --text-secondary: #334155;
-  --text-muted: #64748B;
+  --text-muted: #52637A;
   --border-subtle: #E2E8F0;
   --border-strong: #5E6B7E;
   --border-control: #5E6B7E;
@@ -121,7 +121,7 @@
   --pill-bg: #1B2430;
   --pill-hover: #243040;
   --pill-ink: #E2E8F0;
-  --pill-active-bg: #EA580C;
+  --pill-active-bg: #C2410C;
   --pill-active-ink: #FFFFFF;
 
   --accent: #FB923C;
