@@ -331,7 +331,7 @@ export function JobDetailView({
         </div>
       </section>
 
-      {guide && <JobGuideSection guide={guide} />}
+      {guide && <JobGuideSection guide={guide} skillCatalog={skillCatalog} />}
 
       {skillCatalog && <JobSkillCatalogSection catalog={skillCatalog} />}
 
