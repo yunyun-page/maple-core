@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  extractBattlePracticeSummary,
   extractDojangSummary,
+  extractLatestReplayId,
   extractSymbolSummaries,
   extractUnionSummary,
   formatCombatPowerKorean,
@@ -131,6 +133,61 @@ describe("extractors", () => {
       },
       { name: "잘못된 아이콘", icon: null, level: 5, force: null },
     ]);
+    expect(extractSymbolSummaries({ symbol: "invalid" })).toEqual([]);
+  });
+
+  it("picks the latest battle-practice replay and ranks top skills", () => {
+    expect(
+      extractLatestReplayId({
+        replay_list: [
+          { period_no: 1, register_date: "2026-12-20T00:00+09:00", replay_id: "replay-old" },
+          { period_no: 2, register_date: "2026-12-30T00:00+09:00", replay_id: "replay-latest" },
+          { period_no: 0, register_date: "2026-12-25T00:00+09:00", replay_id: "replay-mid" },
+        ],
+      }),
+    ).toBe("replay-latest");
+    expect(extractLatestReplayId({ replay_list: [] })).toBeNull();
+    expect(extractLatestReplayId(null)).toBeNull();
+
+    const summary = extractBattlePracticeSummary("replay-latest", {
+      register_date: "2026-12-30T00:00+09:00",
+      total_play_time: 180000,
+      total_damage: 500000000000,
+      total_dps: 2777777778,
+      end_type: "1",
+      like_count: 12,
+      skill_statistic: [
+        { skill_name: "스킬A", damage: 100, damage_percent: "10.0", dps: 10, use_count: 1 },
+        { skill_name: "스킬B", damage: 500, damage_percent: "50.0", dps: 50, use_count: 5 },
+        { skill_name: "스킬C", damage: 300, damage_percent: "30.0", dps: 30, use_count: 3 },
+        { skill_name: "스킬D", damage: 50, damage_percent: "5.0", dps: 5, use_count: 1 },
+        { skill_name: "스킬E", damage: 40, damage_percent: "4.0", dps: 4, use_count: 1 },
+        { skill_name: "스킬F", damage: 10, damage_percent: "1.0", dps: 1, use_count: 1 },
+      ],
+    });
+    expect(summary).toMatchObject({
+      replayId: "replay-latest",
+      totalPlayTimeMs: 180000,
+      totalDamage: 500000000000,
+      totalDps: 2777777778,
+      endType: "1",
+      likeCount: 12,
+    });
+    expect(summary?.topSkills.map((skill) => skill.name)).toEqual([
+      "스킬B",
+      "스킬C",
+      "스킬A",
+      "스킬D",
+      "스킬E",
+    ]);
+    expect(summary?.topSkills[0]).toEqual({
+      name: "스킬B",
+      damage: 500,
+      damagePercent: "50.0",
+      dps: 50,
+      useCount: 5,
+    });
+    expect(extractBattlePracticeSummary("replay-latest", {})).toBeNull();
   });
 });
 
@@ -240,6 +297,44 @@ describe("handleCharacterLookupRequest", () => {
           ],
         });
       }
+      if (url.includes("/maplestory/v1/battle-practice/replay-id?ocid=ocid-12345")) {
+        return Response.json({
+          replay_list: [
+            { period_no: 1, register_date: "2026-12-20T00:00+09:00", replay_id: "replay-old" },
+            { period_no: 2, register_date: "2026-12-30T00:00+09:00", replay_id: "replay-latest" },
+          ],
+        });
+      }
+      if (
+        url.includes(
+          "/maplestory/v1/battle-practice/result?replay_id=replay-latest",
+        )
+      ) {
+        return Response.json({
+          register_date: "2026-12-30T00:00+09:00",
+          total_play_time: 180000,
+          total_damage: 500000000000,
+          total_dps: 2777777778,
+          end_type: "1",
+          like_count: 12,
+          skill_statistic: [
+            {
+              skill_name: "레이징 블로우",
+              damage: 300000000000,
+              damage_percent: "60.0",
+              dps: 1666666667,
+              use_count: 100,
+            },
+            {
+              skill_name: "인피니티 스트라이크",
+              damage: 200000000000,
+              damage_percent: "40.0",
+              dps: 1111111111,
+              use_count: 20,
+            },
+          ],
+        });
+      }
       return new Response("unexpected", { status: 500 });
     });
 
@@ -285,8 +380,23 @@ describe("handleCharacterLookupRequest", () => {
         force: "1000",
       },
     ]);
+    expect(firstBody.battlePractice).toMatchObject({
+      replayId: "replay-latest",
+      totalPlayTimeMs: 180000,
+      totalDamage: 500000000000,
+      totalDps: 2777777778,
+      endType: "1",
+      likeCount: 12,
+    });
+    expect(firstBody.battlePractice?.topSkills[0]).toEqual({
+      name: "레이징 블로우",
+      damage: 300000000000,
+      damagePercent: "60.0",
+      dps: 1666666667,
+      useCount: 100,
+    });
     expect(firstBody.cached).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     expect(putSpy).toHaveBeenCalledTimes(1);
 
     // Second lookup hits edge cache without calling Nexon Open API
@@ -301,7 +411,8 @@ describe("handleCharacterLookupRequest", () => {
     expect(secondBody.cached).toBe(true);
     expect(secondBody.resolvedJobSlug).toBe("demon-avenger");
     expect(secondBody.union?.level).toBe(8500);
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(secondBody.battlePractice?.replayId).toBe("replay-latest");
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     expect(matchSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -349,6 +460,7 @@ describe("handleCharacterLookupRequest", () => {
     });
     expect(body.dojang).toBeNull();
     expect(body.symbols).toEqual([]);
+    expect(body.battlePractice).toBeNull();
   });
 
   it("maps 404 not found, 429 rate limit, and 503 maintenance errors accurately", async () => {

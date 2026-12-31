@@ -221,8 +221,24 @@ export function PlayerProfileBar({
   const symbolIcons = symbolSummaries
     .filter((symbol) => Boolean(symbol.icon))
     .slice(0, 6);
+  const battlePractice = lookupResult?.battlePractice ?? null;
+  const formattedBattleDps = battlePractice
+    ? formatCombatPowerKorean(battlePractice.totalDps)
+    : null;
+  const battlePracticeTitle =
+    battlePractice && battlePractice.topSkills.length > 0
+      ? battlePractice.topSkills
+          .map(
+            (skill) =>
+              `${skill.name}${skill.damagePercent ? ` ${skill.damagePercent}` : ""}`,
+          )
+          .join(", ")
+      : undefined;
   const hasExtendedSummary = Boolean(
-    unionSummary || dojangSummary || symbolSummaries.length > 0,
+    unionSummary ||
+      dojangSummary ||
+      symbolSummaries.length > 0 ||
+      battlePractice,
   );
 
   if (hideTrigger && !active && !open) {
@@ -458,6 +474,14 @@ export function PlayerProfileBar({
                               className="h-4 w-4 object-contain"
                             />
                           ))}
+                        </span>
+                      )}
+                      {battlePractice && (
+                        <span title={battlePracticeTitle}>
+                          연무장{" "}
+                          {formattedBattleDps
+                            ? `DPS ${formattedBattleDps}`
+                            : "기록 있음"}
                         </span>
                       )}
                     </div>
