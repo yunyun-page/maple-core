@@ -19,6 +19,11 @@ export interface DispatchPayload {
   ignoreQuietHours?: boolean;
 }
 
+export type PrecheckWorkflowName =
+  | "sync-events.yml"
+  | "sync-live.yml"
+  | "sync-test.yml";
+
 export type ScheduledWorkflowName =
   | "sync-live.yml"
   | "sync-test.yml"
@@ -28,6 +33,7 @@ export type ScheduledWorkflowName =
 export interface ScheduledTaskPlan {
   runPushDispatch: boolean;
   workflows: ScheduledWorkflowName[];
+  precheckWorkflows: PrecheckWorkflowName[];
 }
 
 function formatKstDate(nowMs: number): string {
@@ -178,8 +184,9 @@ export function evaluateScheduledAlerts(
 }
 
 /**
- * Resolves which direct Worker push task and GitHub Actions workflow dispatches
- * should run for a given single Cloudflare Cron tick (`"0 * * * *"`).
+ * Resolves which direct Worker push task, lightweight precheck probes, and
+ * unconditional GitHub Actions workflow dispatches should run for a given
+ * single Cloudflare Cron tick (`"* * * * *"`).
  */
 export function resolveScheduledTasks(
   scheduledTimeMs: number,
@@ -189,23 +196,24 @@ export function resolveScheduledTasks(
   const hour = d.getUTCHours();
   const minute = d.getUTCMinutes();
 
-  if (minute !== 0) {
-    return { runPushDispatch: false, workflows: [] };
-  }
-
   // Daily 21:00 KST (UTC 12:00) + Sunday 19:00 KST (UTC Sun 10:00)
-  const runPushDispatch = hour === 12 || (day === 0 && hour === 10);
+  const runPushDispatch =
+    minute === 0 && (hour === 12 || (day === 0 && hour === 10));
 
-  const workflows: ScheduledWorkflowName[] = ["sync-live.yml", "sync-test.yml"];
-
-  // Every 3 hours at :00 UTC (02, 05, 08, 11, 14, 17, 20, 23) — never collides with push at 10:00 / 12:00
-  if (hour % 3 === 2) {
-    workflows.push("sync-events.yml");
-  }
+  const workflows: ScheduledWorkflowName[] = [];
   // Weekly Tuesday 03:00 KST (Monday 18:00 UTC)
-  if (day === 1 && hour === 18) {
+  if (minute === 0 && day === 1 && hour === 18) {
     workflows.push("sync-job-stats.yml");
   }
 
-  return { runPushDispatch, workflows };
+  // Open API sources checked every minute; testworld HTML checked every 15 minutes
+  const precheckWorkflows: PrecheckWorkflowName[] = [
+    "sync-events.yml",
+    "sync-live.yml",
+  ];
+  if (minute % 15 === 0) {
+    precheckWorkflows.push("sync-test.yml");
+  }
+
+  return { runPushDispatch, workflows, precheckWorkflows };
 }

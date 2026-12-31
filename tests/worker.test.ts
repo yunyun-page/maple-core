@@ -34,7 +34,10 @@ function parseCspDirectives(csp: string): Map<string, string> {
   return directives;
 }
 
-function createMockEnv(overrides?: { GITHUB_DISPATCH_TOKEN?: string }) {
+function createMockEnv(overrides?: {
+  GITHUB_DISPATCH_TOKEN?: string;
+  NEXON_OPEN_API_KEY?: string;
+}) {
   const assetsFetch = vi.fn(async (req: Request) => {
     const url = new URL(req.url);
     if (url.pathname === "/version.json") {
@@ -338,45 +341,47 @@ describe("build-time CSP hash synchronization helpers", () => {
 });
 
 describe("resolveScheduledTasks (single Cloudflare Cron dispatcher)", () => {
-  it("routes every scheduled slot cleanly on the hour without colliding push and event sync", () => {
+  it("schedules Open API prechecks every minute, testworld every 15m, push slots, and weekly job stats", () => {
     // Daily 21:00 KST = 12:00 UTC (Wednesday)
     expect(resolveScheduledTasks(Date.parse("2026-12-30T12:00:00Z"))).toEqual({
       runPushDispatch: true,
-      workflows: ["sync-live.yml", "sync-test.yml"],
+      workflows: [],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml", "sync-test.yml"],
     });
 
     // Sunday 19:00 KST = 10:00 UTC (Sunday)
     expect(resolveScheduledTasks(Date.parse("2026-12-27T10:00:00Z"))).toEqual({
       runPushDispatch: true,
-      workflows: ["sync-live.yml", "sync-test.yml"],
+      workflows: [],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml", "sync-test.yml"],
     });
 
-    // Hourly :00 -> sync-live.yml + sync-test.yml
+    // Regular :00 -> all three prechecks
     expect(resolveScheduledTasks(Date.parse("2026-12-29T00:00:00Z"))).toEqual({
       runPushDispatch: false,
-      workflows: ["sync-live.yml", "sync-test.yml"],
+      workflows: [],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml", "sync-test.yml"],
     });
 
-    // Every 3h at :00 UTC (hour % 3 === 2) -> adds sync-events.yml
-    expect(resolveScheduledTasks(Date.parse("2026-12-29T02:00:00Z"))).toEqual({
-      runPushDispatch: false,
-      workflows: ["sync-live.yml", "sync-test.yml", "sync-events.yml"],
-    });
-    expect(resolveScheduledTasks(Date.parse("2026-12-29T11:00:00Z"))).toEqual({
-      runPushDispatch: false,
-      workflows: ["sync-live.yml", "sync-test.yml", "sync-events.yml"],
-    });
-
-    // Tuesday 03:00 KST = Monday 18:00 UTC -> adds sync-job-stats.yml
-    expect(resolveScheduledTasks(Date.parse("2026-12-28T18:00:00Z"))).toEqual({
-      runPushDispatch: false,
-      workflows: ["sync-live.yml", "sync-test.yml", "sync-job-stats.yml"],
-    });
-
-    // Non-:00 slot -> no-op
+    // :15 -> includes testworld precheck
     expect(resolveScheduledTasks(Date.parse("2026-12-29T03:15:00Z"))).toEqual({
       runPushDispatch: false,
       workflows: [],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml", "sync-test.yml"],
+    });
+
+    // Regular minute (e.g. :07) -> Open API prechecks only
+    expect(resolveScheduledTasks(Date.parse("2026-12-29T03:07:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: [],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml"],
+    });
+
+    // Tuesday 03:00 KST = Monday 18:00 UTC -> adds unconditional sync-job-stats.yml
+    expect(resolveScheduledTasks(Date.parse("2026-12-28T18:00:00Z"))).toEqual({
+      runPushDispatch: false,
+      workflows: ["sync-job-stats.yml"],
+      precheckWorkflows: ["sync-events.yml", "sync-live.yml", "sync-test.yml"],
     });
   });
 });
@@ -387,14 +392,107 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("dispatches sync-live.yml and sync-test.yml via ctx.waitUntil when no active runs exist", async () => {
+  function mockNexonUnchanged(url: string): Response | null {
+    if (url.endsWith("/notice-event")) {
+      return new Response(JSON.stringify({ event_notice: [] }), { status: 200 });
+    }
+    if (url.endsWith("/notice-cashshop")) {
+      return new Response(JSON.stringify({ cashshop_notice: [] }), { status: 200 });
+    }
+    if (url.endsWith("/notice-update")) {
+      return new Response(
+        JSON.stringify({
+          update_notice: [
+            {
+              notice_id: 819,
+              title: "클라이언트 1.2.422 업데이트 안내",
+              date: "2026-12-17T10:00+09:00",
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    }
+    if (url.endsWith("/notice")) {
+      return new Response(JSON.stringify({ notice: [] }), { status: 200 });
+    }
+    if (url.includes("/testworld/main")) {
+      return new Response(
+        '<ul class="test_world_list01"><li><a href="/testworld/news/all/213">ver1.2.209 마이너 패치</a></li></ul>',
+        { status: 200 },
+      );
+    }
+    return null;
+  }
+
+  it("skips GitHub API completely on unchanged minute ticks even without GITHUB_DISPATCH_TOKEN", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
+      const nexon = mockNexonUnchanged(url);
+      if (nexon) return nexon;
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const ctx = createExecutionContext();
+    const { env } = createMockEnv({ NEXON_OPEN_API_KEY: "nx_test" });
+    await expect(
+      worker.scheduled(
+        createScheduledController("2026-12-29T00:07:00Z"),
+        env,
+        ctx,
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("api.github.com"))).toBe(
+      false,
+    );
+  });
+
+  it("dispatches sync-events.yml and sync-live.yml immediately when prechecks detect changes", async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/notice-event")) {
+        return new Response(
+          JSON.stringify({
+            event_notice: [{ notice_id: 99999, title: "새 썬데이 메이플" }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/notice-update")) {
+        return new Response(
+          JSON.stringify({
+            update_notice: [
+              {
+                notice_id: 900,
+                title: "클라이언트 1.2.423 업데이트 안내",
+                date: "2027-01-14T10:00+09:00",
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      const nexon = mockNexonUnchanged(url);
+      if (nexon) return nexon;
       if (url.includes("/runs?")) {
         return new Response(
-          JSON.stringify({ total_count: 0, workflow_runs: [] }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
+          JSON.stringify({
+            workflow_runs: [
+              {
+                status: "completed",
+                conclusion: "success",
+                updated_at: "2026-12-29T00:06:30Z",
+              },
+            ],
+          }),
+          { status: 200 },
         );
+      }
+      if (url.includes("/pulls?state=open")) {
+        return new Response(JSON.stringify([]), { status: 200 });
       }
       if (url.endsWith("/dispatches")) {
         return new Response(null, { status: 204 });
@@ -404,84 +502,264 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
     vi.stubGlobal("fetch", fetchMock);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const ctx = createExecutionContext();
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_live" });
+    const { env } = createMockEnv({
+      NEXON_OPEN_API_KEY: "nx_test",
+      GITHUB_DISPATCH_TOKEN: "ghp_test_live",
+    });
     await worker.scheduled(
-      createScheduledController("2026-12-29T00:00:00Z"),
+      createScheduledController("2026-12-29T00:07:00Z"),
       env,
-      ctx,
+      createExecutionContext(),
     );
 
-    expect(ctx.waitUntil).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledTimes(6);
     const dispatchUrls = fetchMock.mock.calls
       .map(([url]) => String(url))
       .filter((url) => url.endsWith("/dispatches"));
     expect(dispatchUrls).toEqual([
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-events.yml/dispatches",
       "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-live.yml/dispatches",
-      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-test.yml/dispatches",
     ]);
     const logs = logSpy.mock.calls.map(([msg]) => JSON.parse(String(msg)));
     expect(logs).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           event: "cron_dispatch",
-          workflow: "sync-live.yml",
+          workflow: "sync-events.yml",
           outcome: "dispatched",
         }),
         expect.objectContaining({
           event: "cron_dispatch",
-          workflow: "sync-test.yml",
+          workflow: "sync-live.yml",
           outcome: "dispatched",
         }),
       ]),
     );
   });
 
-  it("skips workflow dispatch when an active in_progress or queued run already exists", async () => {
-    const fetchMock = vi.fn(async (input: string | URL | Request) => {
-      const url = typeof input === "string" ? input : input.toString();
-      if (url.includes("status=queued")) {
-        return new Response(
-          JSON.stringify({ total_count: 1, workflow_runs: [{ id: 42 }] }),
-          { status: 200 },
-        );
-      }
-      return new Response(
-        JSON.stringify({ total_count: 0, workflow_runs: [] }),
-        { status: 200 },
-      );
-    });
-    vi.stubGlobal("fetch", fetchMock);
+  it("skips dispatch when an active run, open bot PR, deploy run, or 10m failure backoff exists", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { env } = createMockEnv({
+      NEXON_OPEN_API_KEY: "nx_test",
+      GITHUB_DISPATCH_TOKEN: "ghp_test_token",
+    });
 
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    const baseFetch = (
+      overrides: (url: string) => Response | null,
+    ) =>
+      vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.endsWith("/notice-event")) {
+          return new Response(
+            JSON.stringify({
+              event_notice: [{ notice_id: 99999, title: "새 이벤트" }],
+            }),
+            { status: 200 },
+          );
+        }
+        const custom = overrides(url);
+        if (custom) return custom;
+        const nexon = mockNexonUnchanged(url);
+        if (nexon) return nexon;
+        if (url.includes("/pulls?state=open")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
+        if (url.includes("/runs?")) {
+          return new Response(
+            JSON.stringify({ workflow_runs: [{ status: "completed", conclusion: "success" }] }),
+            { status: 200 },
+          );
+        }
+        return new Response(null, { status: 204 });
+      });
+
+    // 1. Active run
+    vi.stubGlobal(
+      "fetch",
+      baseFetch((url) =>
+        url.includes("sync-events.yml/runs?")
+          ? new Response(JSON.stringify({ workflow_runs: [{ status: "queued" }] }), {
+              status: 200,
+            })
+          : null,
+      ),
+    );
     await worker.scheduled(
-      createScheduledController("2026-12-29T00:00:00Z"),
+      createScheduledController("2026-12-29T00:07:00Z"),
       env,
       createExecutionContext(),
     );
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        workflow: "sync-events.yml",
+        outcome: "skipped_active_run",
+      }),
+    );
 
-    expect(fetchMock).toHaveBeenCalledTimes(4);
-    const logs = logSpy.mock.calls.map(([msg]) => JSON.parse(String(msg)));
-    expect(logs).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          workflow: "sync-live.yml",
-          activeRunCheck: "active_queued",
-          outcome: "skipped_active_run",
-        }),
-        expect.objectContaining({
-          workflow: "sync-test.yml",
-          activeRunCheck: "active_queued",
-          outcome: "skipped_active_run",
-        }),
-      ]),
+    // 2. Open bot PR
+    logSpy.mockClear();
+    vi.stubGlobal(
+      "fetch",
+      baseFetch((url) =>
+        url.includes("/pulls?state=open")
+          ? new Response(
+              JSON.stringify([{ head: { ref: "bot/sync-events-20261229-1" } }]),
+              { status: 200 },
+            )
+          : null,
+      ),
+    );
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:07:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        workflow: "sync-events.yml",
+        outcome: "skipped_open_pr",
+      }),
+    );
+
+    // 3. deploy.yml in progress
+    logSpy.mockClear();
+    vi.stubGlobal(
+      "fetch",
+      baseFetch((url) =>
+        url.includes("deploy.yml/runs?")
+          ? new Response(
+              JSON.stringify({ workflow_runs: [{ status: "in_progress" }] }),
+              { status: 200 },
+            )
+          : null,
+      ),
+    );
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:07:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        workflow: "sync-events.yml",
+        outcome: "skipped_deploy_in_progress",
+      }),
+    );
+
+    // 4. Failure within 10m -> backoff
+    logSpy.mockClear();
+    vi.stubGlobal(
+      "fetch",
+      baseFetch((url) =>
+        url.includes("sync-events.yml/runs?")
+          ? new Response(
+              JSON.stringify({
+                workflow_runs: [
+                  {
+                    status: "completed",
+                    conclusion: "failure",
+                    updated_at: "2026-12-29T00:02:00Z",
+                  },
+                ],
+              }),
+              { status: 200 },
+            )
+          : null,
+      ),
+    );
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:07:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        workflow: "sync-events.yml",
+        outcome: "skipped_failure_backoff",
+      }),
+    );
+
+    // 5. Failure older than 10m -> retry allowed
+    logSpy.mockClear();
+    vi.stubGlobal(
+      "fetch",
+      baseFetch((url) =>
+        url.includes("sync-events.yml/runs?")
+          ? new Response(
+              JSON.stringify({
+                workflow_runs: [
+                  {
+                    status: "completed",
+                    conclusion: "failure",
+                    updated_at: "2026-12-28T23:55:00Z",
+                  },
+                ],
+              }),
+              { status: 200 },
+            )
+          : null,
+      ),
+    );
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:07:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        workflow: "sync-events.yml",
+        outcome: "dispatched",
+      }),
     );
   });
 
-  it("fails loudly with noRetry when GITHUB_DISPATCH_TOKEN is missing for workflow slots", async () => {
-    const fetchMock = vi.fn();
+  it("skips sync-test.yml on :15 when blocked_403 and falls back to Actions on :00", async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.includes("/testworld/main")) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      const nexon = mockNexonUnchanged(url);
+      if (nexon) return nexon;
+      if (url.includes("/runs?")) {
+        return new Response(JSON.stringify({ workflow_runs: [] }), { status: 200 });
+      }
+      if (url.endsWith("/dispatches")) {
+        return new Response(null, { status: 204 });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { env } = createMockEnv({
+      NEXON_OPEN_API_KEY: "nx_test",
+      GITHUB_DISPATCH_TOKEN: "ghp_test_token",
+    });
+
+    // :15 -> no dispatch
+    await worker.scheduled(
+      createScheduledController("2026-12-29T00:15:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    expect(
+      fetchMock.mock.calls.some(([u]) => String(u).includes("/dispatches")),
+    ).toBe(false);
+
+    // :00 -> hourly fallback dispatches sync-test.yml
+    await worker.scheduled(
+      createScheduledController("2026-12-29T01:00:00Z"),
+      env,
+      createExecutionContext(),
+    );
+    const dispatches = fetchMock.mock.calls
+      .map(([u]) => String(u))
+      .filter((u) => u.endsWith("/dispatches"));
+    expect(dispatches).toEqual([
+      "https://api.github.com/repos/yunyun-page/maple-core/actions/workflows/sync-test.yml/dispatches",
+    ]);
+  });
+
+  it("fails loudly with noRetry when GITHUB_DISPATCH_TOKEN is missing for fallback/scheduled slots", async () => {
+    const fetchMock = vi.fn(async () => new Response("Forbidden", { status: 403 }));
     vi.stubGlobal("fetch", fetchMock);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const controller = createScheduledController("2026-12-29T02:00:00Z");
@@ -491,11 +769,14 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
       worker.scheduled(controller, env, createExecutionContext()),
     ).rejects.toBeInstanceOf(MissingDispatchTokenError);
 
-    expect(fetchMock).not.toHaveBeenCalled();
     expect(controller.noRetry).toHaveBeenCalledTimes(1);
     const errors = errorSpy.mock.calls.map(([msg]) => JSON.parse(String(msg)));
     expect(errors).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({
+          workflow: "sync-events.yml",
+          outcome: "missing_token",
+        }),
         expect.objectContaining({
           workflow: "sync-live.yml",
           outcome: "missing_token",
@@ -504,22 +785,17 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
           workflow: "sync-test.yml",
           outcome: "missing_token",
         }),
-        expect.objectContaining({
-          workflow: "sync-events.yml",
-          outcome: "missing_token",
-        }),
       ]),
     );
   });
 
-  it("runs direct scheduled push evaluation on 21:00 KST and dispatches hourly workflows", async () => {
+  it("runs direct scheduled push evaluation on 21:00 KST and dispatches weekly sync-job-stats.yml", async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input.toString();
+      const nexon = mockNexonUnchanged(url);
+      if (nexon) return nexon;
       if (url.includes("/runs?")) {
-        return new Response(
-          JSON.stringify({ total_count: 0, workflow_runs: [] }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify({ workflow_runs: [] }), { status: 200 });
       }
       if (url.endsWith("/dispatches")) {
         return new Response(null, { status: 204 });
@@ -529,7 +805,27 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
     vi.stubGlobal("fetch", fetchMock);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    const { env } = createMockEnv({
+      NEXON_OPEN_API_KEY: "nx_test",
+      GITHUB_DISPATCH_TOKEN: "ghp_test_token",
+    });
+
+    await expect(
+      worker.scheduled(
+        createScheduledController("2026-12-28T18:00:00Z"),
+        env,
+        createExecutionContext(),
+      ),
+    ).resolves.toBeUndefined();
+
+    expect(logSpy.mock.calls.map(([m]) => JSON.parse(String(m)))).toContainEqual(
+      expect.objectContaining({
+        event: "cron_dispatch",
+        workflow: "sync-job-stats.yml",
+        outcome: "dispatched",
+      }),
+    );
+
     await expect(
       worker.scheduled(
         createScheduledController("2026-12-30T12:00:00Z"),
@@ -537,52 +833,40 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
         createExecutionContext(),
       ),
     ).resolves.toBeUndefined();
-
-    expect(fetchMock).toHaveBeenCalledTimes(6);
-    const logs = logSpy.mock.calls.map(([msg]) => JSON.parse(String(msg)));
-    expect(logs).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          event: "cron_dispatch",
-          workflow: "sync-live.yml",
-          outcome: "dispatched",
-        }),
-        expect.objectContaining({
-          event: "cron_dispatch",
-          workflow: "sync-test.yml",
-          outcome: "dispatched",
-        }),
-      ]),
-    );
-  });
-
-  it("treats non-:00 ticks as a no-op without requiring GITHUB_DISPATCH_TOKEN", async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-
-    const { env } = createMockEnv();
-    await expect(
-      worker.scheduled(
-        createScheduledController("2026-12-29T00:15:00Z"),
-        env,
-        createExecutionContext(),
-      ),
-    ).resolves.toBeUndefined();
-
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("handles non-2xx active-run check, 5xx dispatch, and network errors without throwing", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { env } = createMockEnv({ GITHUB_DISPATCH_TOKEN: "ghp_test_token" });
+    const { env } = createMockEnv({
+      NEXON_OPEN_API_KEY: "nx_test",
+      GITHUB_DISPATCH_TOKEN: "ghp_test_token",
+    });
+
+    const withNewEvent = (
+      ghHandler: (url: string) => Promise<Response>,
+    ) =>
+      vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.endsWith("/notice-event")) {
+          return new Response(
+            JSON.stringify({
+              event_notice: [{ notice_id: 99999, title: "새 이벤트" }],
+            }),
+            { status: 200 },
+          );
+        }
+        const nexon = mockNexonUnchanged(url);
+        if (nexon) return nexon;
+        return ghHandler(url);
+      });
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => new Response("Bad credentials", { status: 401 })),
+      withNewEvent(async () => new Response("Bad credentials", { status: 401 })),
     );
     await expect(
       worker.scheduled(
-        createScheduledController("2026-12-29T00:00:00Z"),
+        createScheduledController("2026-12-29T00:07:00Z"),
         env,
         createExecutionContext(),
       ),
@@ -594,20 +878,19 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: string | URL | Request) => {
-        const url = typeof input === "string" ? input : input.toString();
+      withNewEvent(async (url) => {
+        if (url.includes("/pulls?state=open")) {
+          return new Response(JSON.stringify([]), { status: 200 });
+        }
         if (url.includes("/runs?")) {
-          return new Response(
-            JSON.stringify({ total_count: 0, workflow_runs: [] }),
-            { status: 200 },
-          );
+          return new Response(JSON.stringify({ workflow_runs: [] }), { status: 200 });
         }
         return new Response("Service Unavailable", { status: 503 });
       }),
     );
     await expect(
       worker.scheduled(
-        createScheduledController("2026-12-29T00:00:00Z"),
+        createScheduledController("2026-12-29T00:07:00Z"),
         env,
         createExecutionContext(),
       ),
@@ -619,13 +902,13 @@ describe("Cloudflare Worker hybrid scheduled handler", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
+      withNewEvent(async () => {
         throw new TypeError("network down");
       }),
     );
     await expect(
       worker.scheduled(
-        createScheduledController("2026-12-29T00:00:00Z"),
+        createScheduledController("2026-12-29T00:07:00Z"),
         env,
         createExecutionContext(),
       ),
