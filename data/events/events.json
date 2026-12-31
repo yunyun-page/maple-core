@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T14:01:22.051Z",
+  "updatedAt": "2026-12-31T01:33:36.375Z",
   "events": [
     {
       "noticeId": 1453,
@@ -1766,6 +1766,49 @@
       "summarySource": "ai",
       "archivedAt": null,
       "updatedAt": "2026-12-28T06:51:32.388Z"
+    },
+    {
+      "noticeId": 1454,
+      "sourceBoard": "event",
+      "eventCategory": "game",
+      "title": "스페셜 썬데이 메이플",
+      "url": "https://maplestory.nexon.com/News/Event/1454",
+      "thumbnailUrl": "https://file.nexon.com/NxFile/download/FileDownloader.aspx?oidFile=4692843479934435958",
+      "posterImages": [
+        "https://lwi.nexon.com/maplestory/2026/1217_sundaymaple/270103_7A6TZXD1ACMIBO0U.png"
+      ],
+      "publishedAt": "2026-12-31",
+      "eventStart": "2027-01-03T00:00+09:00",
+      "eventEnd": "2027-01-03T23:59+09:00",
+      "exchangeEnd": null,
+      "exchangeEvidence": null,
+      "summaryLines": [
+        "2027년 1월 3일(일) 하루 동안 스페셜 썬데이 메이플 미라클 타임 이벤트가 진행됩니다.",
+        "잠재능력 및 에디셔널 잠재능력 재설정, 큐브 사용, 소울 잠재능력 재설정 시 등급 상승 확률이 2배로 증가합니다."
+      ],
+      "tasks": [
+        "이벤트 기간 내 장비의 잠재능력 및 에디셔널 잠재능력 재설정 진행",
+        "보유한 큐브 아이템 사용 및 소울 잠재능력 재설정 진행"
+      ],
+      "specRewards": [
+        "잠재능력 등급 상승 확률 2배 혜택",
+        "에디셔널 잠재능력 등급 상승 확률 2배 혜택",
+        "소울 잠재능력 등급 상승 확률 2배 혜택"
+      ],
+      "costType": "free",
+      "costSummary": "무료 (과금 없음)",
+      "rewards": [
+        "잠재능력 등급 상승 확률 2배 혜택",
+        "에디셔널 잠재능력 등급 상승 확률 2배 혜택",
+        "소울 잠재능력 등급 상승 확률 2배 혜택"
+      ],
+      "requirements": [
+        "이벤트 기간 중 잠재능력, 에디셔널 잠재능력, 소울 잠재능력 재설정 및 큐브 이용자"
+      ],
+      "contentHash": "v2:780a1cfc45bdba1d0071ef2f3fc6163969177918450d7441cd2d7899ecc6a83b",
+      "summarySource": "ai",
+      "archivedAt": null,
+      "updatedAt": "2026-12-31T01:33:36.375Z"
     }
   ]
 }
