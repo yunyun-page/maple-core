@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       sample_per_job:
-        description: "직업당 표본 수 (서비스 단계 API 키 권장)"
+        description: "직업당 표본 수 (클래스 필터 샘플링, 15 권장)"
         required: false
-        default: "100"
+        default: "15"
         type: string
 
 concurrency:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
@@ -51,7 +51,7 @@ jobs:
       - name: Aggregate job setup stats from NEXON Open API
         env:
           NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY_STATS || secrets.NEXON_OPEN_API_KEY }}
-          SAMPLE_PER_JOB: ${{ inputs.sample_per_job || '100' }}
+          SAMPLE_PER_JOB: ${{ inputs.sample_per_job || '15' }}
         run: |
           if [ -z "$NEXON_OPEN_API_KEY" ]; then
             echo "NEXON_OPEN_API_KEY 미설정 — 직업 셋업 집계를 건너뜁니다."

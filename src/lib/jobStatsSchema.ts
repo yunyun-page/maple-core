@@ -19,6 +19,9 @@ export const JobSetupStatsSchema = z.object({
   abilityOptions: z.array(AdoptionStatItemSchema).max(20),
   hyperPassives: z.array(AdoptionStatItemSchema).max(15),
   hexaCores: z.array(AdoptionStatItemSchema).max(15),
+  hyperStats: z.array(AdoptionStatItemSchema).max(20).default([]),
+  vCores: z.array(AdoptionStatItemSchema).max(20).default([]),
+  hexaStats: z.array(AdoptionStatItemSchema).max(20).default([]),
   updatedAt: z.string(),
 });
 export type JobSetupStats = z.infer<typeof JobSetupStatsSchema>;

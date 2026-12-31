@@ -1,4 +1,5 @@
-import { JOB_BY_SLUG, resolveJobByName } from "@/lib/jobRegistry";
+import { JOB_BY_SLUG, JOB_REGISTRY, resolveJobByName } from "@/lib/jobRegistry";
+import { getJobRankingClasses } from "@/lib/jobRankingClass";
 import {
   JobStatsStoreSchema,
   type AdoptionStatItem,
@@ -35,6 +36,10 @@ const MAX_LINK_SKILLS = 20;
 const MAX_ABILITY_OPTIONS = 20;
 const MAX_HYPER_PASSIVES = 15;
 const MAX_HEXA_CORES = 15;
+const MAX_HYPER_STATS = 20;
+const MAX_V_CORES = 20;
+const MAX_HEXA_STATS = 20;
+const MAX_CLASS_RANKING_PAGES = 5;
 
 export interface CharacterBuildSample {
   /** Canonical job slug (e.g. "hero"). Resolved alongside jobName via jobRegistry. */
@@ -47,6 +52,9 @@ export interface CharacterBuildSample {
   abilityOptions: readonly string[];
   hyperPassives: readonly string[];
   hexaCores: readonly string[];
+  hyperStats?: readonly string[];
+  vCores?: readonly string[];
+  hexaStats?: readonly string[];
 }
 
 export interface AggregateCharacterSamplesParams {
@@ -310,6 +318,27 @@ export function aggregateCharacterSamples(
         previousItems: prevJob?.hexaCores,
         hasPreviousJobBaseline,
       }),
+      hyperStats: computeAdoptionList({
+        samples: bucket.samples,
+        selector: (s) => (s.hyperStats ?? []).map(normalizeRomanNumerals),
+        limit: MAX_HYPER_STATS,
+        previousItems: prevJob?.hyperStats,
+        hasPreviousJobBaseline,
+      }),
+      vCores: computeAdoptionList({
+        samples: bucket.samples,
+        selector: (s) => (s.vCores ?? []).map(normalizeRomanNumerals),
+        limit: MAX_V_CORES,
+        previousItems: prevJob?.vCores,
+        hasPreviousJobBaseline,
+      }),
+      hexaStats: computeAdoptionList({
+        samples: bucket.samples,
+        selector: (s) => (s.hexaStats ?? []).map(normalizeRomanNumerals),
+        limit: MAX_HEXA_STATS,
+        previousItems: prevJob?.hexaStats,
+        hasPreviousJobBaseline,
+      }),
       updatedAt: nowIso,
     };
   }
@@ -366,6 +395,8 @@ interface LinkSkillEntry {
 interface LinkSkillResponse {
   character_link_skill?: LinkSkillEntry[];
   character_link_skill_preset_1?: LinkSkillEntry[];
+  character_link_skill_preset_2?: LinkSkillEntry[];
+  character_link_skill_preset_3?: LinkSkillEntry[];
   character_owned_link_skill?: LinkSkillEntry | null;
 }
 
@@ -373,9 +404,15 @@ interface AbilityInfoEntry {
   ability_value?: string;
 }
 
+interface AbilityPreset {
+  ability_info?: AbilityInfoEntry[];
+}
+
 interface AbilityResponse {
   ability_info?: AbilityInfoEntry[];
-  ability_preset_1?: { ability_info?: AbilityInfoEntry[] } | null;
+  ability_preset_1?: AbilityPreset | null;
+  ability_preset_2?: AbilityPreset | null;
+  ability_preset_3?: AbilityPreset | null;
 }
 
 interface CharacterSkillEntry {
@@ -395,6 +432,40 @@ interface HexaCoreEntry {
 
 interface HexaMatrixResponse {
   character_hexa_core_equipment?: HexaCoreEntry[];
+}
+
+interface HyperStatEntry {
+  stat_type?: string;
+  stat_level?: number;
+}
+
+interface HyperStatResponse {
+  use_preset_no?: string;
+  hyper_stat_preset_1?: HyperStatEntry[];
+  hyper_stat_preset_2?: HyperStatEntry[];
+  hyper_stat_preset_3?: HyperStatEntry[];
+}
+
+interface VMatrixCoreEntry {
+  v_core_name?: string;
+  v_core_type?: string;
+  v_core_level?: number;
+}
+
+interface VMatrixResponse {
+  character_v_core_equipment?: VMatrixCoreEntry[];
+}
+
+interface HexaStatCoreEntry {
+  main_stat_name?: string;
+  main_stat_level?: number;
+}
+
+interface HexaMatrixStatResponse {
+  character_hexa_stat_core?: HexaStatCoreEntry[];
+  character_hexa_stat_core_2?: HexaStatCoreEntry[];
+  character_hexa_stat_core_3?: HexaStatCoreEntry[];
+  character_hexa_stat_core_4?: HexaStatCoreEntry[];
 }
 
 interface CandidateCharacter {
@@ -521,9 +592,78 @@ export async function syncJobStatsFromOpenApi(
     }
   }
 
-  // 2. Fetch character details (ocid -> link-skill, ability, hyperpassive, hexamatrix)
+  // 1b. Fill jobs missing from the unfiltered scan via class-filtered overall rankings
+  if (!stopEarly) {
+    for (const job of JOB_REGISTRY) {
+      if ((sampledCountBySlug.get(job.slug) ?? 0) >= samplePerJob) continue;
+      const rankingClasses = getJobRankingClasses(job.slug);
+      if (rankingClasses.length === 0) continue;
+
+      let classSucceeded = false;
+      for (const rankingClass of rankingClasses) {
+        if (stopEarly) break;
+        for (let page = 1; page <= MAX_CLASS_RANKING_PAGES; page++) {
+          if ((sampledCountBySlug.get(job.slug) ?? 0) >= samplePerJob) break;
+          const endpoint = `${NEXON_OPEN_API_BASE}/ranking/overall?date=${encodeURIComponent(date)}&page=${page}&class=${encodeURIComponent(rankingClass)}`;
+          let response: RankingResponse;
+          try {
+            response = await fetchJson<RankingResponse>(endpoint);
+          } catch (err) {
+            if (isMaintenanceOrQuotaStopError(err)) {
+              stopEarly = true;
+              break;
+            }
+            if (err instanceof NexonApiError && err.status === 400) {
+              break;
+            }
+            throw err;
+          }
+
+          const rows = Array.isArray(response.ranking) ? response.ranking : [];
+          if (rows.length === 0) break;
+          classSucceeded = true;
+
+          for (const row of rows) {
+            const level =
+              typeof row.character_level === "number" ? row.character_level : 0;
+            if (level < minLevel) continue;
+
+            const resolved =
+              resolveJobByName(row.sub_class_name) ??
+              resolveJobByName(row.class_name);
+            if (resolved && resolved.slug !== job.slug) continue;
+
+            const characterName = (row.character_name ?? "").trim();
+            if (!characterName || seenCharacters.has(characterName)) continue;
+
+            const currentForJob = sampledCountBySlug.get(job.slug) ?? 0;
+            if (currentForJob >= samplePerJob) break;
+            seenCharacters.add(characterName);
+            sampledCountBySlug.set(job.slug, currentForJob + 1);
+            candidates.push({ characterName, job, level });
+          }
+        }
+        if (classSucceeded) break;
+      }
+    }
+  }
+
+  // 2. Fetch character details (ocid -> link-skill, ability, hyperpassive, hexamatrix, ...)
   const samples: CharacterBuildSample[] = [];
   const skillIcons: Record<string, string> = {};
+  const fetchOptionalJson = async <T>(endpoint: string): Promise<T | null> => {
+    try {
+      return await fetchJson<T>(endpoint);
+    } catch (err) {
+      if (
+        err instanceof NexonApiError &&
+        (err.status === 400 || err.status === 404)
+      ) {
+        return null;
+      }
+      throw err;
+    }
+  };
 
   await runWithConcurrency(
     candidates,
@@ -538,7 +678,15 @@ export async function syncJobStatsFromOpenApi(
         if (!ocid) return;
 
         const encodedOcid = encodeURIComponent(ocid);
-        const [linkRes, abilityRes, hyperRes, hexaRes] = await Promise.all([
+        const [
+          linkRes,
+          abilityRes,
+          hyperRes,
+          hexaRes,
+          hyperStatRes,
+          vMatrixRes,
+          hexaStatRes,
+        ] = await Promise.all([
           fetchJson<LinkSkillResponse>(
             `${NEXON_OPEN_API_BASE}/character/link-skill?ocid=${encodedOcid}`,
           ),
@@ -551,12 +699,27 @@ export async function syncJobStatsFromOpenApi(
           fetchJson<HexaMatrixResponse>(
             `${NEXON_OPEN_API_BASE}/character/hexamatrix?ocid=${encodedOcid}`,
           ),
+          fetchOptionalJson<HyperStatResponse>(
+            `${NEXON_OPEN_API_BASE}/character/hyper-stat?ocid=${encodedOcid}`,
+          ),
+          fetchOptionalJson<VMatrixResponse>(
+            `${NEXON_OPEN_API_BASE}/character/vmatrix?ocid=${encodedOcid}`,
+          ),
+          fetchOptionalJson<HexaMatrixStatResponse>(
+            `${NEXON_OPEN_API_BASE}/character/hexamatrix-stat?ocid=${encodedOcid}`,
+          ),
         ]);
 
         const rawLinks =
           linkRes.character_link_skill && linkRes.character_link_skill.length > 0
             ? linkRes.character_link_skill
-            : (linkRes.character_link_skill_preset_1 ?? []);
+            : linkRes.character_link_skill_preset_1 &&
+                linkRes.character_link_skill_preset_1.length > 0
+              ? linkRes.character_link_skill_preset_1
+              : linkRes.character_link_skill_preset_2 &&
+                  linkRes.character_link_skill_preset_2.length > 0
+                ? linkRes.character_link_skill_preset_2
+                : (linkRes.character_link_skill_preset_3 ?? []);
 
         const linkSkillsBoss: string[] = [];
         for (const entry of rawLinks) {
@@ -575,10 +738,12 @@ export async function syncJobStatsFromOpenApi(
             linkRes.character_owned_link_skill.skill_icon;
         }
 
-        const rawAbilityLines =
-          abilityRes.ability_info && abilityRes.ability_info.length > 0
-            ? abilityRes.ability_info
-            : (abilityRes.ability_preset_1?.ability_info ?? []);
+        const rawAbilityLines: AbilityInfoEntry[] = [
+          ...(abilityRes.ability_info ?? []),
+          ...(abilityRes.ability_preset_1?.ability_info ?? []),
+          ...(abilityRes.ability_preset_2?.ability_info ?? []),
+          ...(abilityRes.ability_preset_3?.ability_info ?? []),
+        ];
 
         const abilityOptions: string[] = [];
         for (const entry of rawAbilityLines) {
@@ -612,6 +777,49 @@ export async function syncJobStatsFromOpenApi(
           }
         }
 
+        const hyperStats: string[] = [];
+        if (hyperStatRes) {
+          const presetNo = (hyperStatRes.use_preset_no ?? "1").trim();
+          const presetByNo: Record<string, HyperStatEntry[] | undefined> = {
+            "1": hyperStatRes.hyper_stat_preset_1,
+            "2": hyperStatRes.hyper_stat_preset_2,
+            "3": hyperStatRes.hyper_stat_preset_3,
+          };
+          const activePreset =
+            presetByNo[presetNo] ?? hyperStatRes.hyper_stat_preset_1 ?? [];
+          for (const entry of activePreset) {
+            const statType = (entry.stat_type ?? "").trim();
+            const statLevel =
+              typeof entry.stat_level === "number" ? entry.stat_level : 0;
+            if (statType && statLevel > 0) hyperStats.push(statType);
+          }
+        }
+
+        const vCores: string[] = [];
+        for (const entry of vMatrixRes?.character_v_core_equipment ?? []) {
+          const name = (entry.v_core_name ?? "").trim();
+          const coreLevel =
+            typeof entry.v_core_level === "number" ? entry.v_core_level : 0;
+          if (name && coreLevel > 0) vCores.push(name);
+        }
+
+        const hexaStats: string[] = [];
+        for (const coreList of [
+          hexaStatRes?.character_hexa_stat_core,
+          hexaStatRes?.character_hexa_stat_core_2,
+          hexaStatRes?.character_hexa_stat_core_3,
+          hexaStatRes?.character_hexa_stat_core_4,
+        ]) {
+          for (const entry of coreList ?? []) {
+            const name = (entry.main_stat_name ?? "").trim();
+            const mainLevel =
+              typeof entry.main_stat_level === "number"
+                ? entry.main_stat_level
+                : 0;
+            if (name && mainLevel > 0) hexaStats.push(name);
+          }
+        }
+
         samples.push({
           jobSlug: candidate.job.slug,
           jobName: candidate.job.name,
@@ -621,6 +829,9 @@ export async function syncJobStatsFromOpenApi(
           abilityOptions,
           hyperPassives,
           hexaCores,
+          hyperStats,
+          vCores,
+          hexaStats,
         });
       } catch (err) {
         if (isMaintenanceOrQuotaStopError(err)) {

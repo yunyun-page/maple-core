@@ -117,6 +117,51 @@ describe("aggregateCharacterSamples", () => {
     expect(fp.populationSharePct).toBe(33.3);
   });
 
+  it("aggregates hyper stats, V cores, and HEXA stats with adoption percentages", () => {
+    const store = aggregateCharacterSamples({
+      samples: [
+        {
+          jobSlug: "hero",
+          level: 285,
+          linkSkillsBoss: [],
+          abilityOptions: [],
+          hyperPassives: [],
+          hexaCores: [],
+          hyperStats: ["보스 몬스터 데미지", "크리티컬 확률", "보스 몬스터 데미지"],
+          vCores: ["레이징 블로우 강화", "발할라 강화"],
+          hexaStats: ["보스 몬스터 데미지"],
+        },
+        {
+          jobSlug: "hero",
+          level: 280,
+          linkSkillsBoss: [],
+          abilityOptions: [],
+          hyperPassives: [],
+          hexaCores: [],
+          hyperStats: ["보스 몬스터 데미지"],
+          vCores: ["레이징 블로우 강화"],
+          hexaStats: ["보스 몬스터 데미지", "크리티컬 데미지"],
+        },
+      ],
+      minLevel: 260,
+      nowIso: "2026-04-16T00:00:00.000Z",
+    });
+
+    const hero = store.jobs.hero;
+    expect(hero.hyperStats).toEqual([
+      { name: "보스 몬스터 데미지", pct: 100, count: 2, deltaPct: null },
+      { name: "크리티컬 확률", pct: 50, count: 1, deltaPct: null },
+    ]);
+    expect(hero.vCores).toEqual([
+      { name: "레이징 블로우 강화", pct: 100, count: 2, deltaPct: null },
+      { name: "발할라 강화", pct: 50, count: 1, deltaPct: null },
+    ]);
+    expect(hero.hexaStats).toEqual([
+      { name: "보스 몬스터 데미지", pct: 100, count: 2, deltaPct: null },
+      { name: "크리티컬 데미지", pct: 50, count: 1, deltaPct: null },
+    ]);
+  });
+
   it("computes deltaPct accurately against previousStore", () => {
     const previousStore: JobStatsStore = JobStatsStoreSchema.parse({
       updatedAt: "2026-04-09T00:00:00.000Z",
@@ -313,6 +358,50 @@ describe("syncJobStatsFromOpenApi", () => {
             ability_info: [
               { ability_value: "보스 몬스터 공격 시 데미지 20% 증가" },
             ],
+            ability_preset_2: {
+              ability_info: [
+                { ability_value: "아이템 드롭률 20% 증가" },
+              ],
+            },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      if (url.includes("/character/hyper-stat")) {
+        return new Response(
+          JSON.stringify({
+            use_preset_no: "1",
+            hyper_stat_preset_1: [
+              { stat_type: "보스 몬스터 데미지", stat_level: 10 },
+              { stat_type: "방어율 무시", stat_level: 0 },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      if (url.includes("/character/vmatrix")) {
+        return new Response(
+          JSON.stringify({
+            character_v_core_equipment: [
+              { v_core_name: "레이징 블로우 강화", v_core_level: 25 },
+              { v_core_name: "미강화 코어", v_core_level: 0 },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+
+      if (url.includes("/character/hexamatrix-stat")) {
+        return new Response(
+          JSON.stringify({
+            character_hexa_stat_core: [
+              { main_stat_name: "보스 몬스터 데미지", main_stat_level: 10 },
+            ],
+            character_hexa_stat_core_2: [
+              { main_stat_name: "크리티컬 데미지", main_stat_level: 7 },
+            ],
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
@@ -379,12 +468,120 @@ describe("syncJobStatsFromOpenApi", () => {
     expect(store.jobs.hero.hexaCores.map((i) => i.name)).toEqual([
       "스피릿 칼리버",
     ]);
+    expect(store.jobs.hero.abilityOptions.map((i) => i.name)).toEqual(
+      expect.arrayContaining([
+        "보스 몬스터 공격 시 데미지 증가",
+        "아이템 드롭률 증가",
+      ]),
+    );
+    expect(store.jobs.hero.hyperStats.map((i) => i.name)).toEqual([
+      "보스 몬스터 데미지",
+    ]);
+    expect(store.jobs.hero.vCores.map((i) => i.name)).toEqual([
+      "레이징 블로우 강화",
+    ]);
+    expect(store.jobs.hero.hexaStats.map((i) => i.name)).toEqual([
+      "보스 몬스터 데미지",
+      "크리티컬 데미지",
+    ]);
     expect(skillIcons["소울 컨트랙트"]).toBe(
       "https://open.api.nexon.com/static/icon/soul.png",
     );
     expect(skillIcons["레이징 블로우-리인포스"]).toBe(
       "https://open.api.nexon.com/static/icon/rb.png",
     );
+  });
+
+  it("fills jobs missing from the unfiltered scan via class-filtered rankings", async () => {
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      const parsed = new URL(url);
+      if (url.includes("/ranking/overall")) {
+        const rankingClass = parsed.searchParams.get("class");
+        if (rankingClass === "전사-팔라딘" && parsed.searchParams.get("page") === "1") {
+          return new Response(
+            JSON.stringify({
+              ranking: [
+                {
+                  character_name: "팔라딘장인",
+                  class_name: "전사",
+                  sub_class_name: "팔라딘",
+                  character_level: 288,
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (!rankingClass && parsed.searchParams.get("page") === "1") {
+          return new Response(
+            JSON.stringify({
+              ranking: [
+                {
+                  character_name: "히어로장인",
+                  class_name: "전사",
+                  sub_class_name: "히어로",
+                  character_level: 290,
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        return new Response(JSON.stringify({ ranking: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/id?")) {
+        const name = parsed.searchParams.get("character_name");
+        return new Response(JSON.stringify({ ocid: `ocid-${name}` }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/character/link-skill")) {
+        return new Response(JSON.stringify({ character_link_skill: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/character/ability")) {
+        return new Response(
+          JSON.stringify({ ability_info: [{ ability_value: "공격력 20% 증가" }] }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("/character/skill")) {
+        return new Response(JSON.stringify({ character_skill: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (url.includes("/character/hexamatrix")) {
+        return new Response(
+          JSON.stringify({ character_hexa_core_equipment: [] }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response("Not Found", { status: 404 });
+    });
+
+    const { store } = await syncJobStatsFromOpenApi({
+      apiKey: "test-api-key",
+      samplePerJob: 1,
+      minLevel: 260,
+      maxRankingPages: 1,
+      maxRequestsPerSecond: 1000,
+      date: "2026-04-15",
+      nowIso: "2026-04-16T00:00:00.000Z",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+      sleepImpl: async () => {},
+    });
+
+    expect(store.jobs.hero.sampleSize).toBe(1);
+    expect(store.jobs.paladin.sampleSize).toBe(1);
+    expect(store.jobs.paladin.abilityOptions[0]?.name).toBe("공격력 증가");
   });
 
   it("rejects an empty ranking snapshot instead of saving an empty store", async () => {
@@ -492,6 +689,15 @@ describe("JobSetupStatsSection component", () => {
       hexaCores: [
         { name: "스피릿 칼리버", pct: 99.0, count: 99, deltaPct: 1.5 },
       ],
+      hyperStats: [
+        { name: "보스 몬스터 데미지", pct: 92.0, count: 92, deltaPct: null },
+      ],
+      vCores: [
+        { name: "레이징 블로우 강화", pct: 100, count: 100, deltaPct: null },
+      ],
+      hexaStats: [
+        { name: "보스 몬스터 데미지", pct: 88.0, count: 88, deltaPct: null },
+      ],
       updatedAt: "2026-04-16T00:00:00.000Z",
     });
 
@@ -512,6 +718,9 @@ describe("JobSetupStatsSection component", () => {
     expect(container.textContent).toContain("어빌리티 옵션 채택률 TOP");
     expect(container.textContent).toContain("하이퍼 패시브 채택률 TOP");
     expect(container.textContent).toContain("HEXA 코어 채택률 TOP");
+    expect(container.textContent).toContain("하이퍼 스탯 채택률 TOP");
+    expect(container.textContent).toContain("5차 코어 채택률 TOP");
+    expect(container.textContent).toContain("HEXA 스탯 채택률 TOP");
     expect(container.textContent).toContain("+2.4%p");
     expect(container.textContent).toContain("-1.8%p");
     expect(container.querySelector('[data-delta-direction="up"]')).not.toBeNull();
