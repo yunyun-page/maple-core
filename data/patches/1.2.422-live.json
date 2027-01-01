@@ -4,7 +4,7 @@
   "server": "live",
   "title": "클라이언트 1.2.422 업데이트",
   "publishedAt": "2026-12-17",
-  "updatedAt": "2026-12-17",
+  "updatedAt": "2026-12-31",
   "sourceUrl": "https://maplestory.nexon.com/news/update/819",
   "sourceNotices": [
     {
@@ -242,8 +242,8 @@
         "월드당 5개 리프 제한",
         "시즌 종료 시 삭제"
       ],
-      "diff_from_prev": "챌린저스 길드 아레나 보상 안내 문구 오탈자 수정",
-      "changeType": "modified"
+      "changeType": "modified",
+      "diff_from_prev": "챌린저스 길드 아레나 보상 안내 문구 오탈자 수정"
     },
     {
       "id": "patch-hyper-burning-max-and-beyond",
@@ -517,8 +517,8 @@
         "tradable": false,
         "auction_note": "EXP 패스 선구매 후 프리미엄 패스 구매 가능"
       },
-      "diff_from_prev": "챌린저스 길드 아레나 보상 안내 문구 오탈자 수정",
-      "changeType": "modified"
+      "changeType": "modified",
+      "diff_from_prev": "챌린저스 길드 아레나 보상 안내 문구 오탈자 수정"
     },
     {
       "id": "patch-blue-archive-collab-vol2",
