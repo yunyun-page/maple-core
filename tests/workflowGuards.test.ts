@@ -64,7 +64,10 @@ describe("workflow SHA guards", () => {
       expect(wf).not.toContain("secrets: inherit");
       expect(wf).toContain("SYNC_APP_ID: ${{ secrets.SYNC_APP_ID }}");
       expect(wf).toContain("NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}");
-      expect(wf).toContain("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
+      // GITHUB_TOKEN은 workflow_call.secrets에 선언할 수 없는 시스템 예약 이름이라
+      // 호출 워크플로가 이름으로 명시 전달하면 Invalid secret 오류가 발생함.
+      // 재사용 워크플로는 github.token / secrets.GITHUB_TOKEN에 자동 접근 권한이 있으므로 전달하지 않음.
+      expect(wf).not.toContain("GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}");
     }
     const autoMerge = readWorkflow("auto-merge.yml");
     expect(autoMerge).not.toContain("secrets: inherit");

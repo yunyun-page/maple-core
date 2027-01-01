@@ -56,4 +56,3 @@ jobs:
       NEXON_OPEN_API_KEY: ${{ secrets.NEXON_OPEN_API_KEY }}
       INGEST_CRAWL_PROXY_URL: ${{ secrets.INGEST_CRAWL_PROXY_URL }}
       INGEST_ALERT_WEBHOOK_URL: ${{ secrets.INGEST_ALERT_WEBHOOK_URL }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
