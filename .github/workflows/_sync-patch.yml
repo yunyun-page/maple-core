@@ -53,9 +53,6 @@ on:
       INGEST_ALERT_WEBHOOK_URL:
         description: "수집 알림 웹후크 URL"
         required: true
-      GITHUB_TOKEN:
-        description: "체크런·이슈용 GITHUB_TOKEN"
-        required: true
 
 permissions:
   contents: read
