@@ -600,7 +600,7 @@ export function HomeHub({ data }: { data: HomeHubData }) {
           </div>
         ) : (
           <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-card)] px-5 py-7 text-center text-xs ui-ink-sub">
-            집계된 직업 밸런스 데이터가 없습니다.
+            집계된 직업 위키 데이터가 없습니다.
           </div>
         )}
       </section>

@@ -218,7 +218,7 @@ export function JobsHub({ data }: JobsHubProps) {
               id="jobs-hub-heading"
               className="ko-heading text-2xl sm:text-3xl font-bold tracking-[-0.03em] ui-ink"
             >
-              직업별 밸런스
+              직업 위키
             </h1>
             <p className="ko-wrap text-sm ui-ink-sub">
               패치별 직업 수치 변경, 기능 개선, 오류 수정 내역을 직업 단위로 빠르게 확인하세요.
