@@ -34,6 +34,28 @@ on:
         required: false
         type: string
         default: ""
+    secrets:
+      SYNC_APP_ID:
+        description: "동기화 봇 GitHub App ID (create-github-app-token app-id)"
+        required: true
+      SYNC_APP_PRIVATE_KEY:
+        description: "동기화 봇 GitHub App 프라이빗 키"
+        required: true
+      GEMINI_API_KEY:
+        description: "Gemini 패치 분석 API 키"
+        required: true
+      NEXON_OPEN_API_KEY:
+        description: "넥슨 Open API 키 (공지 목록 사전 감지·수집)"
+        required: true
+      INGEST_CRAWL_PROXY_URL:
+        description: "HTML 크롤 폴백 프록시 URL"
+        required: true
+      INGEST_ALERT_WEBHOOK_URL:
+        description: "수집 알림 웹후크 URL"
+        required: true
+      GITHUB_TOKEN:
+        description: "체크런·이슈용 GITHUB_TOKEN"
+        required: true
 
 permissions:
   contents: read
